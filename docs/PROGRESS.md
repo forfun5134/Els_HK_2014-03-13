@@ -16,13 +16,16 @@ Branch: `arena/9bb5f776-els-hk-2014-03-13`. Original client: `data/` (173 KOM ar
 | Binary X → renderable model | Done | `src/engine/xmodel.ts` |
 | Binary X coverage tool | Done | `src/tools/scan-binary-x.ts` |
 | Text X (XSkinMesh) parser | Done | `src/engine/xmesh.ts` |
-| DDS decode (DXT1/3/5 colour, DXT3 alpha) | Done; DXT5 alpha pending | `src/engine/dds.ts` |
+| DDS decode (DXT1/3/5, RGB24/32) | Done; 1 malformed file | `src/engine/dds.ts` |
 | TET UI layout | Done | `src/engine/tet.ts` |
 | XET texture list | Done | `src/engine/xet.ts` |
 | general.ess string table | Split done; semantics open | `src/engine/ess.ts` |
 | Protocol event IDs | Done (1305 events) | `src/protocol/events.ts` |
 | Game server (WebSocket) | Partial: handshake, account, unit list/create/select | `src/server/main.ts` |
-| WebGPU renderer | Skinning shader only; render is clear-only | `src/engine/renderer.ts` |
+| WebGPU renderer | Skinned textured mesh pipeline; model upload + orbit camera in client | `src/engine/renderer.ts`, `src/client/main.ts` |
+| Asset service | Lazy KOM index + `/asset/<name>` in dev server | `src/server/assets.ts`, `src/server/serve.ts` |
+| TGA decoder | Types 2/10 (+ colour-mapped/grey), 8–32 bpp | `src/engine/tga.ts` |
+| CPU model preview | Rasterizer with the shader's transform chain, PNG output | `src/tools/preview-model.ts` |
 | Lua bytecode VM | Not started (format partly reversed) | `docs/LUA.md` |
 
 ## Verified facts
@@ -33,10 +36,20 @@ Branch: `arena/9bb5f776-els-hk-2014-03-13`. Original client: `data/` (173 KOM ar
 - **Skinning**: `AirSlash01.X` converts with all 180 vertices weighted, weights summing to 1, and valid joint indices.
 - **Checksums**: KOM `Checksum` = Adler-32 of the stored (zlib-wrapped) bytes. Verified on the failing members below.
 
+## Session 3 verification
+
+- DDS: 132 DXT5 (123 with varied alpha), 133 DXT3, 133 DXT1, 103 RGB decode; `Black_Drain.dds`, `darkness_attacka_ice_sphere.dds` viewed as PNG and correct.
+- TGA: 354 / 354 sampled decode (`sp1a-2.tga` fire effect viewed, correct).
+- Skinning: rest-pose skinned positions equal `pos * meshWorld` (max error 0.000) on `AirSlash01.X`.
+- CPU preview of `AirSlash01.X` renders the slash arc with its fire texture.
+- Serve: `/`, `/main.js` (no localhost references), `/asset/<name>` (200/404), `/ws` (426 plain, game handshake returns EGS_CONNECT_ACK).
+- **Not verified**: WebGPU rendering in a browser (no browser in the sandbox). Front-face culling is off; winding is consistent with stored normals (CPU preview: 120/120).
+
 ## Open items
 
 1. **51 binary members do not inflate** (0.2%). Examples: `data007.kom:Motion_WALLY_ZERO_FD_BOSS.x`, `data015.kom:Mesh_Arme_Cash_Upbody860_Sorted.X`, `data023.kom:Square_Town8.Y`. Their stored Adler-32 matches, so the archive holds these exact bytes. Both zlib and our inflate reject the first MSZIP block, so the encoding differs from the standard case. Not yet identified.
-2. **Renderer**: no textured or skinned draw yet. Next: upload `ModelMesh` vertices, bind DDS textures, and apply bone matrices from frame animation.
+2. **Renderer**: rest-pose skinned draw is implemented but unverified on a real GPU. Animation (bone matrices over time) is not applied yet.
+   - 1 DDS (`field_Peita_stage1_bluegate.dds`) has a malformed FourCC `?` and is rejected.
 3. **Animation**: `AnimationSet` / `AnimationKey` (keyType 4 matrix, 2 scale/position, 1 rotation quaternion) is parsed as raw lists, not interpreted yet.
 4. **Lua**: bytecode is a custom header (`1B 4B 4C 81 02`), not standard Lua 5.1. Format reversal and a VM are pending.
 5. **general.ess**: entry semantics unknown.

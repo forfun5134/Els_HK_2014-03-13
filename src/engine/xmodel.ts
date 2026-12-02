@@ -13,6 +13,7 @@
  */
 
 import { XNode, findNodes, parseBinaryX } from "./xbinary.ts";
+import { IDENTITY4 as IDENTITY, mul4, transformPoint, type Mat4 } from "./math.ts";
 
 export interface ModelVertex {
   pos: [number, number, number];
@@ -38,6 +39,8 @@ export interface ModelBone {
   name: string;
   /** Row-major 4x4 offset matrix (DirectX row-vector convention). */
   offset: number[];
+  /** Rest-pose skin matrix = offset * boneFrameWorld (absolute model space). */
+  skin: Mat4;
   /** Per original vertex: (vertexIndex, weight) pairs. */
   influences: { vertex: number; weight: number }[];
 }
@@ -94,42 +97,31 @@ function firstString(n: XNode): string {
   return "";
 }
 
-const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-
-/** Row-major 4x4 multiply (a * b) under the DirectX row-vector convention. */
-function mul4(a: number[], b: number[]): number[] {
-  const r = new Array<number>(16).fill(0);
-  for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < 4; j++) {
-      let s = 0;
-      for (let k = 0; k < 4; k++) s += a[i * 4 + k] * b[k * 4 + j];
-      r[i * 4 + j] = s;
-    }
-  }
-  return r;
-}
-
 // ---------------------------------------------------------------------------
 // Conversion
 // ---------------------------------------------------------------------------
 
 export function binaryXToModel(data: Uint8Array): Model {
   const file = parseBinaryX(data);
-  const meshes: ModelMesh[] = [];
 
-  // Frame world matrices, depth-first from the top-level frames.
-  const walk = (frames: XNode[], parentWorld: number[]): void => {
+  // Pass 1: frame world matrices (rest pose). Bones may reference frames that
+  // appear after their mesh in the tree, so all worlds are known before conversion.
+  const frameWorld = new Map<string, Mat4>();
+  const pending: { mesh: XNode; frame: string; world: Mat4 }[] = [];
+  const walk = (frames: XNode[], parentWorld: Mat4): void => {
     for (const fr of frames) {
       const local = childNodes(fr, "FrameTransformMatrix")[0];
       const localM = local ? floatLists(local)[0] ?? IDENTITY : IDENTITY;
       const world = mul4(localM, parentWorld);
-      for (const child of childNodes(fr, "Frame")) walk([child], world);
-      for (const mesh of childNodes(fr, "Mesh")) {
-        meshes.push(convertMesh(mesh, fr.name, world));
-      }
+      if (fr.name && !frameWorld.has(fr.name)) frameWorld.set(fr.name, world);
+      for (const mesh of childNodes(fr, "Mesh")) pending.push({ mesh, frame: fr.name, world });
+      walk(childNodes(fr, "Frame"), world);
     }
   };
   walk(file.objects.filter((o) => o.template === "Frame"), IDENTITY);
+
+  // Pass 2: convert meshes with bone skin matrices resolved against frameWorld.
+  const meshes = pending.map((p) => convertMesh(p.mesh, p.frame, p.world, frameWorld));
 
   const animationSets = file.objects
     .filter((o) => o.template === "AnimationSet")
@@ -138,7 +130,7 @@ export function binaryXToModel(data: Uint8Array): Model {
   return { meshes, animationSets };
 }
 
-function convertMesh(mesh: XNode, frame: string, world: number[]): ModelMesh {
+function convertMesh(mesh: XNode, frame: string, world: Mat4, frameWorld: Map<string, Mat4>): ModelMesh {
   const lists = intLists(mesh);
   const floats = floatLists(mesh);
 
@@ -208,7 +200,8 @@ function convertMesh(mesh: XNode, frame: string, world: number[]): ModelMesh {
       if (!perVertex.has(vIdx[i])) perVertex.set(vIdx[i], []);
       perVertex.get(vIdx[i])!.push({ joint, weight: w[i] });
     }
-    bones.push({ name, offset, influences });
+    const boneWorld = frameWorld.get(name) ?? IDENTITY;
+    bones.push({ name, offset, skin: mul4(offset, boneWorld), influences });
   }
   const jointsFor = (meshVertex: number): { j: [number, number, number, number]; w: [number, number, number, number] } => {
     const orig = dupMap ? dupMap[meshVertex] ?? meshVertex : meshVertex;
@@ -284,4 +277,33 @@ function faceNormalsStart(fn: number[], f: number): number {
   let p = 1;
   for (let i = 0; i < f; i++) p += 1 + fn[p];
   return p < fn.length ? p : -1;
+}
+
+/**
+ * Axis-aligned bounds of the model at rest, in model space (skinned meshes use
+ * their skin matrices, unskinned meshes their frame world matrix).
+ */
+export function modelBounds(model: Model): { lo: number[]; hi: number[] } {
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  for (const mesh of model.meshes) {
+    for (const v of mesh.vertices) {
+      let p = [0, 0, 0];
+      if (mesh.bones.length === 0) {
+        p = transformPoint(mesh.world, v.pos);
+      } else {
+        for (let k = 0; k < 4; k++) {
+          const w = v.weights[k];
+          if (!w) continue;
+          const q = transformPoint(mesh.bones[v.joints[k]].skin, v.pos);
+          p = [p[0] + w * q[0], p[1] + w * q[1], p[2] + w * q[2]];
+        }
+      }
+      for (let a = 0; a < 3; a++) {
+        lo[a] = Math.min(lo[a], p[a]);
+        hi[a] = Math.max(hi[a], p[a]);
+      }
+    }
+  }
+  return { lo, hi };
 }

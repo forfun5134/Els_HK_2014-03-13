@@ -13,6 +13,7 @@
  * Payload layouts follow the KEGS_* structs in x2.exe.h.
  */
 
+import type { WebSocketHandler } from "bun";
 import { SERVER_EVENT_ID } from "../protocol/events.ts";
 import { decodePacket, encodeOk, encodePacket } from "../protocol/packet.ts";
 
@@ -41,9 +42,8 @@ function getOrCreateAccount(id: string, password: string): Account {
   return acc;
 }
 
-export const gameServer = Bun.serve({
-  port: Number(process.env.PORT ?? 8080),
-  websocket: {
+/** WebSocket handlers for the game protocol (mounted by serve.ts at /ws). */
+export const gameWebSocket: WebSocketHandler<unknown> = {
     open(ws) {
       (ws.data as unknown as { account?: Account }).account = undefined;
       console.log(`[server] client connected`);
@@ -129,14 +129,21 @@ export const gameServer = Bun.serve({
     close() {
       console.log(`[server] client disconnected`);
     },
-  },
-  fetch(req, srv) {
-    if (srv.upgrade(req)) return;
-    return new Response("Elsword Web server — WebSocket only", { status: 426 });
-  },
-});
+};
 
-console.log(`[server] listening on :${gameServer.port}`);
+/** Standalone mode: game WebSocket only, on its own port. */
+if (import.meta.main) {
+  const port = Number(process.env.PORT ?? 8080);
+  Bun.serve({
+    port,
+    websocket: gameWebSocket,
+    fetch(req, srv) {
+      if (srv.upgrade(req, { data: {} })) return;
+      return new Response("Elsword Web server — WebSocket only", { status: 426 });
+    },
+  });
+  console.log(`[server] listening on :${port}`);
+}
 
 function readFixedString(buf: Uint8Array, offset: number, len: number): string {
   const slice = buf.subarray(offset, offset + len);
