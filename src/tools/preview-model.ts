@@ -7,23 +7,27 @@
  */
 import { writeFileSync } from "node:fs";
 import { binaryXToModel, type ModelMesh } from "../engine/xmodel.ts";
+import { poseWorlds } from "../engine/anim.ts";
 import { decompressBinaryX } from "../engine/xbinary.ts";
 import { loadTexture, type Rgba } from "../engine/texture.ts";
 import { mul4, perspectiveFovLH, lookAtLH, normalize, sub, type Mat4 } from "../engine/math.ts";
 import { buildAssetIndex, readAsset } from "../server/assets.ts";
 import { encodePng } from "./png.ts";
 
-const [name, outPath, sizeArg] = process.argv.slice(2);
+const [name, outPath, sizeArg, timeArg] = process.argv.slice(2);
 if (!name || !outPath) {
-  console.error("usage: bun run src/tools/preview-model.ts <member> <out.png> [size]");
+  console.error("usage: bun run src/tools/preview-model.ts <member> <out.png> [size] [timeSec]");
   process.exit(1);
 }
+const timeSec = timeArg !== undefined ? Number(timeArg) : null;
 const W = Number(sizeArg ?? 640), H = Math.round(W * 0.75);
 
 const index = await buildAssetIndex("data");
 const raw = await readAsset(index, name);
 if (!raw) throw new Error(`member not found: ${name}`);
 const model = binaryXToModel(decompressBinaryX(raw.subarray(16)));
+// Posed frame worlds at timeSec (rest pose when no time is given).
+const frameWorld = timeSec !== null ? poseWorlds(model, timeSec) : null;
 
 /** Transform row-vector point by 4x4 (DX convention) returning homogeneous [x,y,z,w]. */
 function xf(m: Mat4, p: number[]): number[] {
@@ -45,15 +49,19 @@ function xf3(m: Mat4, n: number[]): number[] {
 /** Model-space position and normal after skinning (or world transform if unskinned). */
 function skinned(mesh: ModelMesh, v: ModelMesh["vertices"][number]): { p: number[]; n: number[] } {
   if (mesh.bones.length === 0) {
-    const p = xf(mesh.world, [...v.pos, 1]);
-    const n = xf3(mesh.world, v.normal);
+    const world = frameWorld ? frameWorld[mesh.frame] : mesh.world;
+    const p = xf(world, [...v.pos, 1]);
+    const n = xf3(world, v.normal);
     return { p: p.slice(0, 3), n: normalize(n) };
   }
   let p = [0, 0, 0], n = [0, 0, 0];
   for (let k = 0; k < 4; k++) {
     const w = v.weights[k];
     if (!w) continue;
-    const m = mesh.bones[v.joints[k]].skin;
+    const bone = mesh.bones[v.joints[k]];
+    const m = frameWorld
+      ? (bone.frame >= 0 ? mul4(bone.offset, frameWorld[bone.frame]) : bone.offset)
+      : bone.skin;
     const q = xf(m, [...v.pos, 1]);
     const nn = xf3(m, v.normal);
     p = [p[0] + w * q[0], p[1] + w * q[1], p[2] + w * q[2]];

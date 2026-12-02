@@ -12,7 +12,8 @@
  */
 
 import { createGpuContext } from "../engine/device.ts";
-import { Renderer, type GpuModel } from "../engine/renderer.ts";
+import { Renderer, type GpuModel, type ScenePart } from "../engine/renderer.ts";
+import { poseWorlds } from "../engine/anim.ts";
 import { decompressBinaryX } from "../engine/xbinary.ts";
 import { binaryXToModel, modelBounds, type Model } from "../engine/xmodel.ts";
 import { loadTexture, type Rgba } from "../engine/texture.ts";
@@ -108,7 +109,7 @@ async function boot(): Promise<void> {
 
   const modelName = new URLSearchParams(location.search).get("model") ?? "AirSlash01.X";
   const camera = new OrbitCamera();
-  let models: GpuModel[] = [];
+  let scene: { model: Model; gpu: GpuModel }[] = [];
   try {
     const model = await loadModel(modelName);
     const textures = new Map<string, Rgba | null>();
@@ -118,14 +119,18 @@ async function boot(): Promise<void> {
         textures.set(sm.texture, await loadTexture(sm.texture, fetchAsset));
       }
     }
-    models = [renderer.uploadModel(model, textures)];
+    scene = [{ model, gpu: renderer.uploadModel(model, textures) }];
     const b = modelBounds(model);
     camera.fit(b.lo, b.hi);
+    const clip = model.animations[0];
+    const animInfo = clip
+      ? ` · animated (${(model.durationTicks / model.ticksPerSecond).toFixed(2)} s)`
+      : " · no animation";
     const missing = [...textures].filter(([, v]) => !v).map(([k]) => k);
     setStatus(
       `${modelName} · ${model.meshes.length} meshes · ${model.meshes.reduce((s, m) => s + m.vertices.length / 3, 0)} tris` +
         (missing.length ? ` · missing textures: ${missing.join(", ")}` : "") +
-        " · drag to orbit, wheel to zoom",
+        animInfo + " · drag to orbit, wheel to zoom",
     );
   } catch (e) {
     setStatus(`model error: ${(e as Error).message}`);
@@ -157,8 +162,11 @@ async function boot(): Promise<void> {
     { passive: false },
   );
 
+  const start = performance.now();
   const frame = () => {
-    renderer.render(models, camera.viewProj(canvas.width / canvas.height));
+    const t = (performance.now() - start) / 1000;
+    const parts: ScenePart[] = scene.map((s) => ({ gpu: s.gpu, frameWorld: poseWorlds(s.model, t) }));
+    renderer.render(parts, camera.viewProj(canvas.width / canvas.height));
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

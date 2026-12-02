@@ -13,7 +13,8 @@ Branch: `arena/9bb5f776-els-hk-2014-03-13`. Original client: `data/` (173 KOM ar
 | Binary X container + MSZIP | Done (see open items) | `src/engine/xbinary.ts` |
 | Pure-TS inflate with dictionary | Done, self-tested vs zlib | `src/engine/inflate.ts` |
 | Binary X token parser (generic tree) | Done | `src/engine/xbinary.ts` |
-| Binary X → renderable model | Done | `src/engine/xmodel.ts` |
+| Binary X → renderable model (frames, meshes, skins, animation channels) | Done | `src/engine/xmodel.ts` |
+| Animation playback (rotation/scale/position/matrix keys) | Done; CPU-verified, GPU untested | `src/engine/anim.ts` |
 | Binary X coverage tool | Done | `src/tools/scan-binary-x.ts` |
 | Text X (XSkinMesh) parser | Done | `src/engine/xmesh.ts` |
 | DDS decode (DXT1/3/5, RGB24/32) | Done; 1 malformed file | `src/engine/dds.ts` |
@@ -43,6 +44,7 @@ Branch: `arena/9bb5f776-els-hk-2014-03-13`. Original client: `data/` (173 KOM ar
 - Skinning: rest-pose skinned positions equal `pos * meshWorld` (max error 0.000) on `AirSlash01.X`.
 - CPU preview of `AirSlash01.X` renders the slash arc with its fire texture.
 - Serve: `/`, `/main.js` (no localhost references), `/asset/<name>` (200/404), `/ws` (426 plain, game handshake returns EGS_CONNECT_ACK).
+- Animation: `AirSlash01.X` has 7 channels over 1,760 ticks (0.37 s at 4,800 ticks/s). Posed frame at t=0.2 renders as a deformed slash arc (`src/tools/preview-model.ts <name> <png> <size> <t>`).
 - **Not verified**: WebGPU rendering in a browser (no browser in the sandbox). Front-face culling is off; winding is consistent with stored normals (CPU preview: 120/120).
 
 ## Open items
@@ -50,7 +52,7 @@ Branch: `arena/9bb5f776-els-hk-2014-03-13`. Original client: `data/` (173 KOM ar
 1. **51 binary members do not inflate** (0.2%). Examples: `data007.kom:Motion_WALLY_ZERO_FD_BOSS.x`, `data015.kom:Mesh_Arme_Cash_Upbody860_Sorted.X`, `data023.kom:Square_Town8.Y`. Their stored Adler-32 matches, so the archive holds these exact bytes. Both zlib and our inflate reject the first MSZIP block, so the encoding differs from the standard case. Not yet identified.
 2. **Renderer**: rest-pose skinned draw is implemented but unverified on a real GPU. Animation (bone matrices over time) is not applied yet.
    - 1 DDS (`field_Peita_stage1_bluegate.dds`) has a malformed FourCC `?` and is rejected.
-3. **Animation**: `AnimationSet` / `AnimationKey` (keyType 4 matrix, 2 scale/position, 1 rotation quaternion) is parsed as raw lists, not interpreted yet.
+3. **Animation**: the first AnimationSet plays as one clip. Matrix keys are interpolated element-wise (no decomposition), so rotations in matrix keys may shrink mid-key. Multi-clip selection is not implemented.
 4. **Lua**: bytecode is a custom header (`1B 4B 4C 81 02`), not standard Lua 5.1. Format reversal and a VM are pending.
 5. **general.ess**: entry semantics unknown.
 6. **DDS**: DXT5 alpha not decoded.

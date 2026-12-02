@@ -15,7 +15,7 @@
  */
 
 import type { GpuContext } from "./device.ts";
-import { IDENTITY4, type Mat4 } from "./math.ts";
+import { IDENTITY4, mul4, type Mat4 } from "./math.ts";
 import type { Model, ModelMesh } from "./xmodel.ts";
 import type { Rgba } from "./texture.ts";
 
@@ -85,15 +85,25 @@ interface GpuSubmesh {
 export interface GpuMesh {
   vbo: GPUBuffer;
   ubo: GPUBuffer;
-  /** Uniform scratch: viewProj, world, bones (bones written once at upload). */
+  /** Uniform scratch: viewProj, world, bones. */
   uniform: Float32Array;
+  /** Owning frame index (unskinned meshes draw with this frame's world). */
+  frame: number;
+  /** Per bone: frame index (-1 = identity) and offset matrix. */
+  boneFrames: number[];
+  boneOffsets: Mat4[];
   skinned: boolean;
-  world: Mat4;
   subs: GpuSubmesh[];
 }
 
 export interface GpuModel {
   meshes: GpuMesh[];
+}
+
+/** A model to draw this frame with its posed frame world matrices (see anim.ts). */
+export interface ScenePart {
+  gpu: GpuModel;
+  frameWorld: Mat4[];
 }
 
 export class Renderer {
@@ -215,11 +225,7 @@ export class Renderer {
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
     const uniform = new Float32Array(UNIFORM_FLOATS);
-    // Rest-pose skin matrices (absolute model space) for skinned meshes.
-    for (let b = 0; b < mesh.bones.length; b++) uniform.set(mesh.bones[b].skin, 32 + b * 16);
-    if (!skinned) uniform.set(IDENTITY4, 32);
-    else for (let b = mesh.bones.length; b < MAX_BONES; b++) uniform.set(IDENTITY4, 32 + b * 16);
-    device.queue.writeBuffer(ubo, 0, uniform);
+    for (let b = 0; b < MAX_BONES; b++) uniform.set(IDENTITY4, 32 + b * 16);
     const subs: GpuSubmesh[] = mesh.submeshes.map((sm) => {
       const img = textures.get(sm.texture) ?? null;
       let tex = this.whiteTex;
@@ -242,7 +248,16 @@ export class Renderer {
       });
       return { bindGroup, first: sm.firstVertex, count: sm.vertexCount };
     });
-    return { vbo, ubo, uniform, skinned, world: mesh.world, subs };
+    return {
+      vbo,
+      ubo,
+      uniform,
+      frame: mesh.frame,
+      boneFrames: mesh.bones.map((b) => b.frame),
+      boneOffsets: mesh.bones.map((b) => b.offset),
+      skinned,
+      subs,
+    };
   }
 
   private depthView(width: number, height: number): GPUTextureView {
@@ -259,12 +274,12 @@ export class Renderer {
   }
 
   /**
-   * Draw models for one frame. `viewProj` is DirectX row-major (view * proj).
-   * Skinned meshes use identity world and their rest/animated bone matrices;
-   * unskinned meshes use their frame world matrix.
+   * Draw the scene for one frame. `viewProj` is DirectX row-major (view * proj).
+   * Skinned meshes: bone = offset * posed frame world, world = identity.
+   * Unskinned meshes: world = posed world of their frame.
    */
   render(
-    models: GpuModel[] = [],
+    scene: ScenePart[] = [],
     viewProj: Mat4 = IDENTITY4,
     clearColor: [number, number, number, number] = [0.12, 0.12, 0.15, 1],
   ): void {
@@ -284,12 +299,21 @@ export class Renderer {
       },
     });
     pass.setPipeline(this.pipeline);
-    for (const model of models) {
-      for (const mesh of model.meshes) {
+    for (const { gpu, frameWorld } of scene) {
+      for (const mesh of gpu.meshes) {
         const u = mesh.uniform;
         u.set(viewProj, 0);
-        u.set(mesh.skinned ? IDENTITY4 : mesh.world, 16);
-        device.queue.writeBuffer(mesh.ubo, 0, u, 0, 32);
+        if (mesh.skinned) {
+          u.set(IDENTITY4, 16);
+          for (let b = 0; b < mesh.boneFrames.length; b++) {
+            const f = mesh.boneFrames[b];
+            const m = f >= 0 ? mul4(mesh.boneOffsets[b], frameWorld[f]) : mesh.boneOffsets[b];
+            u.set(m, 32 + b * 16);
+          }
+        } else {
+          u.set(frameWorld[mesh.frame] ?? IDENTITY4, 16);
+        }
+        device.queue.writeBuffer(mesh.ubo, 0, u);
         pass.setVertexBuffer(0, mesh.vbo);
         for (const s of mesh.subs) {
           pass.setBindGroup(0, s.bindGroup);

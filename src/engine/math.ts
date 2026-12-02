@@ -66,3 +66,15 @@ export function normalize(a: number[]): number[] {
   const l = Math.hypot(a[0], a[1], a[2]) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
 }
+
+/**
+ * Frame world matrices from local matrices and parent indices. `parents[i]`
+ * must be -1 or less than `i` (parents precede children, as in DFS order).
+ */
+export function hierarchyWorlds(parents: number[], locals: Mat4[]): Mat4[] {
+  const out: Mat4[] = new Array(locals.length);
+  for (let i = 0; i < locals.length; i++) {
+    out[i] = parents[i] >= 0 ? mul4(locals[i], out[parents[i]]) : locals[i];
+  }
+  return out;
+}

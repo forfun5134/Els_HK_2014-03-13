@@ -1,25 +1,32 @@
 /**
  * Converts a parsed binary X tree (xbinary.ts) into renderable model data.
  *
- * Output mirrors what the skinning renderer needs:
- * - one entry per Mesh, with its frame world matrix,
- * - triangle-expanded vertices (position, normal, uv, 4 joints/weights),
- * - per-material submeshes (texture filename + diffuse colour),
- * - bones from SkinWeights (name, offset matrix, per-original-vertex weights).
+ * - `frames`: the Frame hierarchy in DFS order (parents precede children), with
+ *   rest-pose local matrices.
+ * - `meshes`: each Mesh with the index of its owning frame, triangle-expanded
+ *   vertices (position, normal, uv, 4 joints/weights) and per-material submeshes.
+ * - `bones`: per mesh, from SkinWeights; each bone refers to a frame index.
+ * - `animations`: AnimationSet channels, keyed by frame index (see anim.ts).
  *
- * Binary X lists: each `int`/`ints`/`floats` item in a node body is one token
- * record. Scalar DWORD members appear as a one-element INTEGER_LIST, so the
- * helpers below read records positionally per template layout.
+ * Rest-pose world matrices are stored on each mesh (`world`) and bone (`skin`)
+ * for static drawing and bounds; anim.ts recomputes them for a given time.
  */
 
 import { XNode, findNodes, parseBinaryX } from "./xbinary.ts";
-import { IDENTITY4 as IDENTITY, mul4, transformPoint, type Mat4 } from "./math.ts";
+import { IDENTITY4 as IDENTITY, hierarchyWorlds, mul4, transformPoint, type Mat4 } from "./math.ts";
+
+export interface ModelFrame {
+  name: string;
+  parent: number;
+  /** Rest-pose local matrix (FrameTransformMatrix). */
+  rest: Mat4;
+}
 
 export interface ModelVertex {
   pos: [number, number, number];
   normal: [number, number, number];
   uv: [number, number];
-  /** Joint indices into `bones` (0 when unskinned). */
+  /** Joint indices into the owning mesh's `bones`. */
   joints: [number, number, number, number];
   /** Skin weights matching `joints` (sum to 1 when skinned). */
   weights: [number, number, number, number];
@@ -37,28 +44,53 @@ export interface ModelSubmesh {
 
 export interface ModelBone {
   name: string;
-  /** Row-major 4x4 offset matrix (DirectX row-vector convention). */
-  offset: number[];
-  /** Rest-pose skin matrix = offset * boneFrameWorld (absolute model space). */
+  /** Frame index of the bone, or -1 when the name is not in the hierarchy. */
+  frame: number;
+  /** Row-major offset matrix from SkinWeights. */
+  offset: Mat4;
+  /** Rest-pose skin matrix = offset * restWorld(frame). */
   skin: Mat4;
-  /** Per original vertex: (vertexIndex, weight) pairs. */
   influences: { vertex: number; weight: number }[];
 }
 
 export interface ModelMesh {
-  frame: string;
-  /** Row-major 4x4 world transform of the owning frame. */
-  world: number[];
+  /** Owning frame index. */
+  frame: number;
+  /** Rest-pose world matrix of the owning frame (used when unskinned). */
+  world: Mat4;
   /** Bones referenced by this mesh's SkinWeights (joint index = array index). */
   bones: ModelBone[];
   vertices: ModelVertex[];
   submeshes: ModelSubmesh[];
 }
 
+/** One AnimationKey record: values are quaternion (w,x,y,z), scale or position (3), or matrix (16). */
+export interface AnimKey {
+  time: number;
+  values: number[];
+}
+
+export interface AnimChannel {
+  frame: number;
+  /** Keys by keyType: 0 rotation, 1 scale, 2 position, 4 matrix. */
+  keys: Partial<Record<0 | 1 | 2 | 4, AnimKey[]>>;
+}
+
+export interface ModelAnimation {
+  name: string;
+  channels: AnimChannel[];
+}
+
 export interface Model {
+  frames: ModelFrame[];
   meshes: ModelMesh[];
-  /** Animation set names. */
-  animationSets: string[];
+  /** Animations of the first AnimationSet (empty when none). */
+  animations: ModelAnimation[];
+  /** Animation name of the first AnimationSet. */
+  animationSetName: string;
+  ticksPerSecond: number;
+  /** Largest key time across all channels, in ticks. */
+  durationTicks: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -104,33 +136,101 @@ function firstString(n: XNode): string {
 export function binaryXToModel(data: Uint8Array): Model {
   const file = parseBinaryX(data);
 
-  // Pass 1: frame world matrices (rest pose). Bones may reference frames that
-  // appear after their mesh in the tree, so all worlds are known before conversion.
-  const frameWorld = new Map<string, Mat4>();
-  const pending: { mesh: XNode; frame: string; world: Mat4 }[] = [];
-  const walk = (frames: XNode[], parentWorld: Mat4): void => {
-    for (const fr of frames) {
+  // Frames in DFS order. Meshes keep their owning frame index.
+  const frames: ModelFrame[] = [];
+  const pendingMeshes: { mesh: XNode; frame: number }[] = [];
+  const walk = (nodes: XNode[], parent: number): void => {
+    for (const fr of nodes) {
+      const idx = frames.length;
       const local = childNodes(fr, "FrameTransformMatrix")[0];
-      const localM = local ? floatLists(local)[0] ?? IDENTITY : IDENTITY;
-      const world = mul4(localM, parentWorld);
-      if (fr.name && !frameWorld.has(fr.name)) frameWorld.set(fr.name, world);
-      for (const mesh of childNodes(fr, "Mesh")) pending.push({ mesh, frame: fr.name, world });
-      walk(childNodes(fr, "Frame"), world);
+      const rest = local ? floatLists(local)[0] ?? IDENTITY : IDENTITY;
+      frames.push({ name: fr.name, parent, rest });
+      for (const mesh of childNodes(fr, "Mesh")) pendingMeshes.push({ mesh, frame: idx });
+      walk(childNodes(fr, "Frame"), idx);
     }
   };
-  walk(file.objects.filter((o) => o.template === "Frame"), IDENTITY);
+  walk(file.objects.filter((o) => o.template === "Frame"), -1);
 
-  // Pass 2: convert meshes with bone skin matrices resolved against frameWorld.
-  const meshes = pending.map((p) => convertMesh(p.mesh, p.frame, p.world, frameWorld));
+  const restWorlds = hierarchyWorlds(frames.map((f) => f.parent), frames.map((f) => f.rest));
+  const frameByName = new Map<string, number>();
+  frames.forEach((f, i) => {
+    if (f.name && !frameByName.has(f.name)) frameByName.set(f.name, i);
+  });
 
-  const animationSets = file.objects
-    .filter((o) => o.template === "AnimationSet")
-    .map((o) => o.name);
+  const meshes = pendingMeshes.map((p) =>
+    convertMesh(p.mesh, p.frame, restWorlds[p.frame], frameByName, restWorlds),
+  );
 
-  return { meshes, animationSets };
+  // Animations: first AnimationSet.
+  // One clip: every Animation of the set is a channel, played together.
+  const set = file.objects.find((o) => o.template === "AnimationSet");
+  const channels: AnimChannel[] = [];
+  if (set) {
+    for (const anim of childNodes(set, "Animation")) {
+      const target = childNodes(anim, "@ref")[0]?.name ?? "";
+      const frame = frameByName.get(target);
+      if (frame === undefined) continue; // channel for an unknown frame
+      const channel: AnimChannel = { frame, keys: {} };
+      for (const key of childNodes(anim, "AnimationKey")) {
+        const parsed = parseAnimationKey(key);
+        if (parsed) channel.keys[parsed.type] = parsed.keys;
+      }
+      channels.push(channel);
+    }
+  }
+  const animations: ModelAnimation[] = channels.length
+    ? [{ name: set?.name ?? "", channels }]
+    : [];
+  const ticksNode = file.objects.find((o) => o.template === "AnimTicksPerSecond");
+  const ticksPerSecond = ticksNode ? intLists(ticksNode)[0]?.[0] ?? 4800 : 4800;
+  let durationTicks = 0;
+  for (const ch of channels) {
+    for (const list of Object.values(ch.keys)) {
+      if (!list || list.length === 0) continue;
+      durationTicks = Math.max(durationTicks, list[list.length - 1].time);
+    }
+  }
+
+  return {
+    frames,
+    meshes,
+    animations,
+    animationSetName: set?.name ?? "",
+    ticksPerSecond,
+    durationTicks,
+  };
 }
 
-function convertMesh(mesh: XNode, frame: string, world: Mat4, frameWorld: Map<string, Mat4>): ModelMesh {
+/**
+ * AnimationKey: the merged int stream is [keyType, nKeys, (time, count)*],
+ * the merged float stream is the values in key order.
+ */
+function parseAnimationKey(node: XNode): { type: 0 | 1 | 2 | 4; keys: AnimKey[] } | null {
+  const ints = intLists(node).flat();
+  const floats = floatLists(node).flat();
+  if (ints.length < 2) return null;
+  const type = ints[0] as 0 | 1 | 2 | 4;
+  const nKeys = ints[1];
+  const keys: AnimKey[] = [];
+  let ip = 2;
+  let fp = 0;
+  for (let k = 0; k < nKeys; k++) {
+    const time = ints[ip];
+    const count = ints[ip + 1];
+    ip += 2;
+    keys.push({ time, values: floats.slice(fp, fp + count) });
+    fp += count;
+  }
+  return { type, keys };
+}
+
+function convertMesh(
+  mesh: XNode,
+  frame: number,
+  world: Mat4,
+  frameByName: Map<string, number>,
+  restWorlds: Mat4[],
+): ModelMesh {
   const lists = intLists(mesh);
   const floats = floatLists(mesh);
 
@@ -138,14 +238,13 @@ function convertMesh(mesh: XNode, frame: string, world: Mat4, frameWorld: Map<st
   const positions = floats[0] ?? [];
   const faceList = lists[1] ?? [];
 
-  // Child sub-records.
   const normalsNode = childNodes(mesh, "MeshNormals")[0];
   const uvNode = childNodes(mesh, "MeshTextureCoords")[0];
   const matNode = childNodes(mesh, "MeshMaterialList")[0];
   const dupNode = childNodes(mesh, "VertexDuplicationIndices")[0];
   const skinNodes = childNodes(mesh, "SkinWeights");
 
-  // Normals: nNormals, normals[3m], faceNormals (count, indices...)
+  // MeshNormals: nNormals, normals[3m], faceNormals (count, indices...)
   let normals: number[] = [];
   let faceNormals: number[] = [];
   if (normalsNode) {
@@ -154,10 +253,9 @@ function convertMesh(mesh: XNode, frame: string, world: Mat4, frameWorld: Map<st
   }
   const normalCount = normals.length / 3;
 
-  // UVs: nUV, uv[2n]
   const uv = uvNode ? floatLists(uvNode)[0] ?? [] : [];
 
-  // Material list: nMaterials, nFaceGroups, faceIndexes[nFaceGroups]
+  // MeshMaterialList: nMaterials, nFaceGroups, faceIndexes[nFaceGroups]
   let faceMaterial: number[] = [];
   let materials: { texture: string; diffuse: [number, number, number, number] }[] = [];
   if (matNode) {
@@ -174,7 +272,7 @@ function convertMesh(mesh: XNode, frame: string, world: Mat4, frameWorld: Map<st
     });
   }
 
-  // Duplication map: mesh vertex -> original vertex (for skinning).
+  // VertexDuplicationIndices: nIndices, nOriginal, indices[nIndices]
   let dupMap: number[] | null = null;
   if (dupNode) {
     const dl = intLists(dupNode)[0] ?? [];
@@ -193,6 +291,7 @@ function convertMesh(mesh: XNode, frame: string, world: Mat4, frameWorld: Map<st
     const vIdx = il.slice(1, 1 + n);
     const w = fl.slice(0, n);
     const offset = fl.length >= n + 16 ? fl.slice(n, n + 16) : IDENTITY;
+    const boneFrame = frameByName.get(name) ?? -1;
     const joint = bones.length;
     const influences: ModelBone["influences"] = [];
     for (let i = 0; i < n; i++) {
@@ -200,10 +299,11 @@ function convertMesh(mesh: XNode, frame: string, world: Mat4, frameWorld: Map<st
       if (!perVertex.has(vIdx[i])) perVertex.set(vIdx[i], []);
       perVertex.get(vIdx[i])!.push({ joint, weight: w[i] });
     }
-    const boneWorld = frameWorld.get(name) ?? IDENTITY;
-    bones.push({ name, offset, skin: mul4(offset, boneWorld), influences });
+    const skin = boneFrame >= 0 ? mul4(offset, restWorlds[boneFrame]) : IDENTITY;
+    bones.push({ name, frame: boneFrame, offset, skin, influences });
   }
-  const jointsFor = (meshVertex: number): { j: [number, number, number, number]; w: [number, number, number, number] } => {
+
+  const jointsFor = (meshVertex: number) => {
     const orig = dupMap ? dupMap[meshVertex] ?? meshVertex : meshVertex;
     const list = (perVertex.get(orig) ?? []).slice().sort((a, b) => b.weight - a.weight).slice(0, 4);
     const j: [number, number, number, number] = [0, 0, 0, 0];
@@ -220,7 +320,6 @@ function convertMesh(mesh: XNode, frame: string, world: Mat4, frameWorld: Map<st
 
   // Expand polygons into triangles (fan), one ModelVertex per face corner.
   const vertices: ModelVertex[] = [];
-  const submeshes: ModelSubmesh[] = [];
   const nFaces = faceList[0] ?? 0;
   let cursor = 1;
   const groupStart = new Map<number, number>();
@@ -231,6 +330,7 @@ function convertMesh(mesh: XNode, frame: string, world: Mat4, frameWorld: Map<st
     cursor += n;
     const mat = faceMaterial[f] ?? -1;
     if (!groupStart.has(mat)) groupStart.set(mat, vertices.length);
+    const fnStart = faceNormalsStart(faceNormals, f);
     const emit = (vi: number, ni: number) => {
       const p = positions.slice(vi * 3, vi * 3 + 3);
       const nrm = normalCount > 0 ? normals.slice(ni * 3, ni * 3 + 3) : [0, 1, 0];
@@ -244,17 +344,16 @@ function convertMesh(mesh: XNode, frame: string, world: Mat4, frameWorld: Map<st
         weights: w,
       });
     };
-    // Normal index per corner: faceNormals record for this face (count, idx...).
-    const fnStart = faceNormalsStart(faceNormals, f);
     for (let c = 1; c + 1 < corners.length; c++) {
-      const triCorners = [0, c, c + 1];
-      for (const k of triCorners) {
+      for (const k of [0, c, c + 1]) {
         const ni = fnStart >= 0 ? faceNormals[fnStart + 1 + k] : corners[k];
         emit(corners[k], ni ?? corners[k]);
       }
     }
     groupCount.set(mat, vertices.length - (groupStart.get(mat) ?? 0));
   }
+
+  const submeshes: ModelSubmesh[] = [];
   for (const [mat, first] of groupStart) {
     const m = materials[mat];
     submeshes.push({
@@ -280,8 +379,8 @@ function faceNormalsStart(fn: number[], f: number): number {
 }
 
 /**
- * Axis-aligned bounds of the model at rest, in model space (skinned meshes use
- * their skin matrices, unskinned meshes their frame world matrix).
+ * Axis-aligned bounds at rest, in model space (skinned meshes use their skin
+ * matrices, unskinned meshes their frame world matrix).
  */
 export function modelBounds(model: Model): { lo: number[]; hi: number[] } {
   const lo = [Infinity, Infinity, Infinity];
