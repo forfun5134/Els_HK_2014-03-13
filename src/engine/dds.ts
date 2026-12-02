@@ -21,7 +21,6 @@ const FOURCC_DXT3 = 0x33545844;
 const FOURCC_DXT5 = 0x35545844;
 const DDPF_FOURCC = 0x4;
 const DDPF_RGB = 0x40;
-const DDPF_ALPHAPIXELS = 0x1;
 
 export function parseDds(data: Uint8Array): DdsImage {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);

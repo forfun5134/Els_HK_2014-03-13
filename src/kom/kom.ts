@@ -45,7 +45,6 @@ export interface KomArchive {
   data: Uint8Array;
 }
 
-const HEADER_SIZE = 60;
 const XML_OFFSET = 72;
 
 /** Parse the member XML manifest. Members are contiguous from `dataStart`. */

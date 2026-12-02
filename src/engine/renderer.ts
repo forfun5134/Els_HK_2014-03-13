@@ -283,7 +283,7 @@ export class Renderer {
     viewProj: Mat4 = IDENTITY4,
     clearColor: [number, number, number, number] = [0.12, 0.12, 0.15, 1],
   ): void {
-    const { device, canvas, format } = this.ctx;
+    const { device, canvas } = this.ctx;
     const ctx = canvas.getContext("webgpu")!;
     const view = ctx.getCurrentTexture().createView();
     const encoder = device.createCommandEncoder();

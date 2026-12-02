@@ -12,7 +12,7 @@
  * for static drawing and bounds; anim.ts recomputes them for a given time.
  */
 
-import { XNode, findNodes, parseBinaryX } from "./xbinary.ts";
+import { XNode, parseBinaryX } from "./xbinary.ts";
 import { IDENTITY4 as IDENTITY, hierarchyWorlds, mul4, transformPoint, type Mat4 } from "./math.ts";
 
 export interface ModelFrame {

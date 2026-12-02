@@ -33,7 +33,9 @@ function setStatus(text: string): void {
 }
 
 function setState(next: X2State): void {
+  const prev = state;
   state = next;
+  if (prev !== next) console.debug(`state ${prev} -> ${next}`);
   const name = Object.keys(X2_STATE).find((k) => (X2_STATE as Record<string, number>)[k] === next);
   setStatus(`State: ${name}`);
 }

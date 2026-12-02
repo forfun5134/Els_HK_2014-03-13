@@ -49,7 +49,7 @@ Branch: `arena/9bb5f776-els-hk-2014-03-13`. Original client: `data/` (173 KOM ar
 
 ## Open items
 
-1. **51 binary members do not inflate** (0.2%). Examples: `data007.kom:Motion_WALLY_ZERO_FD_BOSS.x`, `data015.kom:Mesh_Arme_Cash_Upbody860_Sorted.X`, `data023.kom:Square_Town8.Y`. Their stored Adler-32 matches, so the archive holds these exact bytes. Both zlib and our inflate reject the first MSZIP block, so the encoding differs from the standard case. Not yet identified.
+1. **51 binary members do not inflate** (0.2%; scan 25,204 binary X → 25,153 parsed, 7,328 skinned models; errors are `truncated stored data`/`truncated stored block`). Examples: `data007.kom:Motion_WALLY_ZERO_FD_BOSS.x`, `data015.kom:Mesh_Arme_Cash_Upbody860_Sorted.X`, `data023.kom:Square_Town8.Y`. Their stored Adler-32 matches, so the archive holds these exact bytes. Both zlib and our inflate reject the first MSZIP block, so the encoding differs from the standard case. Not yet identified.
 2. **Renderer**: rest-pose skinned draw is implemented but unverified on a real GPU. Animation (bone matrices over time) is not applied yet.
    - 1 DDS (`field_Peita_stage1_bluegate.dds`) has a malformed FourCC `?` and is rejected.
 3. **Animation**: the first AnimationSet plays as one clip. Matrix keys are interpolated element-wise (no decomposition), so rotations in matrix keys may shrink mid-key. Multi-clip selection is not implemented.
