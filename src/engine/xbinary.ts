@@ -14,67 +14,47 @@
  * Token values per Microsoft Learn "Tokens" / "Token Records".
  */
 
-import { inflateRaw, inflateRawAsync } from "./inflate.ts";
+import { inflateRaw } from "./inflate.ts";
 
-/** Async variant (browser-safe, uses DecompressionStream). */
-export async function decompressBinaryXAsync(body: Uint8Array): Promise<Uint8Array> {
-  const view = new DataView(body.buffer, body.byteOffset, body.byteLength);
-  const total = view.getUint32(0, true);
-  let pos = 4;
-  const chunks: Uint8Array[] = [];
-  let outLen = 0;
-  while (pos + 6 <= body.length) {
-    const uncSize = view.getUint16(pos, true);
-    const compSize = view.getUint16(pos + 2, true);
-    if (body[pos + 4] !== 0x43 || body[pos + 5] !== 0x4b) {
-      throw new Error(`bad MSZIP signature at ${pos}`);
-    }
-    const chunk = await inflateRawAsync(body.subarray(pos + 6, pos + 6 + compSize));
-    if (chunk.length !== uncSize) throw new Error(`MSZIP block size mismatch`);
-    chunks.push(chunk);
-    outLen += chunk.length;
-    pos += 6 + compSize;
-  }
-  if (outLen !== total - 16) throw new Error(`binary X size mismatch: ${outLen}`);
-  const out = new Uint8Array(outLen);
-  let o = 0;
-  for (const c of chunks) { out.set(c, o); o += c.length; }
-  return out;
-}
-
-/** Decompress a `xof 0303bzip0032` body (everything after the 16-byte header). */
+/**
+ * Decompress a `xof 0303bzip0032` body (everything after the 16-byte header).
+ *
+ * Block layout: `u16 uncSize, u16 compSize, "CK", raw-deflate[compSize-2]`.
+ * `compSize` counts the 2-byte "CK" signature, so each block spans
+ * `4 + compSize` bytes. Each block is deflated against the previous block's
+ * last 32 KB of output as a preset dictionary.
+ */
 export function decompressBinaryX(body: Uint8Array): Uint8Array {
   const view = new DataView(body.buffer, body.byteOffset, body.byteLength);
-  const total = view.getUint32(0, true);
-  let pos = 4;
-  const chunks: Uint8Array[] = [];
+  const total = view.getUint32(0, true); // includes the 16-byte file header
+  const expected = total - 16;
+  const out = new Uint8Array(Math.max(expected, 0));
   let outLen = 0;
-  while (pos < body.length) {
-    if (pos + 6 > body.length) break;
+  let pos = 4;
+  while (pos + 6 <= body.length && outLen < expected) {
     const uncSize = view.getUint16(pos, true);
     const compSize = view.getUint16(pos + 2, true);
     if (body[pos + 4] !== 0x43 || body[pos + 5] !== 0x4b) {
       throw new Error(`bad MSZIP signature at ${pos}`);
     }
-    const chunk = inflateRaw(body.subarray(pos + 6, pos + 6 + compSize));
+    const dict = outLen > 0 ? out.subarray(Math.max(0, outLen - 32768), outLen) : undefined;
+    const chunk = inflateRaw(body.subarray(pos + 6, pos + 4 + compSize), dict, uncSize);
     if (chunk.length !== uncSize) {
       throw new Error(`MSZIP block size mismatch: ${chunk.length} != ${uncSize}`);
     }
-    chunks.push(chunk);
+    out.set(chunk, outLen);
     outLen += chunk.length;
-    pos += 6 + compSize;
+    pos += 4 + compSize;
   }
-  const expected = total - 16; // total includes the 16-byte "xof ..." header
   if (outLen !== expected) {
     throw new Error(`binary X size mismatch: ${outLen} != ${expected}`);
   }
-  const out = new Uint8Array(outLen);
-  let o = 0;
-  for (const c of chunks) {
-    out.set(c, o);
-    o += c.length;
-  }
   return out;
+}
+
+/** Async wrapper with the same semantics (kept for API symmetry). */
+export async function decompressBinaryXAsync(body: Uint8Array): Promise<Uint8Array> {
+  return decompressBinaryX(body);
 }
 
 export const enum Tok {
