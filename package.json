@@ -1,0 +1,18 @@
+{
+  "name": "elsword-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run src/server/main.ts",
+    "build": "bun build src/client/main.ts --outdir dist --target browser",
+    "typecheck": "tsc --noEmit",
+    "kom:scan": "bun run src/tools/kom-scan.ts",
+    "kom:extract": "bun run src/tools/kom-extract.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.11",
+    "typescript": "7.1.0-beta"
+  }
+}
