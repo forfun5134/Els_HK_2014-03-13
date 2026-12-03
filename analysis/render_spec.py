@@ -135,7 +135,7 @@ def grab_tmpl(s, i):
                 return s[i+1:j], j+1
     return s[i+1:], len(s)
 
-MAXD = 6
+MAXD = 10
 
 class R:
     """Renderer state."""
@@ -210,6 +210,8 @@ def elem_type_label(e):
             return f"map<{elem_type_label(ks[0]) if ks else '?'},{elem_type_label(vs[0]) if vs else '?'}>"
         if c == 'std::set' and els: return f"set<{elem_type_label(els[0])}>"
         return c
+    if 'pair' in e:
+        return f'pair<{elem_type_label(e["pair"][0])},{elem_type_label(e["pair"][1])}>'
     if 'nested' in e: return e['nested'][:30]
     return '?'
 
@@ -275,13 +277,60 @@ def render_elem(e, indent, seen, depth):
     if 'container_tmpl' in e:
         out.append(f'{pad}; container template: {e["container_tmpl"]}')
         return out
+    if 'pair' in e:
+        k, v = e['pair']
+        out.extend(render_elem(k, indent, seen, depth))
+        out.extend(render_elem(v, indent, seen, depth))
+        return out
     if 'nested' in e:
-        out.append(f'{pad}? nested: {e["nested"][:70]}')
+        out.extend(render_nested(e['nested'], indent, seen, depth))
         return out
     if e.get('raw'):
         out.append(f'{pad}RAWBYTES  (length-prefixed raw blob)')
         return out
     out.append(f'{pad}? {json.dumps(e)[:70]}')
+    return out
+
+MEMBER_DECL = {}
+_md = collections.defaultdict(set)
+for _n, _fs in STRUCTS.items():
+    for _fname, _ftype in _fs:
+        if re.match(r'^[a-z][A-Za-z0-9_]*$', _fname):
+            _md[_fname].add(' '.join(_ftype.split()))
+for _m, _ts in _md.items():
+    if len(_ts) == 1:
+        MEMBER_DECL[_m] = next(iter(_ts))
+
+def _find_type_in_text(txt):
+    """Pull a std::map<...>/std::vector<...>/std::set<...> type out of decompiler text."""
+    for kw in ('std::map<', 'std::vector<', 'std::set<'):
+        i = txt.find(kw)
+        if i >= 0:
+            inner, _ = grab_tmpl(txt, txt.index('<', i))
+            return kw[: -1] + '<' + inner + '>'
+    return None
+
+def render_nested(txt, indent, seen, depth):
+    out = []
+    pad = ' ' * indent
+    t = _find_type_in_text(txt)
+    if t:
+        out.extend(render_elem(decl_to_elem(t), indent, seen, depth))
+        return out
+    m = re.search(r'->\s*(\w+(?:\.\w+)?)', txt) or re.search(r'\b(m_\w+(?:\.\w+)?)', txt)
+    if m:
+        last = m.group(1).split('.')[-1]
+        if last in MEMBER_DECL:
+            dt = MEMBER_DECL[last]
+            if 'basic_string<wchar_t' in dt or dt == 'std::wstring':
+                out.append(f'{pad}WSTRING  {last}  (via member path)')
+                return out
+            if 'basic_string<char' in dt or dt == 'std::string':
+                out.append(f'{pad}STRING  {last}  (via member path)')
+                return out
+            out.extend(render_elem(decl_to_elem(dt, last), indent, seen, depth))
+            return out
+    out.append(f'{pad}? nested: {txt[:70]}')
     return out
 
 def render_container(e, indent, seen, depth):
@@ -293,9 +342,6 @@ def render_container(e, indent, seen, depth):
         et = elem_type_label(els[0]) if els else '?'
         tok = f'{pad}VECTOR<{et}>'
         out.append(tok.ljust(indent + max(24, len(tok) - indent + 2)) + '; i32 count, then count × element, in order')
-        if depth >= MAXD:
-            out.append(f'{pad}    … (depth limit)')
-            return out
         for el in els:
             out.extend(render_elem(el, indent + 4, seen, depth + 1))
         return out
@@ -303,9 +349,6 @@ def render_container(e, indent, seen, depth):
         et = elem_type_label(els[0]) if els else '?'
         tok = f'{pad}SET<{et}>'
         out.append(tok.ljust(indent + max(24, len(tok) - indent + 2)) + '; i32 count, then count × element (ascending key order)')
-        if depth >= MAXD:
-            out.append(f'{pad}    … (depth limit)')
-            return out
         for el in els:
             out.extend(render_elem(el, indent + 4, seen, depth + 1))
         return out
@@ -315,9 +358,6 @@ def render_container(e, indent, seen, depth):
         vt = elem_type_label(vs[0]) if vs else '?'
         tok = f'{pad}MAP<{kt},{vt}>'
         out.append(tok.ljust(indent + max(24, len(tok) - indent + 2)) + '; i32 count, then count × (key, value), ascending key order')
-        if depth >= MAXD:
-            out.append(f'{pad}    … (depth limit)')
-            return out
         out.append(f'{pad}    key:')
         for kf in ks: out.extend(render_elem(kf, indent + 8, seen, depth + 1))
         out.append(f'{pad}    value:')
@@ -373,7 +413,8 @@ def decl_to_elem(t, name=None):
     if m:
         inner, _ = grab_tmpl(t, t.index('<'))
         parts = split_tmpl(inner)
-        return {'nested': f'pair<{parts[0].strip()},{(parts[1] if len(parts)>1 else "?").strip()}>'}
+        return {'pair': [decl_to_elem(parts[0].strip()),
+                         decl_to_elem(parts[1].strip() if len(parts) > 1 else '?')]}
     # strings
     if is_wstring(t): return {'prim': 'WSTRING', 'member': name}
     if is_string(t):  return {'prim': 'STRING',  'member': name}
@@ -461,6 +502,7 @@ def iter_wire_fields(fs):
         for e in f.get('elements') or []: yield from iter_wire_fields([e])
         for e in (f.get('key') or []) + (f.get('value') or []): yield from iter_wire_fields([e])
         if f.get('fields'): yield from iter_wire_fields(f['fields'])
+        if f.get('pair'): yield from iter_wire_fields(f['pair'])
 
 def wire_member_names(fs):
     names = []
@@ -532,7 +574,8 @@ def render_packet(name, v):
             note = ('_The serializer body writes some members through manual loops / inlined '
                     'nested structs (extraction artifacts); layout below is the struct definition '
                     'from `x2.exe.h`, field order = wire order._')
-        if cov >= 0 and cov < 60:
+        real = [x for x in wm if not re.search(r'_high$|_low$|_Myval|^first$|^second$', x)]
+        if cov >= 0 and cov < 60 and dm and len(real) >= 3:
             note += ' **Warning:** low cross-check coverage — verify against the PutInto body.'
         render_declared_block(r, name, note)
         global n_fallback

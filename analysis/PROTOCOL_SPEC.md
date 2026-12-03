@@ -3000,12 +3000,12 @@ VECTOR<KNpcUnitBuffInfo>  ; i32 count, then count × element, in order
                     KBuffBehaviorFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
@@ -3504,12 +3504,12 @@ KUnitInfo
                     KBuffBehaviorFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
@@ -3776,7 +3776,23 @@ VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
                 VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
                     KBuffInfo
                         KBuffFactor
-                            … (depth limit)
+                            VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                                KBuffBehaviorFactor
+                                    UINT     m_uiType
+                                    VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                        FLOAT
+                            VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                                KBuffFinalizerFactor
+                                    UINT     m_uiType
+                                    VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                        FLOAT
+                            KBuffIdentity
+                                INT      m_eBuffTempletID
+                                UINT     m_uiUniqueNum
+                            FLOAT    m_fAccumulationMultiplier
+                            UCHAR    m_ucAccumulationCountNow
+                            BOOL     m_bIsMesGameUnitNpc
+                            INT      m_iFactorID
                         INT64    m_iBuffStartTime
                         INT64    m_iBuffEndTime
                 INT      m_iWin
@@ -3817,7 +3833,24 @@ VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
                             CHAR     m_cSlotCategory
                             SHORT    m_sSlotID
                             KItemInfo
-                                … (depth limit)
+                                INT      m_iItemID
+                                CHAR     m_cUsageType
+                                INT      m_iQuantity
+                                SHORT    m_sEndurance
+                                UCHAR    m_ucSealData
+                                CHAR     m_cEnchantLevel
+                                KItemAttributeEnchantInfo
+                                    CHAR     m_cAttribEnchant0
+                                    CHAR     m_cAttribEnchant1
+                                    CHAR     m_cAttribEnchant2
+                                VECTOR<INT>             ; i32 count, then count × element, in order
+                                    INT
+                                VECTOR<INT>             ; i32 count, then count × element, in order
+                                    INT
+                                CHAR     m_cItemState
+                                SHORT    m_sPeriod
+                                WSTRING  m_wstrExpirationDate
+                                UCHAR    m_byteExpandedSocketNum
                 KUnitSkillData
                     KSkillData
                         SHORT    m_iSkillID
@@ -3829,10 +3862,12 @@ VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
                     CHAR     m_cSkillSlotBExpirationState
                     VECTOR<KSkillData>      ; i32 count, then count × element, in order
                         KSkillData
-                            … (depth limit)
+                            SHORT    m_iSkillID
+                            UCHAR    m_cSkillLevel
                     VECTOR<KSkillData>      ; i32 count, then count × element, in order
                         KSkillData
-                            … (depth limit)
+                            SHORT    m_iSkillID
+                            UCHAR    m_cSkillLevel
                     VECTOR<INT>             ; i32 count, then count × element, in order
                         INT
                     UCHAR    m_nActiveSkillPagesNumber
@@ -3865,11 +3900,13 @@ VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
                         UCHAR    m_ucSealData
                         CHAR     m_cEnchantLevel
                         KItemAttributeEnchantInfo
-                            … (depth limit)
+                            CHAR     m_cAttribEnchant0
+                            CHAR     m_cAttribEnchant1
+                            CHAR     m_cAttribEnchant2
                         VECTOR<INT>             ; i32 count, then count × element, in order
-                            … (depth limit)
+                            INT
                         VECTOR<INT>             ; i32 count, then count × element, in order
-                            … (depth limit)
+                            INT
                         CHAR     m_cItemState
                         SHORT    m_sPeriod
                         WSTRING  m_wstrExpirationDate
@@ -4312,12 +4349,12 @@ KUnitInfo
                     KBuffBehaviorFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
@@ -4522,11 +4559,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -4556,11 +4600,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -4615,7 +4661,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -4947,12 +4994,12 @@ KUnitInfo
                     KBuffBehaviorFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
@@ -5470,11 +5517,18 @@ MAP<INT,vector<KUnitInfo>>  ; i32 count, then count × (key, value), ascending k
                     KBuffInfo
                         KBuffFactor
                             VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                                … (depth limit)
+                                KBuffBehaviorFactor
+                                    UINT     m_uiType
+                                    VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                        FLOAT
                             VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                                … (depth limit)
+                                KBuffFinalizerFactor
+                                    UINT     m_uiType
+                                    VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                        FLOAT
                             KBuffIdentity
-                                … (depth limit)
+                                INT      m_eBuffTempletID
+                                UINT     m_uiUniqueNum
                             FLOAT    m_fAccumulationMultiplier
                             UCHAR    m_ucAccumulationCountNow
                             BOOL     m_bIsMesGameUnitNpc
@@ -5526,11 +5580,13 @@ MAP<INT,vector<KUnitInfo>>  ; i32 count, then count × (key, value), ascending k
                                 UCHAR    m_ucSealData
                                 CHAR     m_cEnchantLevel
                                 KItemAttributeEnchantInfo
-                                    … (depth limit)
+                                    CHAR     m_cAttribEnchant0
+                                    CHAR     m_cAttribEnchant1
+                                    CHAR     m_cAttribEnchant2
                                 VECTOR<INT>             ; i32 count, then count × element, in order
-                                    … (depth limit)
+                                    INT
                                 VECTOR<INT>             ; i32 count, then count × element, in order
-                                    … (depth limit)
+                                    INT
                                 CHAR     m_cItemState
                                 SHORT    m_sPeriod
                                 WSTRING  m_wstrExpirationDate
@@ -6497,11 +6553,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -6531,11 +6594,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -6590,7 +6655,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -6719,12 +6785,12 @@ KUnitInfo
                     KBuffBehaviorFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
@@ -7594,10 +7660,14 @@ KRoomSlotInfo
                 KBuffFactor
                     VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                         KBuffBehaviorFactor
-                            … (depth limit)
+                            UINT     m_uiType
+                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                FLOAT
                     VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                         KBuffFinalizerFactor
-                            … (depth limit)
+                            UINT     m_uiType
+                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                FLOAT
                     KBuffIdentity
                         INT      m_eBuffTempletID
                         UINT     m_uiUniqueNum
@@ -7989,11 +8059,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -8023,11 +8100,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -8082,7 +8161,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -8190,10 +8270,14 @@ KRoomSlotInfo
                 KBuffFactor
                     VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                         KBuffBehaviorFactor
-                            … (depth limit)
+                            UINT     m_uiType
+                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                FLOAT
                     VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                         KBuffFinalizerFactor
-                            … (depth limit)
+                            UINT     m_uiType
+                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                FLOAT
                     KBuffIdentity
                         INT      m_eBuffTempletID
                         UINT     m_uiUniqueNum
@@ -8481,11 +8565,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -8515,11 +8606,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -8574,7 +8667,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -8713,11 +8807,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -8747,11 +8848,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -8806,7 +8909,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -8899,11 +9003,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -8933,11 +9044,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -8992,7 +9105,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -9114,11 +9228,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -9148,11 +9269,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -9207,7 +9330,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -9300,11 +9424,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -9334,11 +9465,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -9393,7 +9526,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -9505,11 +9639,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -9539,11 +9680,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -9598,7 +9741,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -10006,11 +10150,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -10040,11 +10191,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -10099,7 +10252,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -10192,11 +10346,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -10226,11 +10387,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -10285,7 +10448,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -10543,11 +10707,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -10577,11 +10748,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -10636,7 +10809,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -11412,11 +11586,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -11446,11 +11627,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -11505,7 +11688,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -11835,12 +12019,12 @@ KUnitInfo
                     KBuffBehaviorFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
@@ -12249,11 +12433,13 @@ KUserPShopAgencyInfo
                         UCHAR    m_ucSealData
                         CHAR     m_cEnchantLevel
                         KItemAttributeEnchantInfo
-                            … (depth limit)
+                            CHAR     m_cAttribEnchant0
+                            CHAR     m_cAttribEnchant1
+                            CHAR     m_cAttribEnchant2
                         VECTOR<INT>             ; i32 count, then count × element, in order
-                            … (depth limit)
+                            INT
                         VECTOR<INT>             ; i32 count, then count × element, in order
-                            … (depth limit)
+                            INT
                         CHAR     m_cItemState
                         SHORT    m_sPeriod
                         WSTRING  m_wstrExpirationDate
@@ -12561,10 +12747,14 @@ KRoomSlotInfo
                 KBuffFactor
                     VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                         KBuffBehaviorFactor
-                            … (depth limit)
+                            UINT     m_uiType
+                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                FLOAT
                     VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                         KBuffFinalizerFactor
-                            … (depth limit)
+                            UINT     m_uiType
+                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                FLOAT
                     KBuffIdentity
                         INT      m_eBuffTempletID
                         UINT     m_uiUniqueNum
@@ -12763,11 +12953,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -12797,11 +12994,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -12856,7 +13055,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -12989,11 +13189,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -13023,11 +13230,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -13082,7 +13291,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -13575,12 +13785,12 @@ VECTOR<KNpcUnitBuffInfo>  ; i32 count, then count × element, in order
                     KBuffBehaviorFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
@@ -13713,12 +13923,12 @@ KUnitInfo
                     KBuffBehaviorFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
@@ -14220,8 +14430,9 @@ event **`0x3E9`** (`EGS_ADMIN_HERO_PVP_USER_ADD_REQ`) · direction **BOTH** · P
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
 ```text
-VECTOR<pair<__int64,std::wstring>>  ; i32 count, then count × element, in order
-    ? nested: pair<__int64,std::wstring>
+VECTOR<pair<INT64,WSTRING>>  ; i32 count, then count × element, in order
+    INT64
+    WSTRING
 ```
 
 #### `KEGS_BATTLE_FIELD_NPC_DAMAGED_MAP_ACK`
@@ -14309,10 +14520,15 @@ FLOAT    m_fTime  (resolved)
 #### `KEGS_ADMIN_HERO_PVP_USER_CONNECTION_NOT`
 event **`0x3ED`** (`EGS_ADMIN_HERO_PVP_USER_CONNECTION_NOT`) · direction **?** · PutInto `0x32A558C0` · GetFrom `0x32A55960`
 
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 0% of serializer member names occur in this layout._ **Warning:** low cross-check coverage — verify against the PutInto body.
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<pair<bool,KHeroPvpUserInfo>>  ; i32 count, then count × element, in order
-    ? nested: pair<bool,KHeroPvpUserInfo>
+VECTOR<pair<BOOL,KHeroPvpUserInfo>>  ; i32 count, then count × element, in order
+    BOOL
+    KHeroPvpUserInfo
+        INT64    m_iServerGroupID
+        WSTRING  m_wstrNickName
+        BOOL     m_bOn
+        BOOL     m_bConnect
 ```
 
 #### `KEGS_ADMIN_SHOW_ED_CHEAT_ACK`
@@ -15055,11 +15271,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -15089,11 +15312,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -15148,7 +15373,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -15241,11 +15467,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -15275,11 +15508,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -15334,7 +15569,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -15438,12 +15674,12 @@ KRoomUserInfo
                     KBuffBehaviorFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
@@ -15669,11 +15905,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -15703,11 +15946,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -15762,7 +16007,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -15860,12 +16106,12 @@ KUnitInfo
                     KBuffBehaviorFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
                         VECTOR<FLOAT>           ; i32 count, then count × element, in order
-                            … (depth limit)
+                            FLOAT
                 KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
@@ -16009,11 +16255,12 @@ event **`0x9E`** (`EGS_CURRENT_KILL_SCORE_NOT`) · direction **?** · PutInto `0
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
 ```text
-MAP<INT64,pair<int,int>>  ; i32 count, then count × (key, value), ascending key order
+MAP<INT64,pair<INT,INT>>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
-        ? nested: pair<int,int>
+        INT
+        INT
 MAP<INT64,INT>          ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
@@ -16145,11 +16392,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -16179,11 +16433,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -16238,7 +16494,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -16331,11 +16588,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -16365,11 +16629,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -16424,7 +16690,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -16659,7 +16926,7 @@ INT      m_iED
 #### `KEGS_EXPIRE_CASH_SKILL_POINT_NOT`
 event **`0x134`** (`EGS_EXPIRE_CASH_SKILL_POINT_NOT`) · direction **?** · PutInto `0x32A4EE40` · GetFrom `0x32A4EF70`
 
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 50% of serializer member names occur in this layout._ **Warning:** low cross-check coverage — verify against the PutInto body.
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 50% of serializer member names occur in this layout._
 ```text
 INT64    m_iUnitUID
 VECTOR<INT>             ; i32 count, then count × element, in order
@@ -16837,11 +17104,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -16871,11 +17145,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -16930,7 +17206,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -17023,11 +17300,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -17057,11 +17341,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -17116,7 +17402,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -17867,11 +18154,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -17901,11 +18195,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -17960,7 +18256,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -18053,11 +18350,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -18087,11 +18391,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -18146,7 +18452,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -18378,10 +18685,14 @@ VECTOR<KUnitInfo>       ; i32 count, then count × element, in order
                 KBuffFactor
                     VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                         KBuffBehaviorFactor
-                            … (depth limit)
+                            UINT     m_uiType
+                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                FLOAT
                     VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                         KBuffFinalizerFactor
-                            … (depth limit)
+                            UINT     m_uiType
+                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                FLOAT
                     KBuffIdentity
                         INT      m_eBuffTempletID
                         UINT     m_uiUniqueNum
@@ -18768,10 +19079,14 @@ KEGS_UPDATE_UNIT_INFO_NOT
                 KBuffFactor
                     VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                         KBuffBehaviorFactor
-                            … (depth limit)
+                            UINT     m_uiType
+                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                FLOAT
                     VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                         KBuffFinalizerFactor
-                            … (depth limit)
+                            UINT     m_uiType
+                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                FLOAT
                     KBuffIdentity
                         INT      m_eBuffTempletID
                         UINT     m_uiUniqueNum
@@ -18998,11 +19313,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -19032,11 +19354,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -19091,7 +19415,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
@@ -19265,11 +19590,18 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                 KBuffInfo
                     KBuffFactor
                         VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            … (depth limit)
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    FLOAT
                         KBuffIdentity
-                            … (depth limit)
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
                         UCHAR    m_ucAccumulationCountNow
                         BOOL     m_bIsMesGameUnitNpc
@@ -19299,11 +19631,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
                             KItemAttributeEnchantInfo
-                                … (depth limit)
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             VECTOR<INT>             ; i32 count, then count × element, in order
-                                … (depth limit)
+                                INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
@@ -19358,7 +19692,8 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                                 INT
                             value:
                                 KSubQuestData
-                                    … (depth limit)
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
             INT      m_iTitleID
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
