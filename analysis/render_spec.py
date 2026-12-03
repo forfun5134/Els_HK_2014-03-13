@@ -505,6 +505,16 @@ NOTES = {
     'KEGS_REPAIR_ITEM_REQ':
         'Verified serializer deviation: PutInto @0x32A49E80 / GetFrom @0x32A49E90 serialize '
         'only `m_vecItemUID`; the declared `__int64 m_iItemUID` never reaches the wire.',
+    'KEGS_SELECT_UNIT_1_NOT':
+        'IDA type confusion in PutInto @0x32A3DB40 / GetFrom @0x32A3DDC0: 8 declared members '
+        '(`m_iRealDataED`, `m_mapInventorySlotSize`, `m_mapItem`, `m_iNumAutoPaymentResStone`, '
+        '`m_vecUserSkillPageData`, `m_cSkillNoteMaxPageNum`, `m_bIsNewUnitTradeBlock`, '
+        '`m_iNewUnitTradeBlockDay`) are serialized through offset-anchored casts tied to the '
+        'wrong neighbours (element types match exactly — e.g. `PutRange<KUserSkillPageData>` '
+        'with 40-byte elements = `m_vecUserSkillPageData`, `map<int,int>` = '
+        '`m_mapInventorySlotSize`, `BYTE2(…)` = `m_cSkillNoteMaxPageNum`). Both bodies were '
+        'verified member-by-member: all 18 declared members are written in declaration order '
+        'and the layout below is correct (`analysis/audit_wire_order.py` REVIEWED entry).',
 }
 
 DIR_LABEL = {
@@ -1159,7 +1169,16 @@ A('10. **Serializer order is authoritative, and it deviates from declaration ord
     '`m_vecItemUID` — the declared `m_iItemUID` never reaches the wire). §6 renders these '
     'four in serializer-body order with per-packet deviation notes; the remaining 768 were '
     'cross-checked programmatically (`analysis/protocol_ref.py --self-test`, T11: 533 '
-    'payload-compatible / 0 conflicting / 239 artifact-skipped) and follow declaration order.')
+    'payload-compatible / 0 conflicting / 239 artifact-skipped) and follow declaration order. '
+    'A whole-binary body audit (`analysis/audit_wire_order.py`, also self-test T12) then '
+    'verified the first-occurrence member order of every located `PutInto`/`GetFrom` body '
+    'against its declared layout — handling IDA\'s first-member whole-object casts and '
+    'offset-0 folding: **753 exact matches, the 4 deviations re-confirmed, 1 reviewed false '
+    'positive** (`KEGS_SELECT_UNIT_1_NOT`: IDA type confusion hides 8 members behind '
+    'offset-anchored casts of the wrong neighbours; both bodies were verified member-by-member '
+    '— all 18 are serialized in declaration order), 1 GetFrom-only packet, 13 packets with no '
+    'serializer body at all (rendered from the struct definition). Zero unexplained '
+    'discrepancies.')
 A('')
 
 # ---------------------------------------------------------------- appendix A
@@ -1255,6 +1274,8 @@ A('| 1. struct layouts | `analysis/extract_protocols.py` (parses `x2.exe.h`) | `
 A('| 2. event ids | enum scan of `x2.exe.h:42967` | `analysis/event_id_table.txt` (1,305), `analysis/enum_struct_map.json` |')
 A('| 3. serializers | `analysis/extract3.py` (indexes `//----- (ADDR)` bodies, PutInto/GetFrom/Put<T>/Get<T>, SendPacket call sites) | `analysis/protocol_catalog.json` (772), `analysis/sendpacket_ids.json` |')
 A('| 4. this document | `analysis/render_spec.py` | `analysis/PROTOCOL_SPEC.md`, `analysis/protocol_types.d.ts` |')
+A('| 5. reference codec | `analysis/protocol_ref.py` (stdlib-only: DES, KNC padding, HMAC-MD5, framing, serializer, schema, `encode_packet`/`decode_packet`) | `--self-test` T1–T12 (12/12) |')
+A('| 6. wire-order audit | `analysis/audit_wire_order.py` (first-occurrence member order of all 1,463 located decompiled bodies vs declared layouts; handles first-member whole-object casts) | 753 match · 3 known-order · 1 known-exclude · 1 reviewed · 1 get-only · 13 no-body · **0 unexplained** |')
 A('')
 A('Reference disassembly: `analysis/text_disasm.txt` (full `objdump -D -b binary -m i386` of '
   '`.text`, 0x400–0xC5DB7F; ~195 MB — grep, don\'t open). PE layout: `.text` RVA `0x1000` '

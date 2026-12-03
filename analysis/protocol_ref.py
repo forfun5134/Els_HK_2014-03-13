@@ -1390,6 +1390,28 @@ def self_test(verbose=True):
         assert diff == 0, f'{diff} packets differ, e.g. {diffs[:2]}'
     check('T11 schema (x2.exe.h) vs wire_fields (binary bodies) — independent cross-check', _t11)
 
+    # --- T12 decompiled-body wire-order audit ---------------------------------
+    def _t12():
+        import os
+        exe_c = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            'data', 'x2.exe.c')
+        if not os.path.exists(exe_c):
+            if verbose:
+                print('        (data/x2.exe.c not present — audit skipped)')
+            return
+        import audit_wire_order  # imported here: it imports this module at load
+        res = audit_wire_order.run_audit()
+        c = res['cats']
+        if verbose:
+            print(f'        body audit: {c["MATCH"]} match, {c["KNOWN-ORDER"]} known-order, '
+                  f'{c["KNOWN-EXCLUDE"]} known-exclude, {c["GET-ONLY"]} get-only, '
+                  f'{c["REVIEWED"]} reviewed, {c["NO_BODY"]} no-body, '
+                  f'{res["n_hard"]} hard findings')
+        assert res['n_hard'] == 0, \
+            f'{res["n_hard"]} hard findings: {res["hard_names"][:3]}'
+    check('T12 decompiled-body wire-order audit (772 packets vs x2.exe.c)', _t12)
+
     npass = sum(1 for _, ok, _ in results if ok)
     if verbose:
         print(f'\n{ npass}/{len(results)} checks passed')
