@@ -3,7 +3,7 @@
 // Wire semantics: all integers little-endian; INT64/UINT64 as decimal strings;
 // map<K,V> as array of [K,V] pairs in ascending key order; set/vector as arrays.
 // Field order = wire order. Tags are disabled on the wire (see PROTOCOL_SPEC.md §2.1).
-// 905 structs reachable from 772 KEGS_* packet roots.
+// 906 structs reachable from 772 KEGS_* packet roots.
 
 export interface KAccountBlockInfo {
   /** declared: std::wstring */
@@ -1346,7 +1346,7 @@ export interface KEGS_BILL_PRODUCT_INFO_ACK {
   /** declared: std::map<int,std::vector<int>> */
   m_mapKeepShowItem: Array<[number, number[]]>;
   /** declared: std::map<int,kDisCountItemInfo> */
-  m_DisCountInfoMap: Array<[number, any]>;
+  m_DisCountInfoMap: Array<[number, kDisCountItemInfo]>;
 }
 
 export interface KEGS_BILL_PRODUCT_INFO_REQ {
@@ -2637,7 +2637,7 @@ export interface KEGS_CREATE_UNIT_REQ {
 
 export interface KEGS_CUBE_IN_ITEM_MAPPING_NOT {
   /** declared: std::map<int,std::map<int,kRandomItemMappingToInfoClient>> */
-  m_mapCubeInItemMapping: Array<[number, Array<[number, any]>]>;
+  m_mapCubeInItemMapping: Array<[number, Array<[number, kRandomItemMappingToInfoClient]>]>;
 }
 
 export interface KEGS_CURRENT_KILL_SCORE_NOT {
@@ -7090,7 +7090,7 @@ export interface KGetSkillInfo {
 }
 
 export interface KGlobalCashInfo {
-  /** declared: unsigned int[] */
+  /** declared: unsigned int[4] */
   m_ulCash: number[];
 }
 
@@ -8461,9 +8461,9 @@ export interface KUnitInfo {
 }
 
 export interface KUnitSkillData {
-  /** declared: KSkillData[] */
+  /** declared: KSkillData[4] */
   m_aEquippedSkill: KSkillData[];
-  /** declared: KSkillData[] */
+  /** declared: KSkillData[4] */
   m_aEquippedSkillSlotB: KSkillData[];
   /** declared: std::wstring */
   m_wstrSkillSlotBEndDate: string;
@@ -8569,9 +8569,9 @@ export interface KUserSkillData {
 }
 
 export interface KUserSkillPageData {
-  /** declared: KSkillData[] */
+  /** declared: KSkillData[4] */
   m_aEquippedSkill: KSkillData[];
-  /** declared: KSkillData[] */
+  /** declared: KSkillData[4] */
   m_aEquippedSkillSlotB: KSkillData[];
   /** declared: unsigned __int16 */
   m_usSkillPoint: number;
@@ -8636,5 +8636,14 @@ export interface VECTOR3 {
   y: number;
   /** declared: float */
   z: number;
+}
+
+export interface kDisCountItemInfo {
+  /** declared: int */
+  m_DisCountProNo: number;
+  /** declared: int */
+  m_BasicProNo: number;
+  /** declared: std::vector<int> */
+  m_DisCountKeepItem: number[];
 }
 

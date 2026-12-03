@@ -180,6 +180,9 @@ def render_prim_line(f, indent, seen):
     if p == 'CHAR?':  p = 'UCHAR'
     if p == 'SHORT?': p = 'USHORT'
     member = f.get('member') or member_from_expr(f.get('expr'))
+    an = f.get('array_note')
+    if an and not member and f.get('expr'):
+        member = f'{member_from_expr(f["expr"]) or "?"} [{an}]'
     note = ''
     if p == 'UNKNOWN':
         rp = resolve_unknown_prim(f)
@@ -224,15 +227,21 @@ def render_elem(e, indent, seen, depth):
         return out
     if 'struct' in e:
         name = e['struct']
+        mname = e.get('member')
+        an = e.get('array_note')
+        label = f'{mname}: {name}' if mname else name
+        if an:
+            label += f'  ; {an}'
         if name in seen:
-            out.append(f'{pad}{name}  (recursive — see its definition)')
+            out.append(f'{pad}{label}  (recursive — see its definition)')
             return out
-        out.append(f'{pad}{name}')
+        out.append(f'{pad}{label}')
         if depth >= MAXD:
             out.append(f'{pad}    … (depth limit)')
             return out
+        seen2 = seen | {name}
         for f in e.get('fields') or []:
-            out.extend(render_wire_field(f, indent + 4, seen, depth + 1))
+            out.extend(render_wire_field(f, indent + 4, seen2, depth + 1))
         return out
     if 'unknown_type' in e:
         name = e['unknown_type']
@@ -255,10 +264,11 @@ def render_elem(e, indent, seen, depth):
         return render_container(e, indent, seen, depth)
     if 'wrapper' in e:
         name = e['wrapper']
-        if name in seen:
-            out.append(f'{pad}{name}  (recursive — see its definition)')
-            return out
-        out.append(f'{pad}{name}   (inline nested struct)')
+        mname = e.get('member') or e.get('decl_member')
+        if mname and mname not in (name, '?'):
+            out.append(f'{pad}{mname}: {name}   (inline nested struct)')
+        else:
+            out.append(f'{pad}{name}   (inline nested struct)')
         if depth >= MAXD:
             out.append(f'{pad}    … (depth limit)')
             return out
@@ -266,21 +276,21 @@ def render_elem(e, indent, seen, depth):
         for f in e.get('fields') or []:
             out.extend(render_wire_field(f, indent + 4, seen2, depth + 1))
         return out
-    if 'decl_member' in e or 'decl_type' in e:
-        dt = e.get('decl_type') or ''
-        nm = e.get('decl_member')
-        d = decl_to_elem(dt, nm) if dt else {'prim': 'UNKNOWN', 'expr': '?'}
-        return render_elem(d, indent, seen, depth)
-    if 'tag_const' in e:
-        out.append(f'{pad}; ── WriteTag({e["tag_const"]}) — no-op on the wire (tags disabled)')
-        return out
     if 'container_tmpl' in e:
         out.append(f'{pad}; container template: {e["container_tmpl"]}')
         return out
+    if 'tag_const' in e:
+        out.append(f'{pad}; ── WriteTag({e["tag_const"]}) — no-op on the wire (tags disabled)')
+        return out
+    if 'raw' in e:
+        out.append(f'{pad}RAWBYTES  (length-prefixed raw blob)')
+        return out
     if 'pair' in e:
+        mname = e.get('member') or e.get('decl_member')
+        out.append(f'{pad}{mname + ": " if mname else ""}pair')
         k, v = e['pair']
-        out.extend(render_elem(k, indent, seen, depth))
-        out.extend(render_elem(v, indent, seen, depth))
+        out.extend(render_elem(k, indent + 4, seen, depth + 1))
+        out.extend(render_elem(v, indent + 4, seen, depth + 1))
         return out
     if 'nested' in e:
         out.extend(render_nested(e['nested'], indent, seen, depth))
@@ -338,17 +348,21 @@ def render_container(e, indent, seen, depth):
     pad = ' ' * indent
     c = e['container']
     els = e.get('elements') or []
+    mname = e.get('member')
+    # header line: "<member>  VECTOR<...>  ; comment" (member prefix only when known)
+    def hdr(tok, comment):
+        pre = f'{mname}  ' if mname else ''
+        full = f'{pad}{pre}{tok}'
+        out.append(full.ljust(indent + max(24, len(full) - indent + 2)) + comment)
     if c == 'vector':
         et = elem_type_label(els[0]) if els else '?'
-        tok = f'{pad}VECTOR<{et}>'
-        out.append(tok.ljust(indent + max(24, len(tok) - indent + 2)) + '; i32 count, then count × element, in order')
+        hdr(f'VECTOR<{et}>', '; i32 count, then count × element, in order')
         for el in els:
             out.extend(render_elem(el, indent + 4, seen, depth + 1))
         return out
     if c == 'std::set':
         et = elem_type_label(els[0]) if els else '?'
-        tok = f'{pad}SET<{et}>'
-        out.append(tok.ljust(indent + max(24, len(tok) - indent + 2)) + '; i32 count, then count × element (ascending key order)')
+        hdr(f'SET<{et}>', '; i32 count, then count × element (ascending key order)')
         for el in els:
             out.extend(render_elem(el, indent + 4, seen, depth + 1))
         return out
@@ -356,8 +370,7 @@ def render_container(e, indent, seen, depth):
         ks = e.get('key') or []; vs = e.get('value') or []
         kt = elem_type_label(ks[0]) if ks else '?'
         vt = elem_type_label(vs[0]) if vs else '?'
-        tok = f'{pad}MAP<{kt},{vt}>'
-        out.append(tok.ljust(indent + max(24, len(tok) - indent + 2)) + '; i32 count, then count × (key, value), ascending key order')
+        hdr(f'MAP<{kt},{vt}>', '; i32 count, then count × (key, value), ascending key order')
         out.append(f'{pad}    key:')
         for kf in ks: out.extend(render_elem(kf, indent + 8, seen, depth + 1))
         out.append(f'{pad}    value:')
@@ -383,12 +396,11 @@ def decl_to_elem(t, name=None):
     m = re.match(r'^(.*?)\s*\[\s*(\d+)\s*\]$', t)
     if m:
         inner, n = m.group(1), m.group(2)
-        d = decl_to_elem(inner)
-        d['member'] = (name or '') + f'[{n}]' if name else d.get('member')
-        d['array_note'] = f'{n} consecutive elements'
+        d = decl_to_elem(inner, name)
+        d['array_note'] = f'{n} consecutive elements, no count prefix'
         return d
     if t.endswith('[]'):
-        d = decl_to_elem(t[:-2])
+        d = decl_to_elem(t[:-2], name)
         d['array_note'] = 'array (length unknown — serialized as raw or with count; see caveat)'
         return d
     if '*' in t:
@@ -397,24 +409,25 @@ def decl_to_elem(t, name=None):
     m = re.match(r'^std::vector<(.*)>$', t)
     if m:
         inner, _ = grab_tmpl(t, t.index('<'))
-        return {'container': 'vector', 'count': 'INT', 'elements': [decl_to_elem(inner)]}
+        return {'container': 'vector', 'count': 'INT', 'elements': [decl_to_elem(inner)], 'member': name}
     m = re.match(r'^std::map<(.*)>$', t)
     if m:
         inner, _ = grab_tmpl(t, t.index('<'))
         parts = split_tmpl(inner)
         ks, vs = parts[0], (parts[1] if len(parts) > 1 else parts[0])
-        return {'container': 'std::map', 'count': 'INT',
+        return {'container': 'std::map', 'count': 'INT', 'member': name,
                 'key': [decl_to_elem(ks)], 'value': [decl_to_elem(vs)]}
     m = re.match(r'^std::set<(.*)>$', t)
     if m:
         inner, _ = grab_tmpl(t, t.index('<'))
-        return {'container': 'std::set', 'count': 'INT', 'elements': [decl_to_elem(inner)]}
+        return {'container': 'std::set', 'count': 'INT', 'elements': [decl_to_elem(inner)], 'member': name}
     m = re.match(r'^std::pair<(.*)>$', t)
     if m:
         inner, _ = grab_tmpl(t, t.index('<'))
         parts = split_tmpl(inner)
         return {'pair': [decl_to_elem(parts[0].strip()),
-                         decl_to_elem(parts[1].strip() if len(parts) > 1 else '?')]}
+                         decl_to_elem(parts[1].strip() if len(parts) > 1 else '?')],
+                'member': name}
     # strings
     if is_wstring(t): return {'prim': 'WSTRING', 'member': name}
     if is_string(t):  return {'prim': 'STRING',  'member': name}
@@ -423,7 +436,7 @@ def decl_to_elem(t, name=None):
     # struct reference
     base = t.split('<')[0].strip()
     if base in STRUCTS or re.match(r'^K[A-Z]', base):
-        return {'struct': base, 'fields': decl_fields_to_wire(base)}
+        return {'struct': base, 'fields': decl_fields_to_wire(base), 'member': name}
     if t.startswith('enum ') or t.startswith('_'):
         return {'prim': 'UNKNOWN', 'expr': t, 'member': name}
     return {'prim': 'UNKNOWN', 'expr': t, 'member': name}
@@ -484,6 +497,14 @@ NOTES = {
         'No SERVER_EVENT_ID match found for this struct (send site may use a variable event id).',
     'KEGS_PVP_KILL_DIE_INFO_NOT':
         'No SERVER_EVENT_ID match found for this struct (send site may use a variable event id).',
+    'KEGS_RECEIVE_LETTER_NOT':
+        'The unnamed leading `WSTRING` is `m_wstrNickName`. Verified serializer deviation: '
+        'PutInto @0x32A4C710 writes `m_cScriptType` **before** `m_wstrLetterTitle`, the '
+        'reverse of the `x2.exe.h` declaration order — the payload order above follows the '
+        'serializer body (authoritative).',
+    'KEGS_REPAIR_ITEM_REQ':
+        'Verified serializer deviation: PutInto @0x32A49E80 / GetFrom @0x32A49E90 serialize '
+        'only `m_vecItemUID`; the declared `__int64 m_iItemUID` never reaches the wire.',
 }
 
 DIR_LABEL = {
@@ -527,10 +548,62 @@ def declared_member_names(sname):
     if not flds: return set()
     return set(wire_member_names(flds))
 
+# ---------------------------------------------------------------- verified serializer deviations
+# The wire format follows the SerializeHelper::PutInto/GetFrom bodies in x2.exe.c,
+# NOT the member declaration order in x2.exe.h.  These packets are verified
+# exceptions (each checked line-by-line against the cited decompiled body); the
+# remaining 768 serialize every declared member once, in declaration order
+# (cross-checked by `analysis/protocol_ref.py --self-test` T11).
+WIRE_ORDER = {
+    # PutInto @0x32A4C710 — m_cScriptType written before m_wstrLetterTitle
+    'KEGS_RECEIVE_LETTER_NOT': (
+        ['m_wstrNickName', 'm_cScriptType', 'm_wstrLetterTitle',
+         'm_iScriptIndex', 'm_iFromUnitUID'],
+        'PutInto @0x32A4C710 writes m_cScriptType before m_wstrLetterTitle'),
+    # Put @0x32A565F0 / Get @0x32A56740 — m_cMyPosition before m_wstrMyChannelName
+    'KEGS_RELATIONSHIP_INFO_ACK': (
+        ['m_iOK', 'm_iRequestGSUID', 'm_iRequestUnitUID', 'm_iAcceptUnitUID',
+         'm_ucMyLevel', 'm_cMyUnitClass', 'm_iMyMapID', 'm_cMyPosition',
+         'm_wstrMyChannelName', 'm_mapOtherUnitEquippedItem', 'm_ucLevel',
+         'm_cUnitClass', 'm_iMapID', 'm_tLastLogOutTime', 'm_bIsConnect',
+         'm_wstrChannelName', 'm_cPosition'],
+        'PutInto @0x32A565F0 / GetFrom @0x32A56740 write m_cMyPosition before '
+        'm_wstrMyChannelName'),
+    # Put @0x32A4D2A0 / Get @0x32A4D310 — m_iActiveSkillPageNumber second
+    'KEGS_RESET_SKILL_ACK': (
+        ['m_iOK', 'm_iActiveSkillPageNumber', 'm_iDelSkillID', 'm_iSPoint',
+         'm_iCSPoint', 'm_vecInventorySlotInfo'],
+        'PutInto @0x32A4D2A0 / GetFrom @0x32A4D310 write '
+        'm_iActiveSkillPageNumber second, not last'),
+}
+WIRE_EXCLUDE = {
+    # Put @0x32A49E80 / Get @0x32A49E90 serialize only the vector
+    'KEGS_REPAIR_ITEM_REQ': (
+        ['m_iItemUID'],
+        'PutInto @0x32A49E80 / GetFrom @0x32A49E90 serialize only m_vecItemUID'),
+}
+
 def render_declared_block(r, name, note):
+    flds = STRUCTS.get(name) or []
+    excl = WIRE_EXCLUDE.get(name)
+    if excl:
+        skip = set(excl[0])
+        flds = [ft for ft in flds if ft[0] not in skip]
+        note += (f' **Verified serializer deviation:** {excl[1]} — declared field '
+                 + ', '.join(f'`{f}`' for f in excl[0])
+                 + ' never reaches the wire and is omitted below.')
+    order = WIRE_ORDER.get(name)
+    if order:
+        want, why = order
+        by = {f: t for f, t in flds}
+        if all(n in by for n in want):
+            rest = [ft for ft in flds if ft[0] not in set(want)]
+            flds = [(n, by[n]) for n in want] + rest
+            note += (f' **Verified serializer deviation:** {why}; the layout below '
+                     'follows the serializer-body order, not the `x2.exe.h` '
+                     'declaration order.')
     r.add(note)
     r.add('```text')
-    flds = STRUCTS.get(name) or []
     seen = {name}
     for fname, ftype in flds:
         if fname == '__vftable' or fname.startswith('gap') or ftype.endswith('_vtbl *'):
@@ -565,15 +638,18 @@ def render_packet(name, v):
         wm = {x for x in wire_member_names(wire) if re.match(r'^[msv]_', x)}
         dm = declared_member_names(name)
         cov = (len(wm & dm) / len(wm) * 100) if wm else -1
+        order_claim = ('field order = wire order' if name not in WIRE_ORDER else
+                       'member set from the declaration; field order verified against the '
+                       'serializer body (see deviation note)')
         if cov >= 0:
             note = (f'_The serializer body writes some members through manual loops / inlined '
                     f'nested structs (extraction artifacts); layout below is the struct definition '
-                    f'from `x2.exe.h`, field order = wire order. Member cross-check: '
+                    f'from `x2.exe.h`, {order_claim}. Member cross-check: '
                     f'{cov:.0f}% of serializer member names occur in this layout._')
         else:
             note = ('_The serializer body writes some members through manual loops / inlined '
-                    'nested structs (extraction artifacts); layout below is the struct definition '
-                    'from `x2.exe.h`, field order = wire order._')
+                    f'nested structs (extraction artifacts); layout below is the struct definition '
+                    f'from `x2.exe.h`, {order_claim}._')
         real = [x for x in wm if not re.search(r'_high$|_low$|_Myval|^first$|^second$', x)]
         if cov >= 0 and cov < 60 and dm and len(real) >= 3:
             note += ' **Warning:** low cross-check coverage — verify against the PutInto body.'
@@ -1071,6 +1147,19 @@ A('8. **No dynamic verification.** Everything here is static. The crypto constan
   'was available to confirm.')
 A('9. **Strings.** `STRING`/`WSTRING` lengths are byte counts; `WSTRING` is UTF-16LE with the '
   'byte length transmitted (odd byte lengths are rejected by the reader).')
+A('10. **Serializer order is authoritative, and it deviates from declaration order in 4 '
+    'packets.** The wire layout follows the `SerializeHelper::PutInto`/`GetFrom` bodies, which '
+    'normally visit every declared member once in `x2.exe.h` declaration order — but four '
+    'packets were verified (line-by-line against the decompiled bodies) to deviate: '
+    '`KEGS_RECEIVE_LETTER_NOT` (PutInto `0x32A4C710` writes `m_cScriptType` before '
+    '`m_wstrLetterTitle`), `KEGS_RELATIONSHIP_INFO_ACK` (Put `0x32A565F0` / Get `0x32A56740` '
+    'write `m_cMyPosition` before `m_wstrMyChannelName`), `KEGS_RESET_SKILL_ACK` (Put '
+    '`0x32A4D2A0` / Get `0x32A4D310` write `m_iActiveSkillPageNumber` second, not last), and '
+    '`KEGS_REPAIR_ITEM_REQ` (Put `0x32A49E80` / Get `0x32A49E90` serialize only '
+    '`m_vecItemUID` — the declared `m_iItemUID` never reaches the wire). §6 renders these '
+    'four in serializer-body order with per-packet deviation notes; the remaining 768 were '
+    'cross-checked programmatically (`analysis/protocol_ref.py --self-test`, T11: 533 '
+    'payload-compatible / 0 conflicting / 239 artifact-skipped) and follow declaration order.')
 A('')
 
 # ---------------------------------------------------------------- appendix A
@@ -1225,7 +1314,7 @@ def decl_to_ts(t, depth=0):
     if p:
         return TS_PRIM[p]
     base = t.split('<')[0].strip()
-    if base and (base[0].isupper() or base.startswith('K')):
+    if base and (base in STRUCTS or base[0].isupper() or base.startswith('K')):
         return ts_ident(base)
     return 'any'
 
@@ -1250,15 +1339,15 @@ def visit(sname, depth=0):
         if re.match(r'^std::(vector|set)<', base):
             inner, _ = grab_tmpl(base, base.index('<'))
             ib = ' '.join(inner.split()).split('<')[0].strip()
-            if ib and ib[0].isupper(): visit(ib, depth+1)
+            if ib and (ib in STRUCTS or ib[0].isupper()): visit(ib, depth+1)
         elif re.match(r'^std::map<', base):
             inner, _ = grab_tmpl(base, base.index('<'))
             for x in split_tmpl(inner):
                 xb = ' '.join(x.split()).split('<')[0].strip()
-                if xb and xb[0].isupper(): visit(xb, depth+1)
+                if xb and (xb in STRUCTS or xb[0].isupper()): visit(xb, depth+1)
         else:
             bb = base.split('[')[0].split('<')[0].strip()
-            if bb and (bb[0].isupper() or bb.startswith('K')) and bb not in TS_PRIM.values():
+            if bb and (bb in STRUCTS or bb[0].isupper() or bb.startswith('K')) and bb not in TS_PRIM.values():
                 p = decl_prim(base)
                 if not p and not is_string(base) and not is_wstring(base) and '*' not in base:
                     visit(bb, depth+1)

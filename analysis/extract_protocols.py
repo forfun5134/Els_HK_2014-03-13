@@ -61,10 +61,11 @@ def parse_structs(h):
                 seg = re.sub(r'/\*.*?\*/', ' ', seg, flags=re.S).strip()
                 seg = re.sub(r'//[^\n]*', '', seg).strip()
                 if not seg: continue
-                # array field?  TYPE NAME[N]
+                # array field?  TYPE NAME[N]  — keep the size (was dropped before)
                 am = re.match(r'^(.*?)\s([A-Za-z_][A-Za-z0-9_]*)\s*\[(.*)\]$', seg, re.S)
                 if am:
-                    fields.append((am.group(2).strip(), am.group(1).strip() + '[]'))
+                    size = am.group(3).strip()
+                    fields.append((am.group(2).strip(), am.group(1).strip() + '[' + size + ']'))
                     continue
                 fm = re.match(r'^(.*?)([A-Za-z_][A-Za-z0-9_]*)$', seg, re.S)
                 if fm and fm.group(1).strip():

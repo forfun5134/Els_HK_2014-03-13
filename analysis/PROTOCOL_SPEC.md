@@ -5,7 +5,7 @@
 | input | sha256/16 |
 |---|---|
 | `analysis/protocol_catalog.json` | `ce25f3b69e07c765` |
-| `analysis/structs.pkl` | `e43dc7554882bd1c` |
+| `analysis/structs.pkl` | `0d69397f44298fa4` |
 | `analysis/event_id_table.txt` | `3bf5f65bdaebe6e5` |
 
 **How to read this document.** Every packet on the wire is a TCP frame (§1) carrying one encrypted blob (§3) which decrypts to one serialized `KEvent` envelope (§4) whose nested buffer holds one `KEGS_*` payload packet (§6, catalog of all 772). All multi-byte numbers are **little-endian**. Type tags exist in the serializer but are **disabled on the wire** (§2.1); the tag table is included for reference only.
@@ -528,18 +528,18 @@ event **`0x353`** (`EGS_ADMIN_NPC_UNIT_CREATE_REQ`) · direction **C2S** · PutI
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KNPCUnitReq
+m_kNPCUnitReq: KNPCUnitReq
     INT      m_UID
     INT      m_NPCID
     CHAR     m_Level
-    VECTOR3
+    m_vPos: VECTOR3
         FLOAT    x
         FLOAT    y
         FLOAT    z
     INT      m_nStartPos
-    VECTOR<INT>             ; i32 count, then count × element, in order
+    m_vecPetrolLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
         INT
-    VECTOR<INT>             ; i32 count, then count × element, in order
+    m_vecPlayLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
         INT
     INT      m_iGroupID
     BOOL     m_bAggressive
@@ -548,7 +548,7 @@ KNPCUnitReq
     CHAR     m_KeyCode
     BOOL     m_bFocusCamera
     BOOL     m_bShowGage
-    VECTOR3
+    m_AddPos: VECTOR3
         FLOAT    x
         FLOAT    y
         FLOAT    z
@@ -744,12 +744,12 @@ event **`0x46F`** (`EGS_BOSS_FIELD_LOG_NOT`) · direction **C2S**
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT64,INT64>        ; i32 count, then count × (key, value), ascending key order
+m_mapGivenDamage  MAP<INT64,INT64>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
         INT64
-MAP<INT64,INT64>        ; i32 count, then count × (key, value), ascending key order
+m_mapAttackDamage  MAP<INT64,INT64>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -811,7 +811,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 BOOL     m_bAgree
 INT      m_iBattleFieldID
 INT64    m_RoomUID
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -828,7 +828,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 BOOL     m_bAgree
 INT      m_iMapID
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -844,7 +844,7 @@ event **`0x406`** (`EGS_CALL_MY_LOVER_REQ`) · direction **C2S** · PutInto `0x3
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iMapID
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -1106,7 +1106,7 @@ event **`0x170`** (`EGS_CHECK_SUM_REQ`) · direction **C2S** · PutInto `0x32A49
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-MAP<WSTRING,WSTRING>    ; i32 count, then count × (key, value), ascending key order
+m_mapCheckSum  MAP<WSTRING,WSTRING>  ; i32 count, then count × (key, value), ascending key order
     key:
         WSTRING
     value:
@@ -1120,7 +1120,7 @@ event **`0xE9`** (`EGS_CLIENT_QUIT_REQ`) · direction **C2S** · PutInto `0x32A4
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iReason
-VECTOR<KErrorMsgInfo>   ; i32 count, then count × element, in order
+m_ErrorMsgInfoList  VECTOR<KErrorMsgInfo>  ; i32 count, then count × element, in order
     KErrorMsgInfo
         INT      m_iErrorMsgID
         WSTRING  m_wstrErrorMsg
@@ -1158,9 +1158,9 @@ event **`0x3A`** (`EGS_CONNECT_CHANNEL_CHANGE_REQ`) · direction **C2S** · PutI
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KEGS_CONNECT_REQ
+m_kConnectReq: KEGS_CONNECT_REQ
     WSTRING  m_wstrVersion
-KUserAuthenticateReq
+m_kVerifyAccountReq: KUserAuthenticateReq
     BOOL     m_bDebugAuth
     WSTRING  m_wstrUserID
     WSTRING  m_wstrPasswd
@@ -1168,9 +1168,9 @@ KUserAuthenticateReq
     STRING   m_strMachineID
     INT      m_iChannelingCode
     BOOL     m_bManualLogin
-KEGS_SELECT_UNIT_REQ
+m_kSelectUnitReq: KEGS_SELECT_UNIT_REQ
     INT64    m_iUnitUID
-    SET<INT>                ; i32 count, then count × element (ascending key order)
+    m_setCodeEventScriptID  SET<INT>  ; i32 count, then count × element (ascending key order)
         INT
 ```
 
@@ -1256,7 +1256,7 @@ event **`0x5B`** (`EGS_CREATE_ROOM_REQ`) · direction **C2S** · PutInto `0x32A4
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 BOOL     m_bObserver
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -1280,7 +1280,7 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
@@ -1309,7 +1309,7 @@ event **`0x5D`** (`EGS_CREATE_TUTORIAL_ROOM_REQ`) · direction **C2S** · PutInt
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
 ```text
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -1333,7 +1333,7 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
@@ -1594,7 +1594,7 @@ event **`0x233`** (`EGS_FIELD_LOADING_COMPLETE_REQ`) · direction **C2S** · Put
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -1607,11 +1607,11 @@ event **`0x237`** (`EGS_FIELD_UNIT_SYNC_DATA_NOT`) · direction **C2S** · PutIn
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
-VECTOR<KFieldFrameInfo>  ; i32 count, then count × element, in order
+m_vecFieldFrame  VECTOR<KFieldFrameInfo>  ; i32 count, then count × element, in order
     KFieldFrameInfo
         UCHAR    m_StateID
         UCHAR    m_FrameCount
@@ -1705,20 +1705,20 @@ event **`0xD9`** (`EGS_GET_ITEM_REQ`) · direction **C2S** · PutInto `0x32A4641
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iDropItemUID
-KItemInfo
+m_kItemInfo: KItemInfo
     INT      m_iItemID
     CHAR     m_cUsageType
     INT      m_iQuantity
     SHORT    m_sEndurance
     UCHAR    m_ucSealData
     CHAR     m_cEnchantLevel
-    KItemAttributeEnchantInfo
+    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
         CHAR     m_cAttribEnchant0
         CHAR     m_cAttribEnchant1
         CHAR     m_cAttribEnchant2
-    VECTOR<INT>             ; i32 count, then count × element, in order
+    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
         INT
-    VECTOR<INT>             ; i32 count, then count × element, in order
+    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
         INT
     CHAR     m_cItemState
     SHORT    m_sPeriod
@@ -1776,19 +1776,19 @@ UINT     m_ulOrderNo
 UINT     m_ulPackageProductNo
 WSTRING  m_wstrPackageProductID
 UCHAR    m_byteProductKind
-VECTOR<KNXBTPickUpPackageInfo>  ; i32 count, then count × element, in order
+m_vecPickUpPackageInfo  VECTOR<KNXBTPickUpPackageInfo>  ; i32 count, then count × element, in order
     KNXBTPickUpPackageInfo
         UINT     m_ulProductNo
         WSTRING  m_wstrProductID
         SHORT    m_sProductExpire
         USHORT   m_usProductPieces
         INT      m_iSubProductNo
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapSocketForCash  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         INT
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapSocketGroupIDForCash  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -1929,7 +1929,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT64    m_iReceiverUID
 WSTRING  m_wstrNickName
 INT      m_iServerGroupID
-KCreatePartyInfo
+m_kCreatePartyInfo: KCreatePartyInfo
     CHAR     m_cPartyType
     INT      m_iDungeonID
     CHAR     m_DifficultyLevel
@@ -1999,10 +1999,10 @@ event **`0x371`** (`EGS_JOIN_BATTLE_FIELD_REQ`) · direction **C2S** · PutInto 
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KBattleFieldJoinInfo
+m_kBattleFieldJoinInfo: KBattleFieldJoinInfo
     INT      m_iBattleFieldID
     INT      m_iStartPosIndex
-    VECTOR<INT64>           ; i32 count, then count × element, in order
+    m_vecPartyMemberList  VECTOR<INT64>  ; i32 count, then count × element, in order
         INT64
     BOOL     m_bMoveForMyParty
     BOOL     m_bNowBattleFieldPositionInfoStartPosition
@@ -2015,7 +2015,7 @@ event **`0x3C`** (`EGS_JOIN_FIELD_CHANNEL_CHANGE_REQ`) · direction **C2S** · P
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iMapID
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -2088,7 +2088,7 @@ event **`0x67`** (`EGS_LEAVE_ROOM_REQ`) · direction **C2S** · PutInto `0x32A43
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iReason
-KDungeonPlayResultInfo
+m_kResultInfo: KDungeonPlayResultInfo
     FLOAT    m_fHP
     INT      m_nDamageCount
     INT      m_TotalScore
@@ -2105,8 +2105,8 @@ KDungeonPlayResultInfo
     INT      m_iFrame
     BOOL     m_bSkillSlotType
 INT      m_iBattleFieldID
-KGamePlayNetworkInfoPackage
-    VECTOR<KGamePlayNetworkInfo>  ; i32 count, then count × element, in order
+m_kGamePlayNetworkInfo: KGamePlayNetworkInfoPackage
+    m_vecGamePlayNetworkInfo  VECTOR<KGamePlayNetworkInfo>  ; i32 count, then count × element, in order
         KGamePlayNetworkInfo
             INT64    m_iOpponentUnitUID
             INT      m_iHolePunchingTryCount
@@ -2130,7 +2130,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 BOOL     m_bGameStartAgree
 BOOL     m_bPvpPowerMode
 BOOL     m_bPvpItemMode
-SET<SHORT>              ; i32 count, then count × element (ascending key order)
+m_setSelectedPvpMap  SET<SHORT>  ; i32 count, then count × element (ascending key order)
     SHORT
 ```
 
@@ -2167,7 +2167,7 @@ event **`0xA2`** (`EGS_MY_USER_UNIT_INFO_TO_SERVER_REQ`) · direction **C2S** ·
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KDungeonPlayResultInfo
+m_kMyPlayResult: KDungeonPlayResultInfo
     FLOAT    m_fHP
     INT      m_nDamageCount
     INT      m_TotalScore
@@ -2237,19 +2237,19 @@ event **`0xB1`** (`EGS_NPC_UNIT_CREATE_REQ`) · direction **C2S** · PutInto `0x
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KNPCUnitReq>     ; i32 count, then count × element, in order
+m_vecNPCUnitReq  VECTOR<KNPCUnitReq>  ; i32 count, then count × element, in order
     KNPCUnitReq
         INT      m_UID
         INT      m_NPCID
         CHAR     m_Level
-        VECTOR3
+        m_vPos: VECTOR3
             FLOAT    x
             FLOAT    y
             FLOAT    z
         INT      m_nStartPos
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecPetrolLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecPlayLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         INT      m_iGroupID
         BOOL     m_bAggressive
@@ -2258,7 +2258,7 @@ VECTOR<KNPCUnitReq>     ; i32 count, then count × element, in order
         CHAR     m_KeyCode
         BOOL     m_bFocusCamera
         BOOL     m_bShowGage
-        VECTOR3
+        m_AddPos: VECTOR3
             FLOAT    x
             FLOAT    y
             FLOAT    z
@@ -2298,7 +2298,7 @@ event **`0x23D`** (`EGS_OPTION_UPDATE_REQ`) · direction **C2S** · PutInto `0x3
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KFieldOption
+m_kFieldOption: KFieldOption
     SHORT    m_sLimitOption
 ```
 
@@ -2366,7 +2366,7 @@ event **`0x34D`** (`EGS_PVP_NPC_UNIT_INFO_TO_SERVER_REQ`) · direction **C2S** �
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT64,FLOAT>        ; i32 count, then count × (key, value), ascending key order
+m_mapPvpNpcInfo  MAP<INT64,FLOAT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -2459,7 +2459,7 @@ event **`0x1BB`** (`EGS_REG_PERSONAL_SHOP_ITEM_REQ`) · direction **C2S** · Put
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 WSTRING  m_wstrPersonalShopName
-VECTOR<KRegPersonalShopItemInfo>  ; i32 count, then count × element, in order
+m_vecRegItem  VECTOR<KRegPersonalShopItemInfo>  ; i32 count, then count × element, in order
     KRegPersonalShopItemInfo
         INT64    m_iItemUID
         INT      m_iQuantity
@@ -2520,6 +2520,8 @@ VECTOR<INT64>           ; i32 count, then count × element, in order
     INT64
 ```
 
+> **Note:** Verified serializer deviation: PutInto @0x32A49E80 / GetFrom @0x32A49E90 serialize only `m_vecItemUID`; the declared `__int64 m_iItemUID` never reaches the wire.
+
 #### `KEGS_REQUEST_FRIEND_REQ`
 event **`0x254`** (`EGS_REQUEST_FRIEND_REQ`) · direction **C2S** · PutInto `0x32A3AB30`
 
@@ -2535,7 +2537,7 @@ event **`0x389`** (`EGS_REQUEST_GET_AUTO_PARTY_BONUS_INFO_NOT`) · direction **C
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iVillageMapID
-VECTOR<KDungeonGameSimpleInfo>  ; i32 count, then count × element, in order
+m_vecDungeonList  VECTOR<KDungeonGameSimpleInfo>  ; i32 count, then count × element, in order
     KDungeonGameSimpleInfo
         INT      m_iDungeonID
         CHAR     m_cDungeonMode
@@ -2573,7 +2575,7 @@ event **`0x1F7`** (`EGS_REQUEST_TUTORIAL_REPLY_NOT`) · direction **C2S** · Put
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT64    m_iReceiverUnitUID
-KTutorialUnitInfo
+m_kTutorialUnitInfo: KTutorialUnitInfo
     INT64    m_iUnitUID
     UCHAR    m_ucLevel
     WSTRING  m_wstrNickName
@@ -2628,8 +2630,8 @@ event **`0x116`** (`EGS_RESULT_SUCCESS_REQ`) · direction **C2S** · PutInto `0x
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KGamePlayNetworkInfoPackage
-    VECTOR<KGamePlayNetworkInfo>  ; i32 count, then count × element, in order
+m_kGamePlayNetworkInfo: KGamePlayNetworkInfoPackage
+    m_vecGamePlayNetworkInfo  VECTOR<KGamePlayNetworkInfo>  ; i32 count, then count × element, in order
         KGamePlayNetworkInfo
             INT64    m_iOpponentUnitUID
             INT      m_iHolePunchingTryCount
@@ -2677,7 +2679,7 @@ CHAR     m_cUnitType
 CHAR     m_cUnitClass
 CHAR     m_cMinLevel
 CHAR     m_cMaxLevel
-VECTOR<CHAR>            ; i32 count, then count × element, in order
+m_vecItemGrade  VECTOR<CHAR>  ; i32 count, then count × element, in order
     CHAR
 BOOL     m_bStrictSearchOption
 ```
@@ -2794,7 +2796,7 @@ event **`0x1D0`** (`EGS_SOCKET_ITEM_REQ`) · direction **C2S** · PutInto `0x32A
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT64    m_iItemUID
-MAP<INT,INT64>          ; i32 count, then count × (key, value), ascending key order
+m_mapSocketInfo  MAP<INT,INT64>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -2826,7 +2828,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 CHAR     m_StateID
 CHAR     m_StateChangeNum
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -2963,7 +2965,7 @@ event **`0x37B`** (`EGS_UPDATE_BATTLE_FIELD_USER_POS_NOT`) · direction **C2S** 
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KLastPositionInfo
+m_kLastPos: KLastPositionInfo
     INT      m_iMapID
     UCHAR    m_ucLastTouchLineIndex
     USHORT   m_usLastPosValue
@@ -2975,7 +2977,7 @@ event **`0x16D`** (`EGS_UPDATE_COMMUNITY_OPTION_REQ`) · direction **C2S** · Pu
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KDenyOptions
+m_kDenyOptions: KDenyOptions
     CHAR     m_cDenyFriendShip
     CHAR     m_cDenyInviteGuild
     CHAR     m_cDenyParty
@@ -2996,17 +2998,17 @@ VECTOR<KNpcUnitBuffInfo>  ; i32 count, then count × element, in order
         INT      m_iNpcUID
         VECTOR<KBuffFactor>     ; i32 count, then count × element, in order
             KBuffFactor
-                VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                     KBuffBehaviorFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                KBuffIdentity
+                m_BuffIdentity: KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
                 FLOAT    m_fAccumulationMultiplier
@@ -3020,7 +3022,7 @@ event **`0x38B`** (`EGS_UPDATE_PLAY_STATUS_NOT`) · direction **C2S** · PutInto
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KGamePlayStatus
+m_kGamePlayStatus: KGamePlayStatus
     INT      m_iMaxHP
     INT      m_iCurHP
     INT      m_iMaxMP
@@ -3029,19 +3031,19 @@ KGamePlayStatus
     CHAR     m_cCurHyperCount
     CHAR     m_cCharAbilType
     INT      m_iCharAbilCount
-    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
             INT
-    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
             INT
-    SET<INT>                ; i32 count, then count × element (ascending key order)
+    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
         INT
-    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -3054,10 +3056,10 @@ event **`0xF6`** (`EGS_UPDATE_QUEST_REQ`) · direction **C2S** · PutInto `0x32A
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KQuestInstance
+m_QuestInst: KQuestInstance
     INT      m_iID
     INT64    m_OwnorUnitUID
-    VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
+    m_vecSubQuestInstance  VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
         KSubQuestInstance
             INT      m_iID
             UCHAR    m_ucClearData
@@ -3090,17 +3092,17 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT64    m_iToUnitUID
 VECTOR<KBuffFactor>     ; i32 count, then count × element, in order
     KBuffFactor
-        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
             KBuffBehaviorFactor
                 UINT     m_uiType
-                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                     FLOAT
-        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
             KBuffFinalizerFactor
                 UINT     m_uiType
-                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                     FLOAT
-        KBuffIdentity
+        m_BuffIdentity: KBuffIdentity
             INT      m_eBuffTempletID
             UINT     m_uiUniqueNum
         FLOAT    m_fAccumulationMultiplier
@@ -3214,25 +3216,25 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 INT      m_iRewardedLevel
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -3368,9 +3370,9 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 INT      m_iActiveSkillPageNumber
-VECTOR<SHORT>           ; i32 count, then count × element, in order
+m_vecUnSealedSkill  VECTOR<SHORT>  ; i32 count, then count × element, in order
     SHORT
-MAP<INT,KAdminCheatSkill>  ; i32 count, then count × (key, value), ascending key order
+m_mapSkillInfo  MAP<INT,KAdminCheatSkill>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -3426,7 +3428,7 @@ event **`0x3C2`** (`EGS_ADMIN_HERO_PVP_USER_LIST_ACK`) · direction **S2C** · P
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KHeroPvpUserInfo>  ; i32 count, then count × element, in order
+m_vecUserList  VECTOR<KHeroPvpUserInfo>  ; i32 count, then count × element, in order
     KHeroPvpUserInfo
         INT64    m_iServerGroupID
         WSTRING  m_wstrNickName
@@ -3451,7 +3453,7 @@ event **`0xEC`** (`EGS_ADMIN_MODIFY_UNIT_LEVEL_ACK`) · direction **S2C** · Put
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KUnitInfo
+m_kUnitInfo: KUnitInfo
     INT64    m_iOwnerUserUID
     CHAR     m_cAuthLevel
     INT64    m_nUnitUID
@@ -3480,37 +3482,37 @@ KUnitInfo
     INT      m_nNowBaseLevelEXP
     INT      m_nNextBaseLevelEXP
     INT      m_nStraightVictories
-    KStat
+    m_kStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KStat
+    m_kGameStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KLastPositionInfo
+    m_kLastPos: KLastPositionInfo
         INT      m_iMapID
         UCHAR    m_ucLastTouchLineIndex
         USHORT   m_usLastPosValue
         BOOL     m_bIgnoreLastTouch
-    VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+    m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
         KBuffInfo
-            KBuffFactor
-                VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+            m_kFactorInfo: KBuffFactor
+                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                     KBuffBehaviorFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                KBuffIdentity
+                m_BuffIdentity: KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
                 FLOAT    m_fAccumulationMultiplier
@@ -3521,7 +3523,7 @@ KUnitInfo
             INT64    m_iBuffEndTime
     INT      m_iWin
     INT      m_iLose
-    MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -3531,7 +3533,7 @@ KUnitInfo
                 CHAR     m_cMaxTotalRank
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KTCClearInfo>   ; i32 count, then count × (key, value), ascending key order
+    m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -3539,7 +3541,7 @@ KUnitInfo
                 INT      m_iTCID
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -3548,7 +3550,7 @@ KUnitInfo
                 INT      m_iPlayTimes
                 INT      m_iClearTimes
                 BOOL     m_bNew
-    MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -3556,43 +3558,43 @@ KUnitInfo
                 INT64    m_iItemUID
                 CHAR     m_cSlotCategory
                 SHORT    m_sSlotID
-                KItemInfo
+                m_kItemInfo: KItemInfo
                     INT      m_iItemID
                     CHAR     m_cUsageType
                     INT      m_iQuantity
                     SHORT    m_sEndurance
                     UCHAR    m_ucSealData
                     CHAR     m_cEnchantLevel
-                    KItemAttributeEnchantInfo
+                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                         CHAR     m_cAttribEnchant0
                         CHAR     m_cAttribEnchant1
                         CHAR     m_cAttribEnchant2
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
                     CHAR     m_cItemState
                     SHORT    m_sPeriod
                     WSTRING  m_wstrExpirationDate
                     UCHAR    m_byteExpandedSocketNum
-    KUnitSkillData
-        KSkillData
+    m_UnitSkillData: KUnitSkillData
+        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
-        KSkillData
+        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
         WSTRING  m_wstrSkillSlotBEndDate
         CHAR     m_cSkillSlotBExpirationState
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         UCHAR    m_nActiveSkillPagesNumber
         UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -3602,7 +3604,7 @@ KUnitInfo
     BOOL     m_bIsGameBang
     INT      m_iPcBangType
     INT      m_iTitleID
-    KUserGuildInfo
+    m_kUserGuildInfo: KUserGuildInfo
         INT      m_iGuildUID
         WSTRING  m_wstrGuildName
         UCHAR    m_ucMemberShipGrade
@@ -3618,18 +3620,18 @@ event **`0x355`** (`EGS_ADMIN_NPC_UNIT_CREATE_NOT`) · direction **S2C** · PutI
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KNPCUnitReq
+m_kNPCUnitNot: KNPCUnitReq
     INT      m_UID
     INT      m_NPCID
     CHAR     m_Level
-    VECTOR3
+    m_vPos: VECTOR3
         FLOAT    x
         FLOAT    y
         FLOAT    z
     INT      m_nStartPos
-    VECTOR<INT>             ; i32 count, then count × element, in order
+    m_vecPetrolLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
         INT
-    VECTOR<INT>             ; i32 count, then count × element, in order
+    m_vecPlayLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
         INT
     INT      m_iGroupID
     BOOL     m_bAggressive
@@ -3638,7 +3640,7 @@ KNPCUnitReq
     CHAR     m_KeyCode
     BOOL     m_bFocusCamera
     BOOL     m_bShowGage
-    VECTOR3
+    m_AddPos: VECTOR3
         FLOAT    x
         FLOAT    y
         FLOAT    z
@@ -3691,7 +3693,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 BOOL     m_bOn
 INT      m_iPcBangType
-KPcBangReward
+m_kPcBangReward: KPcBangReward
     INT      m_iPcBangType
     FLOAT    m_fEXPRate
     FLOAT    m_fEDRate
@@ -3719,15 +3721,15 @@ event **`0xFE`** (`EGS_ALL_COMPLETED_QUEST_COMPLETE_ACK`) · direction **S2C** �
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
+m_vecQuestCompleteAck  VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
     KEGS_QUEST_COMPLETE_ACK
         INT      m_iOK
-        KCompleteQuestInfo
+        m_kCompleteQuestInfo: KCompleteQuestInfo
             INT      m_iQuestID
             INT      m_iCompleteCount
             INT64    m_tCompleteDate
-        KEGS_UPDATE_UNIT_INFO_NOT
-            KUnitInfo
+        m_kUpdateUnitInfo: KEGS_UPDATE_UNIT_INFO_NOT
+            m_kUnitInfo: KUnitInfo
                 INT64    m_iOwnerUserUID
                 CHAR     m_cAuthLevel
                 INT64    m_nUnitUID
@@ -3756,37 +3758,37 @@ VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
                 INT      m_nNowBaseLevelEXP
                 INT      m_nNextBaseLevelEXP
                 INT      m_nStraightVictories
-                KStat
+                m_kStat: KStat
                     INT      m_iBaseHP
                     INT      m_iAtkPhysic
                     INT      m_iAtkMagic
                     INT      m_iDefPhysic
                     INT      m_iDefMagic
-                KStat
+                m_kGameStat: KStat
                     INT      m_iBaseHP
                     INT      m_iAtkPhysic
                     INT      m_iAtkMagic
                     INT      m_iDefPhysic
                     INT      m_iDefMagic
-                KLastPositionInfo
+                m_kLastPos: KLastPositionInfo
                     INT      m_iMapID
                     UCHAR    m_ucLastTouchLineIndex
                     USHORT   m_usLastPosValue
                     BOOL     m_bIgnoreLastTouch
-                VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+                m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                     KBuffInfo
-                        KBuffFactor
-                            VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                        m_kFactorInfo: KBuffFactor
+                            m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                                 KBuffBehaviorFactor
                                     UINT     m_uiType
-                                    VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                         FLOAT
-                            VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                            m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                                 KBuffFinalizerFactor
                                     UINT     m_uiType
-                                    VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                         FLOAT
-                            KBuffIdentity
+                            m_BuffIdentity: KBuffIdentity
                                 INT      m_eBuffTempletID
                                 UINT     m_uiUniqueNum
                             FLOAT    m_fAccumulationMultiplier
@@ -3797,7 +3799,7 @@ VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
                         INT64    m_iBuffEndTime
                 INT      m_iWin
                 INT      m_iLose
-                MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+                m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
@@ -3807,7 +3809,7 @@ VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
                             CHAR     m_cMaxTotalRank
                             WSTRING  m_wstrClearTime
                             BOOL     m_bNew
-                MAP<INT,KTCClearInfo>   ; i32 count, then count × (key, value), ascending key order
+                m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
@@ -3815,7 +3817,7 @@ VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
                             INT      m_iTCID
                             WSTRING  m_wstrClearTime
                             BOOL     m_bNew
-                MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+                m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
@@ -3824,7 +3826,7 @@ VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
                             INT      m_iPlayTimes
                             INT      m_iClearTimes
                             BOOL     m_bNew
-                MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+                m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
@@ -3832,43 +3834,43 @@ VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
                             INT64    m_iItemUID
                             CHAR     m_cSlotCategory
                             SHORT    m_sSlotID
-                            KItemInfo
+                            m_kItemInfo: KItemInfo
                                 INT      m_iItemID
                                 CHAR     m_cUsageType
                                 INT      m_iQuantity
                                 SHORT    m_sEndurance
                                 UCHAR    m_ucSealData
                                 CHAR     m_cEnchantLevel
-                                KItemAttributeEnchantInfo
+                                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                     CHAR     m_cAttribEnchant0
                                     CHAR     m_cAttribEnchant1
                                     CHAR     m_cAttribEnchant2
-                                VECTOR<INT>             ; i32 count, then count × element, in order
+                                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                     INT
-                                VECTOR<INT>             ; i32 count, then count × element, in order
+                                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                     INT
                                 CHAR     m_cItemState
                                 SHORT    m_sPeriod
                                 WSTRING  m_wstrExpirationDate
                                 UCHAR    m_byteExpandedSocketNum
-                KUnitSkillData
-                    KSkillData
+                m_UnitSkillData: KUnitSkillData
+                    m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                    KSkillData
+                    m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
                     WSTRING  m_wstrSkillSlotBEndDate
                     CHAR     m_cSkillSlotBExpirationState
-                    VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                    m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                         KSkillData
                             SHORT    m_iSkillID
                             UCHAR    m_cSkillLevel
-                    VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                    m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                         KSkillData
                             SHORT    m_iSkillID
                             UCHAR    m_cSkillLevel
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
                     UCHAR    m_nActiveSkillPagesNumber
                     UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -3878,7 +3880,7 @@ VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
                 BOOL     m_bIsGameBang
                 INT      m_iPcBangType
                 INT      m_iTitleID
-                KUserGuildInfo
+                m_kUserGuildInfo: KUserGuildInfo
                     INT      m_iGuildUID
                     WSTRING  m_wstrGuildName
                     UCHAR    m_ucMemberShipGrade
@@ -3887,31 +3889,31 @@ VECTOR<KEGS_QUEST_COMPLETE_ACK>  ; i32 count, then count × element, in order
                 INT64    m_trWarpVipEndData
                 INT      m_iEventQuestClearCount
                 INT      m_iExchangeCount
-            VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+            m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
                 KInventoryItemInfo
                     INT64    m_iItemUID
                     CHAR     m_cSlotCategory
                     SHORT    m_sSlotID
-                    KItemInfo
+                    m_kItemInfo: KItemInfo
                         INT      m_iItemID
                         CHAR     m_cUsageType
                         INT      m_iQuantity
                         SHORT    m_sEndurance
                         UCHAR    m_ucSealData
                         CHAR     m_cEnchantLevel
-                        KItemAttributeEnchantInfo
+                        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                             CHAR     m_cAttribEnchant0
                             CHAR     m_cAttribEnchant1
                             CHAR     m_cAttribEnchant2
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
                         CHAR     m_cItemState
                         SHORT    m_sPeriod
                         WSTRING  m_wstrExpirationDate
                         UCHAR    m_byteExpandedSocketNum
-            MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+            m_mapItemObtained  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -3925,25 +3927,25 @@ event **`0x307`** (`EGS_ATTRIB_ATTACH_ITEM_ACK`) · direction **S2C** · PutInto
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -3962,25 +3964,25 @@ INT64    m_iEnchantedItemUID
 INT      m_iEnchantedItemID
 CHAR     m_cAttribEnchantSlotNo
 CHAR     m_cAttribEnchantID
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -4003,25 +4005,25 @@ event **`0x2F9`** (`EGS_AUTO_FEED_NOT`) · direction **S2C** · PutInto `0x32A52
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iFeedItemID
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecPetInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -4122,19 +4124,19 @@ event **`0x376`** (`EGS_BATTLE_FIELD_NPC_LOAD_NOT`) · direction **S2C** · PutI
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KNPCUnitReq>     ; i32 count, then count × element, in order
+m_vecNPCData  VECTOR<KNPCUnitReq>  ; i32 count, then count × element, in order
     KNPCUnitReq
         INT      m_UID
         INT      m_NPCID
         CHAR     m_Level
-        VECTOR3
+        m_vPos: VECTOR3
             FLOAT    x
             FLOAT    y
             FLOAT    z
         INT      m_nStartPos
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecPetrolLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecPlayLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         INT      m_iGroupID
         BOOL     m_bAggressive
@@ -4143,7 +4145,7 @@ VECTOR<KNPCUnitReq>     ; i32 count, then count × element, in order
         CHAR     m_KeyCode
         BOOL     m_bFocusCamera
         BOOL     m_bShowGage
-        VECTOR3
+        m_AddPos: VECTOR3
             FLOAT    x
             FLOAT    y
             FLOAT    z
@@ -4166,7 +4168,7 @@ VECTOR<KNPCUnitReq>     ; i32 count, then count × element, in order
         FLOAT    m_fShowBossNameDelayTime
         BOOL     m_bStopAtStartState
         INT      m_iBossGroupID
-MAP<INT,KAttribEnchantNpcInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapAttribNpcInfo  MAP<INT,KAttribEnchantNpcInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -4217,25 +4219,25 @@ event **`0x1BF`** (`EGS_BUY_PERSONAL_SHOP_ITEM_COMPLETE_NOT`) · direction **S2C
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -4251,52 +4253,52 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT64    m_iUnitUID
 INT      m_iNewUnitClass
-VECTOR<SHORT>           ; i32 count, then count × element, in order
+m_vecSkillUnsealed  VECTOR<SHORT>  ; i32 count, then count × element, in order
     SHORT
-MAP<CHAR,INT>           ; i32 count, then count × (key, value), ascending key order
+m_mapChangeMemo  MAP<CHAR,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         CHAR
     value:
         INT
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecChangeItem  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
             WSTRING  m_wstrExpirationDate
             UCHAR    m_byteExpandedSocketNum
-VECTOR<KCompleteQuestInfo>  ; i32 count, then count × element, in order
+m_vecChangeCompleteQuest  VECTOR<KCompleteQuestInfo>  ; i32 count, then count × element, in order
     KCompleteQuestInfo
         INT      m_iQuestID
         INT      m_iCompleteCount
         INT64    m_tCompleteDate
-VECTOR<KQuestInstance>  ; i32 count, then count × element, in order
+m_vecChangeInProgressQuest  VECTOR<KQuestInstance>  ; i32 count, then count × element, in order
     KQuestInstance
         INT      m_iID
         INT64    m_OwnorUnitUID
-        VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
+        m_vecSubQuestInstance  VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
             KSubQuestInstance
                 INT      m_iID
                 UCHAR    m_ucClearData
                 BOOL     m_bIsSuccess
-KUnitInfo
+m_kUnitInfo: KUnitInfo
     INT64    m_iOwnerUserUID
     CHAR     m_cAuthLevel
     INT64    m_nUnitUID
@@ -4325,37 +4327,37 @@ KUnitInfo
     INT      m_nNowBaseLevelEXP
     INT      m_nNextBaseLevelEXP
     INT      m_nStraightVictories
-    KStat
+    m_kStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KStat
+    m_kGameStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KLastPositionInfo
+    m_kLastPos: KLastPositionInfo
         INT      m_iMapID
         UCHAR    m_ucLastTouchLineIndex
         USHORT   m_usLastPosValue
         BOOL     m_bIgnoreLastTouch
-    VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+    m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
         KBuffInfo
-            KBuffFactor
-                VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+            m_kFactorInfo: KBuffFactor
+                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                     KBuffBehaviorFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                KBuffIdentity
+                m_BuffIdentity: KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
                 FLOAT    m_fAccumulationMultiplier
@@ -4366,7 +4368,7 @@ KUnitInfo
             INT64    m_iBuffEndTime
     INT      m_iWin
     INT      m_iLose
-    MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -4376,7 +4378,7 @@ KUnitInfo
                 CHAR     m_cMaxTotalRank
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KTCClearInfo>   ; i32 count, then count × (key, value), ascending key order
+    m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -4384,7 +4386,7 @@ KUnitInfo
                 INT      m_iTCID
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -4393,7 +4395,7 @@ KUnitInfo
                 INT      m_iPlayTimes
                 INT      m_iClearTimes
                 BOOL     m_bNew
-    MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -4401,43 +4403,43 @@ KUnitInfo
                 INT64    m_iItemUID
                 CHAR     m_cSlotCategory
                 SHORT    m_sSlotID
-                KItemInfo
+                m_kItemInfo: KItemInfo
                     INT      m_iItemID
                     CHAR     m_cUsageType
                     INT      m_iQuantity
                     SHORT    m_sEndurance
                     UCHAR    m_ucSealData
                     CHAR     m_cEnchantLevel
-                    KItemAttributeEnchantInfo
+                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                         CHAR     m_cAttribEnchant0
                         CHAR     m_cAttribEnchant1
                         CHAR     m_cAttribEnchant2
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
                     CHAR     m_cItemState
                     SHORT    m_sPeriod
                     WSTRING  m_wstrExpirationDate
                     UCHAR    m_byteExpandedSocketNum
-    KUnitSkillData
-        KSkillData
+    m_UnitSkillData: KUnitSkillData
+        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
-        KSkillData
+        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
         WSTRING  m_wstrSkillSlotBEndDate
         CHAR     m_cSkillSlotBExpirationState
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         UCHAR    m_nActiveSkillPagesNumber
         UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -4447,7 +4449,7 @@ KUnitInfo
     BOOL     m_bIsGameBang
     INT      m_iPcBangType
     INT      m_iTitleID
-    KUserGuildInfo
+    m_kUserGuildInfo: KUserGuildInfo
         INT      m_iGuildUID
         WSTRING  m_wstrGuildName
         UCHAR    m_ucMemberShipGrade
@@ -4464,15 +4466,15 @@ event **`0x40D`** (`EGS_CALL_MY_LOVER_JOIN_BATTLE_FIELD_NOT`) · direction **S2C
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KBattleFieldJoinInfo
+m_kBattleFieldJoinInfo: KBattleFieldJoinInfo
     INT      m_iBattleFieldID
     INT      m_iStartPosIndex
-    VECTOR<INT64>           ; i32 count, then count × element, in order
+    m_vecPartyMemberList  VECTOR<INT64>  ; i32 count, then count × element, in order
         INT64
     BOOL     m_bMoveForMyParty
     BOOL     m_bNowBattleFieldPositionInfoStartPosition
     USHORT   m_usBattleFieldPositionValue
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -4496,13 +4498,13 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
             INT
     BOOL     m_bDefenceDungeonOpen
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -4511,7 +4513,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -4528,7 +4530,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -4538,37 +4540,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -4578,13 +4580,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -4592,43 +4594,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -4644,19 +4646,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -4667,7 +4669,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -4684,12 +4686,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -4699,7 +4701,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iEventQuestClearCount
             INT      m_iExchangeCount
 WSTRING  m_wstrCNIP
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -4707,7 +4709,7 @@ INT      m_iRequireLevel
 INT      m_iRequireDungeonID
 WSTRING  m_wstrUDPRelayIP
 USHORT   m_usUDPRelayPort
-VECTOR<INT64>           ; i32 count, then count × element, in order
+m_vecEnterCashShopUser  VECTOR<INT64>  ; i32 count, then count × element, in order
     INT64
 INT64    m_iCalledUserUID
 INT64    m_iCalledGSUID
@@ -4720,7 +4722,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 INT      m_iMapID
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -4766,25 +4768,25 @@ event **`0x10D`** (`EGS_CHANGE_EQUIPPED_ITEM_IN_FIELD_NOT`) · direction **S2C**
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT64    m_iUnitUID
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -4800,31 +4802,31 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 CHAR     m_cChangeEquippedPacketType
 INT64    m_UnitUID
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
             WSTRING  m_wstrExpirationDate
             UCHAR    m_byteExpandedSocketNum
-KStat
+m_kGameStat: KStat
     INT      m_iBaseHP
     INT      m_iAtkPhysic
     INT      m_iAtkMagic
@@ -4839,25 +4841,25 @@ event **`0x10B`** (`EGS_CHANGE_EQUIPPED_ITEM_IN_SQUARE_NOT`) · direction **S2C*
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT64    m_UnitUID
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -4872,7 +4874,7 @@ event **`0x3F0`** (`EGS_CHANGE_GAME_STAT_INFO_IN_ROOM_NOT`) · direction **S2C**
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT64    m_iUnitUID
-KStat
+m_kGameStat: KStat
     INT      m_iBaseHP
     INT      m_iAtkPhysic
     INT      m_iAtkMagic
@@ -4895,7 +4897,7 @@ event **`0x29C`** (`EGS_CHANGE_GUILD_NAME_ACK`) · direction **S2C** · PutInto 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KGuildInfo
+m_kGuildInfo: KGuildInfo
     INT      m_iGuildUID
     WSTRING  m_wstrGuildName
     USHORT   m_usMaxNumMember
@@ -4910,25 +4912,25 @@ event **`0x10A`** (`EGS_CHANGE_INVENTORY_SLOT_ITEM_ACK`) · direction **S2C** ·
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -4941,7 +4943,7 @@ event **`0x2A2`** (`EGS_CHANGE_JOB_CASH_ITEM_NOT`) · direction **S2C** · PutIn
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KUnitInfo
+m_kUnitInfo: KUnitInfo
     INT64    m_iOwnerUserUID
     CHAR     m_cAuthLevel
     INT64    m_nUnitUID
@@ -4970,37 +4972,37 @@ KUnitInfo
     INT      m_nNowBaseLevelEXP
     INT      m_nNextBaseLevelEXP
     INT      m_nStraightVictories
-    KStat
+    m_kStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KStat
+    m_kGameStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KLastPositionInfo
+    m_kLastPos: KLastPositionInfo
         INT      m_iMapID
         UCHAR    m_ucLastTouchLineIndex
         USHORT   m_usLastPosValue
         BOOL     m_bIgnoreLastTouch
-    VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+    m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
         KBuffInfo
-            KBuffFactor
-                VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+            m_kFactorInfo: KBuffFactor
+                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                     KBuffBehaviorFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                KBuffIdentity
+                m_BuffIdentity: KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
                 FLOAT    m_fAccumulationMultiplier
@@ -5011,7 +5013,7 @@ KUnitInfo
             INT64    m_iBuffEndTime
     INT      m_iWin
     INT      m_iLose
-    MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -5021,7 +5023,7 @@ KUnitInfo
                 CHAR     m_cMaxTotalRank
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KTCClearInfo>   ; i32 count, then count × (key, value), ascending key order
+    m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -5029,7 +5031,7 @@ KUnitInfo
                 INT      m_iTCID
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -5038,7 +5040,7 @@ KUnitInfo
                 INT      m_iPlayTimes
                 INT      m_iClearTimes
                 BOOL     m_bNew
-    MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -5046,43 +5048,43 @@ KUnitInfo
                 INT64    m_iItemUID
                 CHAR     m_cSlotCategory
                 SHORT    m_sSlotID
-                KItemInfo
+                m_kItemInfo: KItemInfo
                     INT      m_iItemID
                     CHAR     m_cUsageType
                     INT      m_iQuantity
                     SHORT    m_sEndurance
                     UCHAR    m_ucSealData
                     CHAR     m_cEnchantLevel
-                    KItemAttributeEnchantInfo
+                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                         CHAR     m_cAttribEnchant0
                         CHAR     m_cAttribEnchant1
                         CHAR     m_cAttribEnchant2
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
                     CHAR     m_cItemState
                     SHORT    m_sPeriod
                     WSTRING  m_wstrExpirationDate
                     UCHAR    m_byteExpandedSocketNum
-    KUnitSkillData
-        KSkillData
+    m_UnitSkillData: KUnitSkillData
+        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
-        KSkillData
+        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
         WSTRING  m_wstrSkillSlotBEndDate
         CHAR     m_cSkillSlotBExpirationState
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         UCHAR    m_nActiveSkillPagesNumber
         UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -5092,7 +5094,7 @@ KUnitInfo
     BOOL     m_bIsGameBang
     INT      m_iPcBangType
     INT      m_iTitleID
-    KUserGuildInfo
+    m_kUserGuildInfo: KUserGuildInfo
         INT      m_iGuildUID
         WSTRING  m_wstrGuildName
         UCHAR    m_ucMemberShipGrade
@@ -5110,25 +5112,25 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT64    m_iUseItemUnitUID
 WSTRING  m_wstrNewLoveWord
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecUpdatedInventorySlot  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -5193,7 +5195,7 @@ event **`0x33D`** (`EGS_CHANGE_PARTY_TYPE_NOT`) · direction **S2C** · PutInto 
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KPartyInfo
+m_kPartyInfo: KPartyInfo
     INT64    m_iPartyUID
     CHAR     m_cPartyType
     WSTRING  m_wstrPartyName
@@ -5287,30 +5289,30 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT64    m_iUnitUID
 UCHAR    m_ucMemberShipGrade
-KStat
+m_kGameStat: KStat
     INT      m_iBaseHP
     INT      m_iAtkPhysic
     INT      m_iAtkMagic
     INT      m_iDefPhysic
     INT      m_iDefMagic
-KUnitSkillData
-    KSkillData
+m_UnitSkillData: KUnitSkillData
+    m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
         SHORT    m_iSkillID
         UCHAR    m_cSkillLevel
-    KSkillData
+    m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
         SHORT    m_iSkillID
         UCHAR    m_cSkillLevel
     WSTRING  m_wstrSkillSlotBEndDate
     CHAR     m_cSkillSlotBExpirationState
-    VECTOR<KSkillData>      ; i32 count, then count × element, in order
+    m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
         KSkillData
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
-    VECTOR<KSkillData>      ; i32 count, then count × element, in order
+    m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
         KSkillData
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
-    VECTOR<INT>             ; i32 count, then count × element, in order
+    m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
         INT
     UCHAR    m_nActiveSkillPagesNumber
     UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -5400,32 +5402,32 @@ event **`0x236`** (`EGS_CHANGE_USER_LIST_IN_SECTOR_NOT`) · direction **S2C** ·
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
 ```text
-VECTOR<KFieldUserInfo>  ; i32 count, then count × element, in order
+m_vecNewUserList  VECTOR<KFieldUserInfo>  ; i32 count, then count × element, in order
     KFieldUserInfo
         INT64    m_iUnitUID
         WSTRING  m_wstrNickName
         CHAR     m_cUnitClass
         UCHAR    m_ucLevel
         CHAR     m_cRank
-        VECTOR<KInventoryItemSimpleInfo>  ; i32 count, then count × element, in order
+        m_vecEquippedItem  VECTOR<KInventoryItemSimpleInfo>  ; i32 count, then count × element, in order
             KInventoryItemSimpleInfo
                 INT64    m_iItemUID
                 INT      m_iItemID
                 CHAR     m_cSlotCategory
                 SHORT    m_sSlotID
                 CHAR     m_EnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
         INT      m_iTitleID
-        VECTOR3
+        m_vPos: VECTOR3
             FLOAT    x
             FLOAT    y
             FLOAT    z
         INT64    m_iPartyUID
         WSTRING  m_wstrGuildName
-        VECTOR<KFieldPetInfo>   ; i32 count, then count × element, in order
+        m_vecPet  VECTOR<KFieldPetInfo>  ; i32 count, then count × element, in order
             KFieldPetInfo
                 INT64    m_iPetUID
                 INT      m_iPetID
@@ -5439,7 +5441,7 @@ VECTOR<KFieldUserInfo>  ; i32 count, then count × element, in order
         INT64    m_iLoverUnitUID
         INT      m_iEventQuestClearCount
         INT      m_iExchangeCount
-VECTOR<INT64>           ; i32 count, then count × element, in order
+m_vecDelUserList  VECTOR<INT64>  ; i32 count, then count × element, in order
     INT64
 ```
 
@@ -5457,12 +5459,12 @@ event **`0x486`** (`EGS_CHARACTER_LIST_ACK`) · direction **S2C** · PutInto `0x
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapServerGroupUnitSlot  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         INT
-MAP<INT,vector<KUnitInfo>>  ; i32 count, then count × (key, value), ascending key order
+m_mapServerGroupUnitInfo  MAP<INT,vector<KUnitInfo>>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -5496,37 +5498,37 @@ MAP<INT,vector<KUnitInfo>>  ; i32 count, then count × (key, value), ascending k
                 INT      m_nNowBaseLevelEXP
                 INT      m_nNextBaseLevelEXP
                 INT      m_nStraightVictories
-                KStat
+                m_kStat: KStat
                     INT      m_iBaseHP
                     INT      m_iAtkPhysic
                     INT      m_iAtkMagic
                     INT      m_iDefPhysic
                     INT      m_iDefMagic
-                KStat
+                m_kGameStat: KStat
                     INT      m_iBaseHP
                     INT      m_iAtkPhysic
                     INT      m_iAtkMagic
                     INT      m_iDefPhysic
                     INT      m_iDefMagic
-                KLastPositionInfo
+                m_kLastPos: KLastPositionInfo
                     INT      m_iMapID
                     UCHAR    m_ucLastTouchLineIndex
                     USHORT   m_usLastPosValue
                     BOOL     m_bIgnoreLastTouch
-                VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+                m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                     KBuffInfo
-                        KBuffFactor
-                            VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                        m_kFactorInfo: KBuffFactor
+                            m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                                 KBuffBehaviorFactor
                                     UINT     m_uiType
-                                    VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                         FLOAT
-                            VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                            m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                                 KBuffFinalizerFactor
                                     UINT     m_uiType
-                                    VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                    m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                         FLOAT
-                            KBuffIdentity
+                            m_BuffIdentity: KBuffIdentity
                                 INT      m_eBuffTempletID
                                 UINT     m_uiUniqueNum
                             FLOAT    m_fAccumulationMultiplier
@@ -5537,7 +5539,7 @@ MAP<INT,vector<KUnitInfo>>  ; i32 count, then count × (key, value), ascending k
                         INT64    m_iBuffEndTime
                 INT      m_iWin
                 INT      m_iLose
-                MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+                m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
@@ -5547,7 +5549,7 @@ MAP<INT,vector<KUnitInfo>>  ; i32 count, then count × (key, value), ascending k
                             CHAR     m_cMaxTotalRank
                             WSTRING  m_wstrClearTime
                             BOOL     m_bNew
-                MAP<INT,KTCClearInfo>   ; i32 count, then count × (key, value), ascending key order
+                m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
@@ -5555,7 +5557,7 @@ MAP<INT,vector<KUnitInfo>>  ; i32 count, then count × (key, value), ascending k
                             INT      m_iTCID
                             WSTRING  m_wstrClearTime
                             BOOL     m_bNew
-                MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+                m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
@@ -5564,7 +5566,7 @@ MAP<INT,vector<KUnitInfo>>  ; i32 count, then count × (key, value), ascending k
                             INT      m_iPlayTimes
                             INT      m_iClearTimes
                             BOOL     m_bNew
-                MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+                m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
@@ -5572,43 +5574,43 @@ MAP<INT,vector<KUnitInfo>>  ; i32 count, then count × (key, value), ascending k
                             INT64    m_iItemUID
                             CHAR     m_cSlotCategory
                             SHORT    m_sSlotID
-                            KItemInfo
+                            m_kItemInfo: KItemInfo
                                 INT      m_iItemID
                                 CHAR     m_cUsageType
                                 INT      m_iQuantity
                                 SHORT    m_sEndurance
                                 UCHAR    m_ucSealData
                                 CHAR     m_cEnchantLevel
-                                KItemAttributeEnchantInfo
+                                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                     CHAR     m_cAttribEnchant0
                                     CHAR     m_cAttribEnchant1
                                     CHAR     m_cAttribEnchant2
-                                VECTOR<INT>             ; i32 count, then count × element, in order
+                                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                     INT
-                                VECTOR<INT>             ; i32 count, then count × element, in order
+                                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                     INT
                                 CHAR     m_cItemState
                                 SHORT    m_sPeriod
                                 WSTRING  m_wstrExpirationDate
                                 UCHAR    m_byteExpandedSocketNum
-                KUnitSkillData
-                    KSkillData
+                m_UnitSkillData: KUnitSkillData
+                    m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                    KSkillData
+                    m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
                     WSTRING  m_wstrSkillSlotBEndDate
                     CHAR     m_cSkillSlotBExpirationState
-                    VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                    m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                         KSkillData
                             SHORT    m_iSkillID
                             UCHAR    m_cSkillLevel
-                    VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                    m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                         KSkillData
                             SHORT    m_iSkillID
                             UCHAR    m_cSkillLevel
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
                     UCHAR    m_nActiveSkillPagesNumber
                     UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -5618,7 +5620,7 @@ MAP<INT,vector<KUnitInfo>>  ; i32 count, then count × (key, value), ascending k
                 BOOL     m_bIsGameBang
                 INT      m_iPcBangType
                 INT      m_iTitleID
-                KUserGuildInfo
+                m_kUserGuildInfo: KUserGuildInfo
                     INT      m_iGuildUID
                     WSTRING  m_wstrGuildName
                     UCHAR    m_ucMemberShipGrade
@@ -5637,13 +5639,13 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT64    m_iUnitUID
 UCHAR    m_ucLevel
-KStat
+m_kBaseStat: KStat
     INT      m_iBaseHP
     INT      m_iAtkPhysic
     INT      m_iAtkMagic
     INT      m_iDefPhysic
     INT      m_iDefMagic
-KStat
+m_kGameStat: KStat
     INT      m_iBaseHP
     INT      m_iAtkPhysic
     INT      m_iAtkMagic
@@ -5657,7 +5659,7 @@ event **`0x399`** (`EGS_CHAT_OPTION_INFO_NOT`) · direction **S2C** · PutInto `
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-MAP<UCHAR,BOOL>         ; i32 count, then count × (key, value), ascending key order
+m_mapChatOptionSetInfo  MAP<UCHAR,BOOL>  ; i32 count, then count × (key, value), ascending key order
     key:
         UCHAR
     value:
@@ -5667,14 +5669,14 @@ MAP<UCHAR,BOOL>         ; i32 count, then count × (key, value), ascending key o
 #### `KEGS_CHECK_BALANCE_ACK`
 event **`0x1B8`** (`EGS_CHECK_BALANCE_ACK`) · direction **S2C** · PutInto `0x32A4B190` · GetFrom `0x32A4B1F0`
 
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 80% of serializer member names occur in this layout._
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
 UINT     m_ulBalance
 BOOL     m_bOnlyType
 INT      m_iCashType
-KGlobalCashInfo
-    UINT
+m_GlobalCashInfo: KGlobalCashInfo
+    UINT     m_ulCash
 ```
 
 #### `KEGS_CHECK_EXIST_MONSTER_UID_ACK`
@@ -5721,25 +5723,25 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 INT      m_iRewardCount
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -5773,7 +5775,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 UINT     m_uiTotalPage
 UINT     m_uiViewPage
-VECTOR<KCommunityUserInfo>  ; i32 count, then count × element, in order
+m_vecUserList  VECTOR<KCommunityUserInfo>  ; i32 count, then count × element, in order
     KCommunityUserInfo
         INT64    m_iUnitUID
         WSTRING  m_wstrNickName
@@ -5809,20 +5811,20 @@ event **`0x311`** (`EGS_CREATE_ATTRIB_NPC_NOT`) · direction **S2C** · PutInto 
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KAttribNpcUnitInfo>  ; i32 count, then count × element, in order
+m_vecAttribNPCUnit  VECTOR<KAttribNpcUnitInfo>  ; i32 count, then count × element, in order
     KAttribNpcUnitInfo
-        KNPCUnitReq
+        m_sNPCUnitReq: KNPCUnitReq
             INT      m_UID
             INT      m_NPCID
             CHAR     m_Level
-            VECTOR3
+            m_vPos: VECTOR3
                 FLOAT    x
                 FLOAT    y
                 FLOAT    z
             INT      m_nStartPos
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecPetrolLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecPlayLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             INT      m_iGroupID
             BOOL     m_bAggressive
@@ -5831,7 +5833,7 @@ VECTOR<KAttribNpcUnitInfo>  ; i32 count, then count × element, in order
             CHAR     m_KeyCode
             BOOL     m_bFocusCamera
             BOOL     m_bShowGage
-            VECTOR3
+            m_AddPos: VECTOR3
                 FLOAT    x
                 FLOAT    y
                 FLOAT    z
@@ -5854,7 +5856,7 @@ VECTOR<KAttribNpcUnitInfo>  ; i32 count, then count × element, in order
             FLOAT    m_fShowBossNameDelayTime
             BOOL     m_bStopAtStartState
             INT      m_iBossGroupID
-        KAttribEnchantNpcInfo
+        m_sAttribEnchantNpcInfo: KAttribEnchantNpcInfo
             CHAR     m_cAttribEnchant1
             CHAR     m_cAttribEnchant2
             CHAR     m_cExtraSpecialAbility1
@@ -5867,7 +5869,7 @@ event **`0x282`** (`EGS_CREATE_GUILD_ACK`) · direction **S2C** · PutInto `0x32
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KGuildInfo
+m_kGuildInfo: KGuildInfo
     INT      m_iGuildUID
     WSTRING  m_wstrGuildName
     USHORT   m_usMaxNumMember
@@ -5875,25 +5877,25 @@ KGuildInfo
     INT      m_iGuildEXP
     WSTRING  m_wstrGuildMessage
     WSTRING  m_wstrFoundingDay
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -5916,7 +5918,7 @@ event **`0x2E8`** (`EGS_CREATE_PET_ACK`) · direction **S2C** · PutInto `0x32A5
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KPetInfo
+m_kCreatedPetInfo: KPetInfo
     INT64    m_iPetUID
     INT      m_iPetID
     WSTRING  m_wstrPetName
@@ -5932,25 +5934,25 @@ KPetInfo
     BOOL     m_bAutoLooting
     BOOL     m_bFreeAutoLooting
     WSTRING  m_wstrDestroyDate
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -5964,12 +5966,12 @@ event **`0x2B5`** (`EGS_CREATE_PVP_ITEM_NOT`) · direction **S2C** · PutInto `0
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iPositionIndex
-KDropItemData
+m_kDropItemData: KDropItemData
     INT      m_iItemID
     INT      m_iDropItemUID
     BOOL     m_bLeft
     FLOAT    m_fSpeed
-    SET<INT64>              ; i32 count, then count × element (ascending key order)
+    m_setGetPossibleUnitUID  SET<INT64>  ; i32 count, then count × element (ascending key order)
         INT64
     CHAR     m_cEnchantLevel
 ```
@@ -5980,31 +5982,31 @@ event **`0x42F`** (`EGS_CREATE_RIDING_PET_ACK`) · direction **S2C** · PutInto 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KRidingPetInfo
+m_kCreatedPetInfo: KRidingPetInfo
     INT64    m_iRidingPetUID
     USHORT   m_usRindingPetID
     FLOAT    m_fStamina
     WSTRING  m_wstrDestroyDate
     INT64    m_iLastUnSummonDate
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -6038,16 +6040,16 @@ INT      m_iOK
 INT      m_iSkillPagesNumberDecidedToUse
 INT      m_iSPointAvailable
 INT      m_iCSPointAvailable
-KUserSkillPageData
-    KSkillData
+m_kUserSkillPageData: KUserSkillPageData
+    m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
         SHORT    m_iSkillID
         UCHAR    m_cSkillLevel
-    KSkillData
+    m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
         SHORT    m_iSkillID
         UCHAR    m_cSkillLevel
     USHORT   m_usSkillPoint
     USHORT   m_usCashSkillPoint
-    VECTOR<KUserSkillData>  ; i32 count, then count × element, in order
+    m_vecUserSkillData  VECTOR<KUserSkillData>  ; i32 count, then count × element, in order
         KUserSkillData
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
@@ -6154,16 +6156,16 @@ event **`0xD8`** (`EGS_DROP_ITEM_NOT`) · direction **S2C** · PutInto `0x32A462
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KDropItemData>   ; i32 count, then count × element, in order
+m_DropItemDataList  VECTOR<KDropItemData>  ; i32 count, then count × element, in order
     KDropItemData
         INT      m_iItemID
         INT      m_iDropItemUID
         BOOL     m_bLeft
         FLOAT    m_fSpeed
-        SET<INT64>              ; i32 count, then count × element (ascending key order)
+        m_setGetPossibleUnitUID  SET<INT64>  ; i32 count, then count × element (ascending key order)
             INT64
         CHAR     m_cEnchantLevel
-VECTOR3
+m_CreatePos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -6234,24 +6236,24 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iStageID
 INT      m_iNumMember
-MAP<INT,KNPCList>       ; i32 count, then count × (key, value), ascending key order
+m_mapNPCData  MAP<INT,KNPCList>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         KNPCList
-            VECTOR<KNPCUnitReq>     ; i32 count, then count × element, in order
+            m_NPCList  VECTOR<KNPCUnitReq>  ; i32 count, then count × element, in order
                 KNPCUnitReq
                     INT      m_UID
                     INT      m_NPCID
                     CHAR     m_Level
-                    VECTOR3
+                    m_vPos: VECTOR3
                         FLOAT    x
                         FLOAT    y
                         FLOAT    z
                     INT      m_nStartPos
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecPetrolLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecPlayLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
                     INT      m_iGroupID
                     BOOL     m_bAggressive
@@ -6260,7 +6262,7 @@ MAP<INT,KNPCList>       ; i32 count, then count × (key, value), ascending key o
                     CHAR     m_KeyCode
                     BOOL     m_bFocusCamera
                     BOOL     m_bShowGage
-                    VECTOR3
+                    m_AddPos: VECTOR3
                         FLOAT    x
                         FLOAT    y
                         FLOAT    z
@@ -6283,7 +6285,7 @@ MAP<INT,KNPCList>       ; i32 count, then count × (key, value), ascending key o
                     FLOAT    m_fShowBossNameDelayTime
                     BOOL     m_bStopAtStartState
                     INT      m_iBossGroupID
-MAP<INT,KAttribEnchantNpcInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapAttribNpcInfo  MAP<INT,KAttribEnchantNpcInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -6354,25 +6356,25 @@ event **`0x22E`** (`EGS_ENCHANT_ATTACH_ITEM_ACK`) · direction **S2C** · PutInt
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -6390,25 +6392,25 @@ INT      m_iED
 INT      m_iEnchantResult
 INT64    m_iEnchantedItemUID
 INT      m_iEnchantedItemID
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -6426,7 +6428,7 @@ BOOL     m_bIsWin
 INT      m_iDungeonID
 CHAR     m_cDifficulty
 CHAR     m_cDungeonMode
-VECTOR<KDungeonUnitResultInfo>  ; i32 count, then count × element, in order
+m_vecDungeonUnitInfo  VECTOR<KDungeonUnitResultInfo>  ; i32 count, then count × element, in order
     KDungeonUnitResultInfo
         INT64    m_UnitUID
         BOOL     m_bIsDie
@@ -6453,7 +6455,7 @@ VECTOR<KDungeonUnitResultInfo>  ; i32 count, then count × element, in order
         CHAR     m_cTimeRank
         CHAR     m_cTotalRank
         BOOL     m_bIsMVP
-MAP<INT64,map<INT,KSubQuestInfo>>  ; i32 count, then count × (key, value), ascending key order
+m_mapOngoingQuest  MAP<INT64,map<INT,KSubQuestInfo>>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -6462,7 +6464,7 @@ MAP<INT64,map<INT,KSubQuestInfo>>  ; i32 count, then count × (key, value), asce
                 INT
             value:
                 KSubQuestInfo
-                    MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                    m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
@@ -6472,7 +6474,7 @@ MAP<INT64,map<INT,KSubQuestInfo>>  ; i32 count, then count × (key, value), asce
 BOOL     m_bIsHenirDungeon
 INT      m_iDungeonEventPoint
 INT      m_iHenirEventPoint
-MAP<INT64,BOOL>         ; i32 count, then count × (key, value), ascending key order
+m_mapHaveExpInDungeon  MAP<INT64,BOOL>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -6480,7 +6482,7 @@ MAP<INT64,BOOL>         ; i32 count, then count × (key, value), ascending key o
 BOOL     m_bIsClearDefenceDungeon
 INT      m_iProtectedSmallCrystal
 BOOL     m_bComeBackUserInParty
-MAP<INT64,BOOL>         ; i32 count, then count × (key, value), ascending key order
+m_mapSuitableLevelInfo  MAP<INT64,BOOL>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -6505,7 +6507,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -6522,7 +6524,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -6532,37 +6534,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -6572,13 +6574,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -6586,43 +6588,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -6638,19 +6640,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -6661,7 +6663,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -6678,12 +6680,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -6706,7 +6708,7 @@ INT      m_iPlayTime
 INT      m_iGameType
 INT      m_iSpirit
 UINT     m_uiChannelID
-VECTOR<KPVPUnitResultInfo>  ; i32 count, then count × element, in order
+m_vecPVPUnitInfo  VECTOR<KPVPUnitResultInfo>  ; i32 count, then count × element, in order
     KPVPUnitResultInfo
         INT64    m_UnitUID
         INT      m_nRanking
@@ -6732,7 +6734,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 BOOL     m_bIsSuccess
-KUnitInfo
+m_kUnitInfo: KUnitInfo
     INT64    m_iOwnerUserUID
     CHAR     m_cAuthLevel
     INT64    m_nUnitUID
@@ -6761,37 +6763,37 @@ KUnitInfo
     INT      m_nNowBaseLevelEXP
     INT      m_nNextBaseLevelEXP
     INT      m_nStraightVictories
-    KStat
+    m_kStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KStat
+    m_kGameStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KLastPositionInfo
+    m_kLastPos: KLastPositionInfo
         INT      m_iMapID
         UCHAR    m_ucLastTouchLineIndex
         USHORT   m_usLastPosValue
         BOOL     m_bIgnoreLastTouch
-    VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+    m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
         KBuffInfo
-            KBuffFactor
-                VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+            m_kFactorInfo: KBuffFactor
+                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                     KBuffBehaviorFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                KBuffIdentity
+                m_BuffIdentity: KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
                 FLOAT    m_fAccumulationMultiplier
@@ -6802,7 +6804,7 @@ KUnitInfo
             INT64    m_iBuffEndTime
     INT      m_iWin
     INT      m_iLose
-    MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -6812,7 +6814,7 @@ KUnitInfo
                 CHAR     m_cMaxTotalRank
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KTCClearInfo>   ; i32 count, then count × (key, value), ascending key order
+    m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -6820,7 +6822,7 @@ KUnitInfo
                 INT      m_iTCID
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -6829,7 +6831,7 @@ KUnitInfo
                 INT      m_iPlayTimes
                 INT      m_iClearTimes
                 BOOL     m_bNew
-    MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -6837,43 +6839,43 @@ KUnitInfo
                 INT64    m_iItemUID
                 CHAR     m_cSlotCategory
                 SHORT    m_sSlotID
-                KItemInfo
+                m_kItemInfo: KItemInfo
                     INT      m_iItemID
                     CHAR     m_cUsageType
                     INT      m_iQuantity
                     SHORT    m_sEndurance
                     UCHAR    m_ucSealData
                     CHAR     m_cEnchantLevel
-                    KItemAttributeEnchantInfo
+                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                         CHAR     m_cAttribEnchant0
                         CHAR     m_cAttribEnchant1
                         CHAR     m_cAttribEnchant2
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
                     CHAR     m_cItemState
                     SHORT    m_sPeriod
                     WSTRING  m_wstrExpirationDate
                     UCHAR    m_byteExpandedSocketNum
-    KUnitSkillData
-        KSkillData
+    m_UnitSkillData: KUnitSkillData
+        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
-        KSkillData
+        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
         WSTRING  m_wstrSkillSlotBEndDate
         CHAR     m_cSkillSlotBExpirationState
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         UCHAR    m_nActiveSkillPagesNumber
         UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -6883,7 +6885,7 @@ KUnitInfo
     BOOL     m_bIsGameBang
     INT      m_iPcBangType
     INT      m_iTitleID
-    KUserGuildInfo
+    m_kUserGuildInfo: KUserGuildInfo
         INT      m_iGuildUID
         WSTRING  m_wstrGuildName
         UCHAR    m_ucMemberShipGrade
@@ -6996,11 +6998,11 @@ event **`0x23A`** (`EGS_FIELD_UNIT_SYNC_DATA_BROAD_NOT`) · direction **S2C** ·
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT64    m_UnitUID
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
-VECTOR<KFieldFrameInfo>  ; i32 count, then count × element, in order
+m_vecFieldFrame  VECTOR<KFieldFrameInfo>  ; i32 count, then count × element, in order
     KFieldFrameInfo
         UCHAR    m_StateID
         UCHAR    m_FrameCount
@@ -7040,7 +7042,7 @@ event **`0x42`** (`EGS_GET_CHANNEL_LIST_ACK`) · direction **S2C** · PutInto `0
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iServerGroupID
-VECTOR<KChannelInfo>    ; i32 count, then count × element, in order
+m_vecChannelInfo  VECTOR<KChannelInfo>  ; i32 count, then count × element, in order
     KChannelInfo
         INT      m_iServerUID
         INT      m_iChannelID
@@ -7053,7 +7055,7 @@ VECTOR<KChannelInfo>    ; i32 count, then count × element, in order
         INT      m_iCurrentUser
         INT      m_iCurPartyCount
         INT      m_iPlayGamePartyCount
-MAP<INT,KChannelBonusInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapChannelBonusInfo  MAP<INT,KChannelBonusInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -7084,8 +7086,8 @@ event **`0x2C6`** (`EGS_GET_GUILD_SKILL_IN_BOARD_ACK`) · direction **S2C** · P
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KGuildSkillInfo
-    VECTOR<KGuildSkillData>  ; i32 count, then count × element, in order
+m_kGuildSkillInfo: KGuildSkillInfo
+    m_vecGuildSkill  VECTOR<KGuildSkillData>  ; i32 count, then count × element, in order
         KGuildSkillData
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
@@ -7118,7 +7120,7 @@ UINT     m_uiTotalPage
 UINT     m_uiViewPage
 CHAR     m_cGuildUserListType
 INT      m_iLoginedMemberCount
-VECTOR<KGuildMemberInfo>  ; i32 count, then count × element, in order
+m_vecMemberPositionGradeList  VECTOR<KGuildMemberInfo>  ; i32 count, then count × element, in order
     KGuildMemberInfo
         INT64    m_iGSUID
         INT64    m_iUnitUID
@@ -7132,7 +7134,7 @@ VECTOR<KGuildMemberInfo>  ; i32 count, then count × element, in order
         INT64    m_tLogInTime
         INT64    m_tLogOutTime
         WSTRING  m_wstrMessage
-VECTOR<KGuildMemberMessageInfo>  ; i32 count, then count × element, in order
+m_vecMemberMessageList  VECTOR<KGuildMemberMessageInfo>  ; i32 count, then count × element, in order
     KGuildMemberMessageInfo
         INT64    m_iUnitUID
         WSTRING  m_wstrNickName
@@ -7153,7 +7155,7 @@ INT      m_iDropItemUID
 CHAR     m_cGetItemType
 BOOL     m_bIsItemSuccess
 INT      m_iTotalED
-MAP<INT64,KDungeonRewardED>  ; i32 count, then count × (key, value), ascending key order
+m_mapGetED  MAP<INT64,KDungeonRewardED>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -7168,25 +7170,25 @@ event **`0xDC`** (`EGS_GET_ITEM_REALTIME_NOT`) · direction **S2C** · PutInto `
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -7199,7 +7201,7 @@ event **`0xDD`** (`EGS_GET_ITEM_TEMP_INVENTORY_NOT`) · direction **S2C** · Put
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KTempInventoryItemInfo
+m_kTempInvenItem: KTempInventoryItemInfo
     INT      m_iTempItemUID
     INT      m_iItemID
     INT      m_iQuantity
@@ -7278,30 +7280,30 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 INT      m_iNumResurrectionStone
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapExpandedCategorySlot  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         INT
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -7400,7 +7402,7 @@ INT      m_iOK
 INT64    m_iUnitUID
 WSTRING  m_wstrNickName
 INT      m_iBankSize
-MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapItem  MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -7408,20 +7410,20 @@ MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascendin
             INT64    m_iItemUID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
-            KItemInfo
+            m_kItemInfo: KItemInfo
                 INT      m_iItemID
                 CHAR     m_cUsageType
                 INT      m_iQuantity
                 SHORT    m_sEndurance
                 UCHAR    m_ucSealData
                 CHAR     m_cEnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 CHAR     m_cItemState
                 SHORT    m_sPeriod
@@ -7455,7 +7457,7 @@ event **`0x2D8`** (`EGS_HACKING_TOOL_LIST_NOT`) · direction **S2C** · PutInto 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iRandomKey
-VECTOR<KHackingToolInfo>  ; i32 count, then count × element, in order
+m_vecHackingToolList  VECTOR<KHackingToolInfo>  ; i32 count, then count × element, in order
     KHackingToolInfo
         WSTRING  m_wstrProcessName
         WSTRING  m_wstrWindowClassName
@@ -7481,30 +7483,30 @@ event **`0x213`** (`EGS_IDENTIFY_ITEM_ACK`) · direction **S2C** · PutInto `0x3
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapInsertedItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         INT
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -7518,25 +7520,25 @@ event **`0x2AC`** (`EGS_INIT_GUILD_SKILL_ACK`) · direction **S2C** · PutInto `
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -7562,25 +7564,25 @@ INT      m_iOK
 INT      m_iActiveSkillPageNumber
 INT      m_iSPoint
 INT      m_iCSPoint
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -7603,7 +7605,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 CHAR     m_RoomState
 INT      m_StartPosIndex
-KRoomSlotInfo
+m_IntruderSlot: KRoomSlotInfo
     CHAR     m_Index
     CHAR     m_SlotState
     BOOL     m_bHost
@@ -7611,7 +7613,7 @@ KRoomSlotInfo
     BOOL     m_bPitIn
     BOOL     m_bTrade
     INT      m_TeamNum
-    KRoomUserInfo
+    m_kRoomUserInfo: KRoomUserInfo
         INT64    m_iGSUID
         INT64    m_iOwnerUserUID
         SHORT    m_sServerGroupID
@@ -7628,7 +7630,7 @@ KRoomSlotInfo
         WSTRING  m_wstrInternalIP
         USHORT   m_usInternalPort
         INT64    m_iPartyUID
-        VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+        m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
             KGamePlayStatus
                 INT      m_iMaxHP
                 INT      m_iCurHP
@@ -7638,37 +7640,37 @@ KRoomSlotInfo
                 CHAR     m_cCurHyperCount
                 CHAR     m_cCharAbilType
                 INT      m_iCharAbilCount
-                MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
                         INT
-                MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
                         INT
-                SET<INT>                ; i32 count, then count × element (ascending key order)
+                m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                     INT
-                MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
                         INT
-        VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+        m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
             KBuffInfo
-                KBuffFactor
-                    VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                m_kFactorInfo: KBuffFactor
+                    m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                         KBuffBehaviorFactor
                             UINT     m_uiType
-                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                 FLOAT
-                    VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                    m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                         KBuffFinalizerFactor
                             UINT     m_uiType
-                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                 FLOAT
-                    KBuffIdentity
+                    m_BuffIdentity: KBuffIdentity
                         INT      m_eBuffTempletID
                         UINT     m_uiUniqueNum
                     FLOAT    m_fAccumulationMultiplier
@@ -7678,13 +7680,13 @@ KRoomSlotInfo
                 INT64    m_iBuffStartTime
                 INT64    m_iBuffEndTime
         UCHAR    m_ucLevel
-        KStat
+        m_kGameStat: KStat
             INT      m_iBaseHP
             INT      m_iAtkPhysic
             INT      m_iAtkMagic
             INT      m_iDefPhysic
             INT      m_iDefMagic
-        MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+        m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
@@ -7692,43 +7694,43 @@ KRoomSlotInfo
                     INT64    m_iItemUID
                     CHAR     m_cSlotCategory
                     SHORT    m_sSlotID
-                    KItemInfo
+                    m_kItemInfo: KItemInfo
                         INT      m_iItemID
                         CHAR     m_cUsageType
                         INT      m_iQuantity
                         SHORT    m_sEndurance
                         UCHAR    m_ucSealData
                         CHAR     m_cEnchantLevel
-                        KItemAttributeEnchantInfo
+                        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                             CHAR     m_cAttribEnchant0
                             CHAR     m_cAttribEnchant1
                             CHAR     m_cAttribEnchant2
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
                         CHAR     m_cItemState
                         SHORT    m_sPeriod
                         WSTRING  m_wstrExpirationDate
                         UCHAR    m_byteExpandedSocketNum
-        KUnitSkillData
-            KSkillData
+        m_UnitSkillData: KUnitSkillData
+            m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-            KSkillData
+            m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
             WSTRING  m_wstrSkillSlotBEndDate
             CHAR     m_cSkillSlotBExpirationState
-            VECTOR<KSkillData>      ; i32 count, then count × element, in order
+            m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                 KSkillData
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-            VECTOR<KSkillData>      ; i32 count, then count × element, in order
+            m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                 KSkillData
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             UCHAR    m_nActiveSkillPagesNumber
             UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -7744,19 +7746,19 @@ KRoomSlotInfo
         BOOL     m_bIsGameBang
         INT      m_iPcBangType
         BOOL     m_bIsObserver
-        MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+        m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
             key:
                 CHAR
             value:
                 FLOAT
         BOOL     m_bIsRingofpvprebirth
         BOOL     m_bIsGuestUser
-        MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+        m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
                 KSubQuestInfo
-                    MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                    m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
@@ -7767,7 +7769,7 @@ KRoomSlotInfo
         INT      m_iGuildUID
         WSTRING  m_wstrGuildName
         UCHAR    m_ucMemberShipGrade
-        VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+        m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
             KPetInfo
                 INT64    m_iPetUID
                 INT      m_iPetID
@@ -7784,12 +7786,12 @@ KRoomSlotInfo
                 BOOL     m_bAutoLooting
                 BOOL     m_bFreeAutoLooting
                 WSTRING  m_wstrDestroyDate
-        SET<INT>                ; i32 count, then count × element (ascending key order)
+        m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
             INT
         BOOL     m_bUseItem
         BOOL     m_bComeBackUser
         BOOL     m_bHenirReward
-        SET<INT>                ; i32 count, then count × element (ascending key order)
+        m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
             INT
         BOOL     m_bEnterCashShop
         INT64    m_iRidingPetUID
@@ -7815,7 +7817,7 @@ event **`0x28A`** (`EGS_INVITE_GUILD_NOT`) · direction **S2C** · PutInto `0x32
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KGuildInfo
+m_kGuildInfo: KGuildInfo
     INT      m_iGuildUID
     WSTRING  m_wstrGuildName
     USHORT   m_usMaxNumMember
@@ -7852,25 +7854,25 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 INT      m_iED
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -7885,25 +7887,25 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 INT      m_iED
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -7926,31 +7928,31 @@ event **`0x1A0`** (`EGS_ITEM_MANUFACTURE_ACK`) · direction **S2C** · PutInto `
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapInsertedItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         INT
 INT      m_iED
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -7964,15 +7966,15 @@ event **`0x372`** (`EGS_JOIN_BATTLE_FIELD_ACK`) · direction **S2C** · PutInto 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KBattleFieldJoinInfo
+m_kBattleFieldJoinInfo: KBattleFieldJoinInfo
     INT      m_iBattleFieldID
     INT      m_iStartPosIndex
-    VECTOR<INT64>           ; i32 count, then count × element, in order
+    m_vecPartyMemberList  VECTOR<INT64>  ; i32 count, then count × element, in order
         INT64
     BOOL     m_bMoveForMyParty
     BOOL     m_bNowBattleFieldPositionInfoStartPosition
     USHORT   m_usBattleFieldPositionValue
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -7996,13 +7998,13 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
             INT
     BOOL     m_bDefenceDungeonOpen
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -8011,7 +8013,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -8028,7 +8030,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -8038,37 +8040,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -8078,13 +8080,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -8092,43 +8094,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -8144,19 +8146,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -8167,7 +8169,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -8184,12 +8186,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -8203,7 +8205,7 @@ INT      m_iRequireLevel
 INT      m_iRequireDungeonID
 WSTRING  m_wstrUDPRelayIP
 USHORT   m_usUDPRelayPort
-VECTOR<INT64>           ; i32 count, then count × element, in order
+m_vecEnterCashShopUser  VECTOR<INT64>  ; i32 count, then count × element, in order
     INT64
 INT64    m_tRemainFieldHoldingTime
 ```
@@ -8213,7 +8215,7 @@ event **`0x61`** (`EGS_JOIN_ROOM_NOT`) · direction **S2C** · PutInto `0x32A430
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KRoomSlotInfo
+m_JoinSlot: KRoomSlotInfo
     CHAR     m_Index
     CHAR     m_SlotState
     BOOL     m_bHost
@@ -8221,7 +8223,7 @@ KRoomSlotInfo
     BOOL     m_bPitIn
     BOOL     m_bTrade
     INT      m_TeamNum
-    KRoomUserInfo
+    m_kRoomUserInfo: KRoomUserInfo
         INT64    m_iGSUID
         INT64    m_iOwnerUserUID
         SHORT    m_sServerGroupID
@@ -8238,7 +8240,7 @@ KRoomSlotInfo
         WSTRING  m_wstrInternalIP
         USHORT   m_usInternalPort
         INT64    m_iPartyUID
-        VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+        m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
             KGamePlayStatus
                 INT      m_iMaxHP
                 INT      m_iCurHP
@@ -8248,37 +8250,37 @@ KRoomSlotInfo
                 CHAR     m_cCurHyperCount
                 CHAR     m_cCharAbilType
                 INT      m_iCharAbilCount
-                MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
                         INT
-                MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
                         INT
-                SET<INT>                ; i32 count, then count × element (ascending key order)
+                m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                     INT
-                MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
                         INT
-        VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+        m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
             KBuffInfo
-                KBuffFactor
-                    VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                m_kFactorInfo: KBuffFactor
+                    m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                         KBuffBehaviorFactor
                             UINT     m_uiType
-                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                 FLOAT
-                    VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                    m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                         KBuffFinalizerFactor
                             UINT     m_uiType
-                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                 FLOAT
-                    KBuffIdentity
+                    m_BuffIdentity: KBuffIdentity
                         INT      m_eBuffTempletID
                         UINT     m_uiUniqueNum
                     FLOAT    m_fAccumulationMultiplier
@@ -8288,13 +8290,13 @@ KRoomSlotInfo
                 INT64    m_iBuffStartTime
                 INT64    m_iBuffEndTime
         UCHAR    m_ucLevel
-        KStat
+        m_kGameStat: KStat
             INT      m_iBaseHP
             INT      m_iAtkPhysic
             INT      m_iAtkMagic
             INT      m_iDefPhysic
             INT      m_iDefMagic
-        MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+        m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
@@ -8302,43 +8304,43 @@ KRoomSlotInfo
                     INT64    m_iItemUID
                     CHAR     m_cSlotCategory
                     SHORT    m_sSlotID
-                    KItemInfo
+                    m_kItemInfo: KItemInfo
                         INT      m_iItemID
                         CHAR     m_cUsageType
                         INT      m_iQuantity
                         SHORT    m_sEndurance
                         UCHAR    m_ucSealData
                         CHAR     m_cEnchantLevel
-                        KItemAttributeEnchantInfo
+                        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                             CHAR     m_cAttribEnchant0
                             CHAR     m_cAttribEnchant1
                             CHAR     m_cAttribEnchant2
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
                         CHAR     m_cItemState
                         SHORT    m_sPeriod
                         WSTRING  m_wstrExpirationDate
                         UCHAR    m_byteExpandedSocketNum
-        KUnitSkillData
-            KSkillData
+        m_UnitSkillData: KUnitSkillData
+            m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-            KSkillData
+            m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
             WSTRING  m_wstrSkillSlotBEndDate
             CHAR     m_cSkillSlotBExpirationState
-            VECTOR<KSkillData>      ; i32 count, then count × element, in order
+            m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                 KSkillData
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-            VECTOR<KSkillData>      ; i32 count, then count × element, in order
+            m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                 KSkillData
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             UCHAR    m_nActiveSkillPagesNumber
             UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -8354,19 +8356,19 @@ KRoomSlotInfo
         BOOL     m_bIsGameBang
         INT      m_iPcBangType
         BOOL     m_bIsObserver
-        MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+        m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
             key:
                 CHAR
             value:
                 FLOAT
         BOOL     m_bIsRingofpvprebirth
         BOOL     m_bIsGuestUser
-        MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+        m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
                 KSubQuestInfo
-                    MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                    m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
@@ -8377,7 +8379,7 @@ KRoomSlotInfo
         INT      m_iGuildUID
         WSTRING  m_wstrGuildName
         UCHAR    m_ucMemberShipGrade
-        VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+        m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
             KPetInfo
                 INT64    m_iPetUID
                 INT      m_iPetID
@@ -8394,12 +8396,12 @@ KRoomSlotInfo
                 BOOL     m_bAutoLooting
                 BOOL     m_bFreeAutoLooting
                 WSTRING  m_wstrDestroyDate
-        SET<INT>                ; i32 count, then count × element (ascending key order)
+        m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
             INT
         BOOL     m_bUseItem
         BOOL     m_bComeBackUser
         BOOL     m_bHenirReward
-        SET<INT>                ; i32 count, then count × element (ascending key order)
+        m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
             INT
         BOOL     m_bEnterCashShop
         INT64    m_iRidingPetUID
@@ -8416,7 +8418,7 @@ event **`0x64`** (`EGS_JOIN_SQUARE_NOT`) · direction **S2C** · PutInto `0x32A4
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KSquareUserInfo
+m_kUserInfo: KSquareUserInfo
     INT64    m_iGSUID
     INT64    m_iUnitUID
     WSTRING  m_wstrNickName
@@ -8429,14 +8431,14 @@ KSquareUserInfo
     CHAR     m_cPersonalShopState
     CHAR     m_cPersonalShopType
     WSTRING  m_wstrPersonalShopName
-    VECTOR<KInventoryItemSimpleInfo>  ; i32 count, then count × element, in order
+    m_vecEquippedItem  VECTOR<KInventoryItemSimpleInfo>  ; i32 count, then count × element, in order
         KInventoryItemSimpleInfo
             INT64    m_iItemUID
             INT      m_iItemID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
             CHAR     m_EnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
@@ -8452,7 +8454,7 @@ event **`0x184`** (`EGS_JOIN_TRADE_NOT`) · direction **S2C** · PutInto `0x32A4
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KTradeUserInfo
+m_kTradeUserInfo: KTradeUserInfo
     INT64    m_iGSUID
     INT64    m_iUserUID
     INT64    m_iUnitUID
@@ -8466,7 +8468,7 @@ event **`0x411`** (`EGS_JOIN_WEDDING_HALL_ACK`) · direction **S2C** · PutInto 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KWeddingHallInfo
+m_kWeddingInfo: KWeddingHallInfo
     INT      m_iWeddingUID
     CHAR     m_cWeddingHallType
     CHAR     m_cOfficiantNPC
@@ -8478,7 +8480,7 @@ KWeddingHallInfo
     INT64    m_iRoomUID
     BOOL     m_bSuccess
     BOOL     m_bDelete
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -8502,13 +8504,13 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
             INT
     BOOL     m_bDefenceDungeonOpen
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -8517,7 +8519,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -8534,7 +8536,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -8544,37 +8546,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -8584,13 +8586,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -8598,43 +8600,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -8650,19 +8652,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -8673,7 +8675,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -8690,12 +8692,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -8715,8 +8717,8 @@ event **`0x396`** (`EGS_KEYBOARD_MAPPING_INFO_NOT`) · direction **S2C** · PutI
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KKeyboardMappingInfo
-    MAP<SHORT,SHORT>        ; i32 count, then count × (key, value), ascending key order
+m_kKeyboardMappingInfo: KKeyboardMappingInfo
+    m_mapKeyboardMappingInfo  MAP<SHORT,SHORT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
@@ -8759,7 +8761,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -8776,7 +8778,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -8786,37 +8788,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -8826,13 +8828,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -8840,43 +8842,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -8892,19 +8894,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -8915,7 +8917,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -8932,12 +8934,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -8955,7 +8957,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -8972,7 +8974,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -8982,37 +8984,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -9022,13 +9024,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -9036,43 +9038,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -9088,19 +9090,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -9111,7 +9113,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -9128,12 +9130,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -9153,10 +9155,10 @@ INT      m_iOK
 INT      m_iReason
 INT      m_iItemID
 BOOL     m_bNotLeaveParty
-KBattleFieldJoinInfo
+m_kBattleFieldJoinInfo: KBattleFieldJoinInfo
     INT      m_iBattleFieldID
     INT      m_iStartPosIndex
-    VECTOR<INT64>           ; i32 count, then count × element, in order
+    m_vecPartyMemberList  VECTOR<INT64>  ; i32 count, then count × element, in order
         INT64
     BOOL     m_bMoveForMyParty
     BOOL     m_bNowBattleFieldPositionInfoStartPosition
@@ -9180,7 +9182,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -9197,7 +9199,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -9207,37 +9209,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -9247,13 +9249,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -9261,43 +9263,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -9313,19 +9315,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -9336,7 +9338,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -9353,12 +9355,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -9376,7 +9378,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -9393,7 +9395,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -9403,37 +9405,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -9443,13 +9445,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -9457,43 +9459,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -9509,19 +9511,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -9532,7 +9534,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -9549,12 +9551,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -9591,7 +9593,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -9608,7 +9610,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -9618,37 +9620,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -9658,13 +9660,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -9672,43 +9674,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -9724,19 +9726,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -9747,7 +9749,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -9764,12 +9766,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -9834,10 +9836,10 @@ event **`0x222`** (`EGS_NEW_MISSION_NOT`) · direction **S2C** · PutInto `0x32A
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 BOOL     m_bFirst
-VECTOR<KMissionInstance>  ; i32 count, then count × element, in order
+m_vecNewMission  VECTOR<KMissionInstance>  ; i32 count, then count × element, in order
     KMissionInstance
         INT      m_iID
-        VECTOR<KSubMissionInstance>  ; i32 count, then count × element, in order
+        m_vecSubMissionInstance  VECTOR<KSubMissionInstance>  ; i32 count, then count × element, in order
             KSubMissionInstance
                 INT      m_iID
                 SHORT    m_sClearData
@@ -9862,7 +9864,7 @@ INT      m_iNewUserLetterCount
 INT      m_iNewSystemLetterCount
 INT      m_iNewRelationshipLetterCount
 INT      m_iTotalLetterCount
-VECTOR<KPostSmallTitleInfo>  ; i32 count, then count × element, in order
+m_vecNewLetterTitle  VECTOR<KPostSmallTitleInfo>  ; i32 count, then count × element, in order
     KPostSmallTitleInfo
         CHAR     m_cScriptType
         WSTRING  m_wstrLetterTitle
@@ -9890,21 +9892,21 @@ event **`0x3D2`** (`EGS_NPC_UNIT_CREATE_MIDDLE_BOSS_NOT`) · direction **S2C** �
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KEGS_NPC_UNIT_CREATE_NOT
-    VECTOR<KNPCUnitNot>     ; i32 count, then count × element, in order
+m_kCreatePacket: KEGS_NPC_UNIT_CREATE_NOT
+    m_vecNPCUnitAck  VECTOR<KNPCUnitNot>  ; i32 count, then count × element, in order
         KNPCUnitNot
-            KNPCUnitReq
+            m_kNPCUnitReq: KNPCUnitReq
                 INT      m_UID
                 INT      m_NPCID
                 CHAR     m_Level
-                VECTOR3
+                m_vPos: VECTOR3
                     FLOAT    x
                     FLOAT    y
                     FLOAT    z
                 INT      m_nStartPos
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecPetrolLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecPlayLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 INT      m_iGroupID
                 BOOL     m_bAggressive
@@ -9913,7 +9915,7 @@ KEGS_NPC_UNIT_CREATE_NOT
                 CHAR     m_KeyCode
                 BOOL     m_bFocusCamera
                 BOOL     m_bShowGage
-                VECTOR3
+                m_AddPos: VECTOR3
                     FLOAT    x
                     FLOAT    y
                     FLOAT    z
@@ -9936,7 +9938,7 @@ KEGS_NPC_UNIT_CREATE_NOT
                 FLOAT    m_fShowBossNameDelayTime
                 BOOL     m_bStopAtStartState
                 INT      m_iBossGroupID
-    MAP<INT,KAttribEnchantNpcInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapAttribNpcInfo  MAP<INT,KAttribEnchantNpcInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -9953,20 +9955,20 @@ event **`0xB3`** (`EGS_NPC_UNIT_CREATE_NOT`) · direction **S2C** · PutInto `0x
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KNPCUnitNot>     ; i32 count, then count × element, in order
+m_vecNPCUnitAck  VECTOR<KNPCUnitNot>  ; i32 count, then count × element, in order
     KNPCUnitNot
-        KNPCUnitReq
+        m_kNPCUnitReq: KNPCUnitReq
             INT      m_UID
             INT      m_NPCID
             CHAR     m_Level
-            VECTOR3
+            m_vPos: VECTOR3
                 FLOAT    x
                 FLOAT    y
                 FLOAT    z
             INT      m_nStartPos
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecPetrolLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecPlayLineIndex  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             INT      m_iGroupID
             BOOL     m_bAggressive
@@ -9975,7 +9977,7 @@ VECTOR<KNPCUnitNot>     ; i32 count, then count × element, in order
             CHAR     m_KeyCode
             BOOL     m_bFocusCamera
             BOOL     m_bShowGage
-            VECTOR3
+            m_AddPos: VECTOR3
                 FLOAT    x
                 FLOAT    y
                 FLOAT    z
@@ -9998,7 +10000,7 @@ VECTOR<KNPCUnitNot>     ; i32 count, then count × element, in order
             FLOAT    m_fShowBossNameDelayTime
             BOOL     m_bStopAtStartState
             INT      m_iBossGroupID
-MAP<INT,KAttribEnchantNpcInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapAttribNpcInfo  MAP<INT,KAttribEnchantNpcInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -10019,7 +10021,7 @@ INT      m_nDieNPCUID
 INT      m_iNPCID
 CHAR     m_cAttUnitType
 INT64    m_uiAttUnit
-MAP<INT64,KEXPData>     ; i32 count, then count × (key, value), ascending key order
+m_EXPList  MAP<INT64,KEXPData>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -10063,7 +10065,7 @@ event **`0x150`** (`EGS_PARTY_GAME_START_NOT`) · direction **S2C** · PutInto `
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 SHORT    m_sWorldID
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -10087,13 +10089,13 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
             INT
     BOOL     m_bDefenceDungeonOpen
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -10102,7 +10104,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -10119,7 +10121,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -10129,37 +10131,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -10169,13 +10171,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -10183,43 +10185,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -10235,19 +10237,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -10258,7 +10260,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -10275,12 +10277,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -10289,7 +10291,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT64    m_iLoverUnitUID
             INT      m_iEventQuestClearCount
             INT      m_iExchangeCount
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecObserverSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -10298,7 +10300,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -10315,7 +10317,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -10325,37 +10327,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -10365,13 +10367,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -10379,43 +10381,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -10431,19 +10433,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -10454,7 +10456,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -10471,12 +10473,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -10486,25 +10488,25 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iEventQuestClearCount
             INT      m_iExchangeCount
 WSTRING  m_wstrCNIP
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -10537,7 +10539,7 @@ event **`0x2FB`** (`EGS_PET_EVOLUTION_ACK`) · direction **S2C** · PutInto `0x3
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KPetInfo
+m_kEvolutionResultPetInfo: KPetInfo
     INT64    m_iPetUID
     INT      m_iPetID
     WSTRING  m_wstrPetName
@@ -10561,7 +10563,7 @@ event **`0x2FC`** (`EGS_PET_EVOLUTION_NOT`) · direction **S2C** · PutInto `0x3
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT64    m_iUnitUID
-KPetInfo
+m_kPetInfo: KPetInfo
     INT64    m_iPetUID
     INT      m_iPetID
     WSTRING  m_wstrPetName
@@ -10586,26 +10588,26 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 INT      m_iED
-VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
+m_vecSellItemInfo  VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
     KSellPersonalShopItemInfo
-        KInventoryItemInfo
+        m_kInventoryItemInfo: KInventoryItemInfo
             INT64    m_iItemUID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
-            KItemInfo
+            m_kItemInfo: KItemInfo
                 INT      m_iItemID
                 CHAR     m_cUsageType
                 INT      m_iQuantity
                 SHORT    m_sEndurance
                 UCHAR    m_ucSealData
                 CHAR     m_cEnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 CHAR     m_cItemState
                 SHORT    m_sPeriod
@@ -10617,25 +10619,25 @@ VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
         INT      m_iTotalSellEDIn
         INT      m_iTotalSoldItemQuantity
         INT64    m_iInventoryItemUID
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -10659,7 +10661,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -10676,7 +10678,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -10686,37 +10688,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -10726,13 +10728,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -10740,43 +10742,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -10792,19 +10794,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -10815,7 +10817,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -10832,12 +10834,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -10855,7 +10857,7 @@ event **`0x1AA`** (`EGS_PURCHASED_CASH_ITEM_LIST_ACK`) · direction **S2C** · P
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KNXBTOrderInfo>  ; i32 count, then count × element, in order
+m_vecOrderInfo  VECTOR<KNXBTOrderInfo>  ; i32 count, then count × element, in order
     KNXBTOrderInfo
         UINT     m_ulOrderNo
         UINT     m_ulProductNo
@@ -10877,7 +10879,7 @@ VECTOR<KNXBTOrderInfo>  ; i32 count, then count × element, in order
         WSTRING  m_wstrProductAttribute3
         WSTRING  m_wstrProductAttribute4
         WSTRING  m_wstrExtendValue
-VECTOR<KNXBTPackageInfo>  ; i32 count, then count × element, in order
+m_vecPackageInfo  VECTOR<KNXBTPackageInfo>  ; i32 count, then count × element, in order
     KNXBTPackageInfo
         UINT     m_ulOrderNo
         UINT     m_ulPackageProductNo
@@ -10926,7 +10928,7 @@ event **`0x1DF`** (`EGS_READ_LETTER_ACK`) · direction **S2C** · PutInto `0x32A
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KPostItemInfo
+m_kLetter: KPostItemInfo
     INT64    m_iPostNo
     INT64    m_iFromUnitUID
     INT64    m_iToUnitUID
@@ -10934,13 +10936,13 @@ KPostItemInfo
     INT      m_iScriptIndex
     INT      m_iQuantity
     CHAR     m_cEnchantLevel
-    KItemAttributeEnchantInfo
+    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
         CHAR     m_cAttribEnchant0
         CHAR     m_cAttribEnchant1
         CHAR     m_cAttribEnchant2
-    VECTOR<INT>             ; i32 count, then count × element, in order
+    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
         INT
-    VECTOR<INT>             ; i32 count, then count × element, in order
+    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
         INT
     CHAR     m_cItemState
     UCHAR    m_ucSealData
@@ -10968,7 +10970,7 @@ event **`0x388`** (`EGS_REGROUP_PARTY_NOT`) · direction **S2C** · PutInto `0x3
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KPartyInfo
+m_kPartyInfo: KPartyInfo
     INT64    m_iPartyUID
     CHAR     m_cPartyType
     WSTRING  m_wstrPartyName
@@ -10984,7 +10986,7 @@ KPartyInfo
     CHAR     m_cPVPGameType
     BOOL     m_bComeBackBuff
     WSTRING  m_wsrtComeBackBuffEnd
-VECTOR<KPartyUserInfo>  ; i32 count, then count × element, in order
+m_vecPartyUserInfo  VECTOR<KPartyUserInfo>  ; i32 count, then count × element, in order
     KPartyUserInfo
         INT64    m_iGSUID
         INT      m_iChannelID
@@ -11004,7 +11006,7 @@ VECTOR<KPartyUserInfo>  ; i32 count, then count × element, in order
         INT      m_iOfficialMatchCnt
         INT      m_iRating
         INT      m_iRPoint
-        KPartyMemberStatus
+        m_kGamePlayStatus: KPartyMemberStatus
             FLOAT    m_fHpPercent
             FLOAT    m_fMpPercent
         WSTRING  m_wstrIP
@@ -11030,26 +11032,26 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 INT      m_iED
 WSTRING  m_wstrPersonalShopName
-VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
+m_vecSellItemInfo  VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
     KSellPersonalShopItemInfo
-        KInventoryItemInfo
+        m_kInventoryItemInfo: KInventoryItemInfo
             INT64    m_iItemUID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
-            KItemInfo
+            m_kItemInfo: KItemInfo
                 INT      m_iItemID
                 CHAR     m_cUsageType
                 INT      m_iQuantity
                 SHORT    m_sEndurance
                 UCHAR    m_ucSealData
                 CHAR     m_cEnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 CHAR     m_cItemState
                 SHORT    m_sPeriod
@@ -11061,25 +11063,25 @@ VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
         INT      m_iTotalSellEDIn
         INT      m_iTotalSoldItemQuantity
         INT64    m_iInventoryItemUID
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -11095,38 +11097,38 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 CHAR     m_cSkillNotePageNum
 INT      m_iMemoID
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
             WSTRING  m_wstrExpirationDate
             UCHAR    m_byteExpandedSocketNum
-VECTOR<INT>             ; i32 count, then count × element, in order
+m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
     INT
 ```
 
 #### `KEGS_RELATIONSHIP_INFO_ACK`
 event **`0x3FE`** (`EGS_RELATIONSHIP_INFO_ACK`) · direction **S2C** · PutInto `0x32A565F0` · GetFrom `0x32A56740`
 
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, member set from the declaration; field order verified against the serializer body (see deviation note). Member cross-check: 100% of serializer member names occur in this layout._ **Verified serializer deviation:** PutInto @0x32A565F0 / GetFrom @0x32A56740 write m_cMyPosition before m_wstrMyChannelName; the layout below follows the serializer-body order, not the `x2.exe.h` declaration order.
 ```text
 INT      m_iOK
 INT64    m_iRequestGSUID
@@ -11135,9 +11137,9 @@ INT64    m_iAcceptUnitUID
 UCHAR    m_ucMyLevel
 CHAR     m_cMyUnitClass
 INT      m_iMyMapID
-WSTRING  m_wstrMyChannelName
 CHAR     m_cMyPosition
-MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+WSTRING  m_wstrMyChannelName
+m_mapOtherUnitEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -11145,20 +11147,20 @@ MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending 
             INT64    m_iItemUID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
-            KItemInfo
+            m_kItemInfo: KItemInfo
                 INT      m_iItemID
                 CHAR     m_cUsageType
                 INT      m_iQuantity
                 SHORT    m_sEndurance
                 UCHAR    m_ucSealData
                 CHAR     m_cEnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 CHAR     m_cItemState
                 SHORT    m_sPeriod
@@ -11219,25 +11221,25 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 INT      m_iED
 INT      m_iAPoint
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -11290,25 +11292,25 @@ event **`0x2A9`** (`EGS_RESET_GUILD_SKILL_ACK`) · direction **S2C** · PutInto 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -11321,25 +11323,25 @@ event **`0x300`** (`EGS_RESET_PERIOD_ITEM_NOT`) · direction **S2C** · PutInto 
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -11350,37 +11352,37 @@ VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
 #### `KEGS_RESET_SKILL_ACK`
 event **`0x132`** (`EGS_RESET_SKILL_ACK`) · direction **S2C** · PutInto `0x32A4D2A0` · GetFrom `0x32A4D310`
 
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, member set from the declaration; field order verified against the serializer body (see deviation note). Member cross-check: 100% of serializer member names occur in this layout._ **Verified serializer deviation:** PutInto @0x32A4D2A0 / GetFrom @0x32A4D310 write m_iActiveSkillPageNumber second, not last; the layout below follows the serializer-body order, not the `x2.exe.h` declaration order.
 ```text
 INT      m_iOK
+INT      m_iActiveSkillPageNumber
 INT      m_iDelSkillID
 INT      m_iSPoint
 INT      m_iCSPoint
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
             WSTRING  m_wstrExpirationDate
             UCHAR    m_byteExpandedSocketNum
-INT      m_iActiveSkillPageNumber
 ```
 
 #### `KEGS_RESOLVE_ITEM_ACK`
@@ -11390,30 +11392,30 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 BOOL     m_bJackpot
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapInsertedItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         INT
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -11427,25 +11429,25 @@ event **`0x22C`** (`EGS_RESTORE_ITEM_ACK`) · direction **S2C** · PutInto `0x32
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -11459,25 +11461,25 @@ event **`0x437`** (`EGS_RESTORE_ITEM_EVALUATE_ACK`) · direction **S2C** · PutI
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -11499,7 +11501,7 @@ event **`0x118`** (`EGS_RESULT_ALL_UNIT_SUCCESS_NOT`) · direction **S2C** · Pu
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -11523,13 +11525,13 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
             INT
     BOOL     m_bDefenceDungeonOpen
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -11538,7 +11540,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -11555,7 +11557,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -11565,37 +11567,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -11605,13 +11607,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -11619,43 +11621,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -11671,19 +11673,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -11694,7 +11696,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -11711,12 +11713,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -11725,10 +11727,10 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT64    m_iLoverUnitUID
             INT      m_iEventQuestClearCount
             INT      m_iExchangeCount
-KReturnToFieldInfo
+m_kReturnToFieldInfo: KReturnToFieldInfo
     INT64    m_iReturnToFieldUnitUID
     INT64    m_iRoomUID
-    SET<INT64>              ; i32 count, then count × element (ascending key order)
+    m_setRemainUnitUID  SET<INT64>  ; i32 count, then count × element (ascending key order)
         INT64
 ```
 
@@ -11768,7 +11770,7 @@ event **`0x224`** (`EGS_REWARD_TITLE_NOT`) · direction **S2C** · PutInto `0x32
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KTitleInfo
+m_kTitle: KTitleInfo
     INT      m_iTitleID
     WSTRING  m_wstrEndDate
     INT64    m_kCTime
@@ -11783,7 +11785,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 UINT     m_nTotalPage
 UINT     m_nViewPage
-VECTOR<KRoomInfo>       ; i32 count, then count × element, in order
+m_vRoomInfo  VECTOR<KRoomInfo>  ; i32 count, then count × element, in order
     KRoomInfo
         CHAR     m_RoomType
         UINT     m_uiRoomListID
@@ -11808,7 +11810,7 @@ VECTOR<KRoomInfo>       ; i32 count, then count × element, in order
         CHAR     m_cGetItemType
         CHAR     m_cDungeonMode
         INT      m_iBattleFieldID
-        MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+        m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
             key:
                 SHORT
             value:
@@ -11822,25 +11824,25 @@ event **`0x27C`** (`EGS_SEAL_ITEM_ACK`) · direction **S2C** · PutInto `0x32A4F
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -11854,30 +11856,30 @@ event **`0x2DD`** (`EGS_SEARCH_TRADE_BOARD_ACK`) · direction **S2C** · PutInto
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KTradeBoardItemInfo>  ; i32 count, then count × element, in order
+m_vecItemInfo  VECTOR<KTradeBoardItemInfo>  ; i32 count, then count × element, in order
     KTradeBoardItemInfo
         INT64    m_iPersonalShopUID
         INT64    m_iHostUnitUID
         WSTRING  m_wstrSellerNickName
-        KSellPersonalShopItemInfo
-            KInventoryItemInfo
+        m_kSellItemInfo: KSellPersonalShopItemInfo
+            m_kInventoryItemInfo: KInventoryItemInfo
                 INT64    m_iItemUID
                 CHAR     m_cSlotCategory
                 SHORT    m_sSlotID
-                KItemInfo
+                m_kItemInfo: KItemInfo
                     INT      m_iItemID
                     CHAR     m_cUsageType
                     INT      m_iQuantity
                     SHORT    m_sEndurance
                     UCHAR    m_ucSealData
                     CHAR     m_cEnchantLevel
-                    KItemAttributeEnchantInfo
+                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                         CHAR     m_cAttribEnchant0
                         CHAR     m_cAttribEnchant1
                         CHAR     m_cAttribEnchant2
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
                     CHAR     m_cItemState
                     SHORT    m_sPeriod
@@ -11897,7 +11899,7 @@ event **`0x11F`** (`EGS_SEARCH_UNIT_ACK`) · direction **S2C** · PutInto `0x32A
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KConnectionUnitInfo
+m_kCUnitInfo: KConnectionUnitInfo
     INT64    m_iUnitUID
     INT      m_nKNMSN
     CHAR     m_cUnitClass
@@ -11955,7 +11957,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 WSTRING  m_wstrIP
 USHORT   m_usPort
-KAccountBlockInfo
+m_kAccountBlockInfo: KAccountBlockInfo
     WSTRING  m_wstrEndTime
     WSTRING  m_wstrBlockReason
 ```
@@ -11966,7 +11968,7 @@ event **`0x2A`** (`EGS_SELECT_UNIT_1_NOT`) · direction **S2C** · PutInto `0x32
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KUnitInfo
+m_kUnitInfo: KUnitInfo
     INT64    m_iOwnerUserUID
     CHAR     m_cAuthLevel
     INT64    m_nUnitUID
@@ -11995,37 +11997,37 @@ KUnitInfo
     INT      m_nNowBaseLevelEXP
     INT      m_nNextBaseLevelEXP
     INT      m_nStraightVictories
-    KStat
+    m_kStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KStat
+    m_kGameStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KLastPositionInfo
+    m_kLastPos: KLastPositionInfo
         INT      m_iMapID
         UCHAR    m_ucLastTouchLineIndex
         USHORT   m_usLastPosValue
         BOOL     m_bIgnoreLastTouch
-    VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+    m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
         KBuffInfo
-            KBuffFactor
-                VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+            m_kFactorInfo: KBuffFactor
+                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                     KBuffBehaviorFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                KBuffIdentity
+                m_BuffIdentity: KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
                 FLOAT    m_fAccumulationMultiplier
@@ -12036,7 +12038,7 @@ KUnitInfo
             INT64    m_iBuffEndTime
     INT      m_iWin
     INT      m_iLose
-    MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -12046,7 +12048,7 @@ KUnitInfo
                 CHAR     m_cMaxTotalRank
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KTCClearInfo>   ; i32 count, then count × (key, value), ascending key order
+    m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -12054,7 +12056,7 @@ KUnitInfo
                 INT      m_iTCID
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -12063,7 +12065,7 @@ KUnitInfo
                 INT      m_iPlayTimes
                 INT      m_iClearTimes
                 BOOL     m_bNew
-    MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -12071,43 +12073,43 @@ KUnitInfo
                 INT64    m_iItemUID
                 CHAR     m_cSlotCategory
                 SHORT    m_sSlotID
-                KItemInfo
+                m_kItemInfo: KItemInfo
                     INT      m_iItemID
                     CHAR     m_cUsageType
                     INT      m_iQuantity
                     SHORT    m_sEndurance
                     UCHAR    m_ucSealData
                     CHAR     m_cEnchantLevel
-                    KItemAttributeEnchantInfo
+                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                         CHAR     m_cAttribEnchant0
                         CHAR     m_cAttribEnchant1
                         CHAR     m_cAttribEnchant2
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
                     CHAR     m_cItemState
                     SHORT    m_sPeriod
                     WSTRING  m_wstrExpirationDate
                     UCHAR    m_byteExpandedSocketNum
-    KUnitSkillData
-        KSkillData
+    m_UnitSkillData: KUnitSkillData
+        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
-        KSkillData
+        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
         WSTRING  m_wstrSkillSlotBEndDate
         CHAR     m_cSkillSlotBExpirationState
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         UCHAR    m_nActiveSkillPagesNumber
         UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -12117,7 +12119,7 @@ KUnitInfo
     BOOL     m_bIsGameBang
     INT      m_iPcBangType
     INT      m_iTitleID
-    KUserGuildInfo
+    m_kUserGuildInfo: KUserGuildInfo
         INT      m_iGuildUID
         WSTRING  m_wstrGuildName
         UCHAR    m_ucMemberShipGrade
@@ -12129,12 +12131,12 @@ KUnitInfo
 WSTRING  m_wstrUnitCreateDate
 INT      m_iRealDataED
 WSTRING  m_wstrUnitLastLoginDate
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapInventorySlotSize  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         INT
-MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapItem  MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -12142,20 +12144,20 @@ MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascendin
             INT64    m_iItemUID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
-            KItemInfo
+            m_kItemInfo: KItemInfo
                 INT      m_iItemID
                 CHAR     m_cUsageType
                 INT      m_iQuantity
                 SHORT    m_sEndurance
                 UCHAR    m_ucSealData
                 CHAR     m_cEnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 CHAR     m_cItemState
                 SHORT    m_sPeriod
@@ -12164,25 +12166,25 @@ MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascendin
 INT      m_iNumResurrectionStone
 INT      m_iNumAutoPaymentResStone
 WSTRING  m_wstrAutoPayResStoneLastDate
-VECTOR<KUserSkillPageData>  ; i32 count, then count × element, in order
+m_vecUserSkillPageData  VECTOR<KUserSkillPageData>  ; i32 count, then count × element, in order
     KUserSkillPageData
-        KSkillData
+        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
-        KSkillData
+        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
         USHORT   m_usSkillPoint
         USHORT   m_usCashSkillPoint
-        VECTOR<KUserSkillData>  ; i32 count, then count × element, in order
+        m_vecUserSkillData  VECTOR<KUserSkillData>  ; i32 count, then count × element, in order
             KUserSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
                 UCHAR    m_cSkillCSPoint
-VECTOR<SHORT>           ; i32 count, then count × element, in order
+m_vecSkillUnsealed  VECTOR<SHORT>  ; i32 count, then count × element, in order
     SHORT
 CHAR     m_cSkillNoteMaxPageNum
-MAP<CHAR,INT>           ; i32 count, then count × (key, value), ascending key order
+m_mapSkillNote  MAP<CHAR,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         CHAR
     value:
@@ -12190,7 +12192,7 @@ MAP<CHAR,INT>           ; i32 count, then count × (key, value), ascending key o
 BOOL     m_bIsNewUnitTradeBlock
 INT      m_iNewUnitTradeBlockDay
 INT      m_iNewUnitTradeBlockUnitClass
-KRelationshipInfo
+m_kRelationshipInfo: KRelationshipInfo
     CHAR     m_cRelationshipType
     INT64    m_iOtherUnitUID
     WSTRING  m_wstrOtherNickName
@@ -12206,21 +12208,21 @@ event **`0x2B`** (`EGS_SELECT_UNIT_2_NOT`) · direction **S2C** · PutInto `0x32
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KQuestInstance>  ; i32 count, then count × element, in order
+m_vecQuest  VECTOR<KQuestInstance>  ; i32 count, then count × element, in order
     KQuestInstance
         INT      m_iID
         INT64    m_OwnorUnitUID
-        VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
+        m_vecSubQuestInstance  VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
             KSubQuestInstance
                 INT      m_iID
                 UCHAR    m_ucClearData
                 BOOL     m_bIsSuccess
-VECTOR<KCompleteQuestInfo>  ; i32 count, then count × element, in order
+m_vecCompletQuest  VECTOR<KCompleteQuestInfo>  ; i32 count, then count × element, in order
     KCompleteQuestInfo
         INT      m_iQuestID
         INT      m_iCompleteCount
         INT64    m_tCompleteDate
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapRandomQuestList  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -12233,22 +12235,22 @@ event **`0x2C`** (`EGS_SELECT_UNIT_3_NOT`) · direction **S2C** · PutInto `0x32
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KMissionInstance>  ; i32 count, then count × element, in order
+m_vecMission  VECTOR<KMissionInstance>  ; i32 count, then count × element, in order
     KMissionInstance
         INT      m_iID
-        VECTOR<KSubMissionInstance>  ; i32 count, then count × element, in order
+        m_vecSubMissionInstance  VECTOR<KSubMissionInstance>  ; i32 count, then count × element, in order
             KSubMissionInstance
                 INT      m_iID
                 SHORT    m_sClearData
                 BOOL     m_bIsSuccess
-VECTOR<KTitleInfo>      ; i32 count, then count × element, in order
+m_vecTitle  VECTOR<KTitleInfo>  ; i32 count, then count × element, in order
     KTitleInfo
         INT      m_iTitleID
         WSTRING  m_wstrEndDate
         INT64    m_kCTime
         BOOL     m_bInfinity
 INT64    m_iSummonedPetUID
-VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+m_vecPetList  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
     KPetInfo
         INT64    m_iPetUID
         INT      m_iPetID
@@ -12265,11 +12267,11 @@ VECTOR<KPetInfo>        ; i32 count, then count × element, in order
         BOOL     m_bAutoLooting
         BOOL     m_bFreeAutoLooting
         WSTRING  m_wstrDestroyDate
-VECTOR<INT64>           ; i32 count, then count × element, in order
+m_vecCanEvolutionPetList  VECTOR<INT64>  ; i32 count, then count × element, in order
     INT64
-VECTOR<INT64>           ; i32 count, then count × element, in order
+m_vecNeverSummonPetList  VECTOR<INT64>  ; i32 count, then count × element, in order
     INT64
-MAP<INT64,map<INT64,KInventoryItemInfo>>  ; i32 count, then count × (key, value), ascending key order
+m_mapPetItem  MAP<INT64,map<INT64,KInventoryItemInfo>>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -12281,20 +12283,20 @@ MAP<INT64,map<INT64,KInventoryItemInfo>>  ; i32 count, then count × (key, value
                     INT64    m_iItemUID
                     CHAR     m_cSlotCategory
                     SHORT    m_sSlotID
-                    KItemInfo
+                    m_kItemInfo: KItemInfo
                         INT      m_iItemID
                         CHAR     m_cUsageType
                         INT      m_iQuantity
                         SHORT    m_sEndurance
                         UCHAR    m_ucSealData
                         CHAR     m_cEnchantLevel
-                        KItemAttributeEnchantInfo
+                        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                             CHAR     m_cAttribEnchant0
                             CHAR     m_cAttribEnchant1
                             CHAR     m_cAttribEnchant2
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
                         CHAR     m_cItemState
                         SHORT    m_sPeriod
@@ -12308,11 +12310,11 @@ event **`0x2D`** (`EGS_SELECT_UNIT_4_NOT`) · direction **S2C** · PutInto `0x32
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KChatBlackListUnit>  ; i32 count, then count × element, in order
+m_vecChatBlackList  VECTOR<KChatBlackListUnit>  ; i32 count, then count × element, in order
     KChatBlackListUnit
         INT64    m_iUnitUID
         WSTRING  m_wstrNickName
-KDenyOptions
+m_kDenyOptions: KDenyOptions
     CHAR     m_cDenyFriendShip
     CHAR     m_cDenyInviteGuild
     CHAR     m_cDenyParty
@@ -12321,25 +12323,25 @@ KDenyOptions
     CHAR     m_cDenyInvitePracticePVP
 BOOL     m_bIsRecommend
 INT64    m_iRecommendUnitUID
-VECTOR<KTutorialDBUnitInfo>  ; i32 count, then count × element, in order
+m_vecTutorialDBUnitInfo  VECTOR<KTutorialDBUnitInfo>  ; i32 count, then count × element, in order
     KTutorialDBUnitInfo
-        KTutorialUnitInfo
+        m_kTutorialUnitInfo: KTutorialUnitInfo
             INT64    m_iUnitUID
             UCHAR    m_ucLevel
             WSTRING  m_wstrNickName
             BOOL     m_bIsOnline
         WSTRING  m_wstrLastDate
-VECTOR<KConnectTimeEventInfo>  ; i32 count, then count × element, in order
+m_vecConnectTimeEvent  VECTOR<KConnectTimeEventInfo>  ; i32 count, then count × element, in order
     KConnectTimeEventInfo
         INT      m_iEventUID
         WSTRING  m_wstrEventTime
         BOOL     m_bAccountEvent
-VECTOR<KCumulativeTimeEventInfo>  ; i32 count, then count × element, in order
+m_vecCumulativeTimeEvent  VECTOR<KCumulativeTimeEventInfo>  ; i32 count, then count × element, in order
     KCumulativeTimeEventInfo
         INT      m_iEventUID
         INT      m_iCumulativeTime
         BOOL     m_bAccountEvent
-VECTOR<KHenirRankingInfo>  ; i32 count, then count × element, in order
+m_vecHenirRanking  VECTOR<KHenirRankingInfo>  ; i32 count, then count × element, in order
     KHenirRankingInfo
         INT      m_iRank
         INT      m_iStageCount
@@ -12349,8 +12351,8 @@ VECTOR<KHenirRankingInfo>  ; i32 count, then count × element, in order
         WSTRING  m_wstrNickName
         CHAR     m_cUnitClass
         UCHAR    m_ucLevel
-KMessengerInfo
-    MAP<INT64,KFriendInfo>  ; i32 count, then count × (key, value), ascending key order
+m_kMessengerInfo: KMessengerInfo
+    m_mapFriendInfo  MAP<INT64,KFriendInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT64
         value:
@@ -12360,20 +12362,20 @@ KMessengerInfo
                 CHAR     m_cGroupID
                 CHAR     m_cStatus
                 CHAR     m_cPosition
-    MAP<CHAR,WSTRING>       ; i32 count, then count × (key, value), ascending key order
+    m_mapGroup  MAP<CHAR,WSTRING>  ; i32 count, then count × (key, value), ascending key order
         key:
             CHAR
         value:
             WSTRING
-    VECTOR<KFriendMessageInfo>  ; i32 count, then count × element, in order
+    m_vecFriendMessageInfo  VECTOR<KFriendMessageInfo>  ; i32 count, then count × element, in order
         KFriendMessageInfo
             INT64    m_iUnitUID
             WSTRING  m_wstrNickName
             CHAR     m_cMessageType
             WSTRING  m_wstrMessage
             WSTRING  m_wstrRegDate
-KGamePlayStatusContainer
-    VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+m_kGamePlayStatus: KGamePlayStatusContainer
+    m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
         KGamePlayStatus
             INT      m_iMaxHP
             INT      m_iCurHP
@@ -12383,19 +12385,19 @@ KGamePlayStatusContainer
             CHAR     m_cCurHyperCount
             CHAR     m_cCharAbilType
             INT      m_iCharAbilCount
-            MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+            m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     INT
-            MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+            m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     INT
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                 INT
-            MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+            m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -12409,36 +12411,36 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 BOOL     m_bIsSpiritUpdated
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapCharGameCount  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         INT
-KUserPShopAgencyInfo
+m_kPShopAgencyInfo: KUserPShopAgencyInfo
     BOOL     m_bIsPShopOpen
     WSTRING  m_wstrAgencyExpirationDate
     CHAR     m_cShopType
-    VECTOR<KSellPShopItemBackupData>  ; i32 count, then count × element, in order
+    m_vecSellItemInfo  VECTOR<KSellPShopItemBackupData>  ; i32 count, then count × element, in order
         KSellPShopItemBackupData
-            KSellPersonalShopItemInfo
-                KInventoryItemInfo
+            m_kSellPShopItemInfo: KSellPersonalShopItemInfo
+                m_kInventoryItemInfo: KInventoryItemInfo
                     INT64    m_iItemUID
                     CHAR     m_cSlotCategory
                     SHORT    m_sSlotID
-                    KItemInfo
+                    m_kItemInfo: KItemInfo
                         INT      m_iItemID
                         CHAR     m_cUsageType
                         INT      m_iQuantity
                         SHORT    m_sEndurance
                         UCHAR    m_ucSealData
                         CHAR     m_cEnchantLevel
-                        KItemAttributeEnchantInfo
+                        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                             CHAR     m_cAttribEnchant0
                             CHAR     m_cAttribEnchant1
                             CHAR     m_cAttribEnchant2
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
                         CHAR     m_cItemState
                         SHORT    m_sPeriod
@@ -12458,7 +12460,7 @@ KUserPShopAgencyInfo
     WSTRING  m_wstrAgencyOpenDate
     WSTRING  m_wstrPersonalShopName
     BOOL     m_bOnSale
-KEGS_HENIR_REWARD_COUNT_NOT
+m_PacketHenirRewardCount: KEGS_HENIR_REWARD_COUNT_NOT
     BOOL     m_bUnLimited
     INT      m_iNormal
     INT      m_iPremium
@@ -12483,7 +12485,7 @@ event **`0x31`** (`EGS_SELECT_UNIT_INVENTORY_INFO_NOT`) · direction **S2C** · 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iSlotCategory
-MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapItem  MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -12491,20 +12493,20 @@ MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascendin
             INT64    m_iItemUID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
-            KItemInfo
+            m_kItemInfo: KItemInfo
                 INT      m_iItemID
                 CHAR     m_cUsageType
                 INT      m_iQuantity
                 SHORT    m_sEndurance
                 UCHAR    m_ucSealData
                 CHAR     m_cEnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 CHAR     m_cItemState
                 SHORT    m_sPeriod
@@ -12519,25 +12521,25 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 INT      m_iED
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -12569,25 +12571,25 @@ event **`0x46E`** (`EGS_SOCKET_EXPAND_ITEM_ACK`) · direction **S2C** · PutInto
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecUpdatedInventorySlot  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -12614,7 +12616,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 UINT     m_nTotalPage
 UINT     m_nViewPage
-VECTOR<KSquareInfo>     ; i32 count, then count × element, in order
+m_vecSquareInfo  VECTOR<KSquareInfo>  ; i32 count, then count × element, in order
     KSquareInfo
         CHAR     m_cSquareType
         INT64    m_iSquareUID
@@ -12633,7 +12635,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT64    m_UnitUID
 CHAR     m_StateID
 CHAR     m_StateChangeNum
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -12648,25 +12650,25 @@ event **`0x420`** (`EGS_START_WEDDING_NOT`) · direction **S2C** · PutInto `0x3
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecUpdatedInventorySlot  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -12690,7 +12692,7 @@ event **`0x93`** (`EGS_STATE_CHANGE_GAME_INTRUDE_NOT`) · direction **S2C** · P
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 CHAR     m_RoomState
-KRoomSlotInfo
+m_IntruderSlot: KRoomSlotInfo
     CHAR     m_Index
     CHAR     m_SlotState
     BOOL     m_bHost
@@ -12698,7 +12700,7 @@ KRoomSlotInfo
     BOOL     m_bPitIn
     BOOL     m_bTrade
     INT      m_TeamNum
-    KRoomUserInfo
+    m_kRoomUserInfo: KRoomUserInfo
         INT64    m_iGSUID
         INT64    m_iOwnerUserUID
         SHORT    m_sServerGroupID
@@ -12715,7 +12717,7 @@ KRoomSlotInfo
         WSTRING  m_wstrInternalIP
         USHORT   m_usInternalPort
         INT64    m_iPartyUID
-        VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+        m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
             KGamePlayStatus
                 INT      m_iMaxHP
                 INT      m_iCurHP
@@ -12725,37 +12727,37 @@ KRoomSlotInfo
                 CHAR     m_cCurHyperCount
                 CHAR     m_cCharAbilType
                 INT      m_iCharAbilCount
-                MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
                         INT
-                MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
                         INT
-                SET<INT>                ; i32 count, then count × element (ascending key order)
+                m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                     INT
-                MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
                         INT
-        VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+        m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
             KBuffInfo
-                KBuffFactor
-                    VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                m_kFactorInfo: KBuffFactor
+                    m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                         KBuffBehaviorFactor
                             UINT     m_uiType
-                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                 FLOAT
-                    VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                    m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                         KBuffFinalizerFactor
                             UINT     m_uiType
-                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                 FLOAT
-                    KBuffIdentity
+                    m_BuffIdentity: KBuffIdentity
                         INT      m_eBuffTempletID
                         UINT     m_uiUniqueNum
                     FLOAT    m_fAccumulationMultiplier
@@ -12765,13 +12767,13 @@ KRoomSlotInfo
                 INT64    m_iBuffStartTime
                 INT64    m_iBuffEndTime
         UCHAR    m_ucLevel
-        KStat
+        m_kGameStat: KStat
             INT      m_iBaseHP
             INT      m_iAtkPhysic
             INT      m_iAtkMagic
             INT      m_iDefPhysic
             INT      m_iDefMagic
-        MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+        m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
@@ -12779,43 +12781,43 @@ KRoomSlotInfo
                     INT64    m_iItemUID
                     CHAR     m_cSlotCategory
                     SHORT    m_sSlotID
-                    KItemInfo
+                    m_kItemInfo: KItemInfo
                         INT      m_iItemID
                         CHAR     m_cUsageType
                         INT      m_iQuantity
                         SHORT    m_sEndurance
                         UCHAR    m_ucSealData
                         CHAR     m_cEnchantLevel
-                        KItemAttributeEnchantInfo
+                        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                             CHAR     m_cAttribEnchant0
                             CHAR     m_cAttribEnchant1
                             CHAR     m_cAttribEnchant2
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
                         CHAR     m_cItemState
                         SHORT    m_sPeriod
                         WSTRING  m_wstrExpirationDate
                         UCHAR    m_byteExpandedSocketNum
-        KUnitSkillData
-            KSkillData
+        m_UnitSkillData: KUnitSkillData
+            m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-            KSkillData
+            m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
             WSTRING  m_wstrSkillSlotBEndDate
             CHAR     m_cSkillSlotBExpirationState
-            VECTOR<KSkillData>      ; i32 count, then count × element, in order
+            m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                 KSkillData
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-            VECTOR<KSkillData>      ; i32 count, then count × element, in order
+            m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                 KSkillData
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             UCHAR    m_nActiveSkillPagesNumber
             UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -12831,19 +12833,19 @@ KRoomSlotInfo
         BOOL     m_bIsGameBang
         INT      m_iPcBangType
         BOOL     m_bIsObserver
-        MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+        m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
             key:
                 CHAR
             value:
                 FLOAT
         BOOL     m_bIsRingofpvprebirth
         BOOL     m_bIsGuestUser
-        MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+        m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
                 KSubQuestInfo
-                    MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                    m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
@@ -12854,7 +12856,7 @@ KRoomSlotInfo
         INT      m_iGuildUID
         WSTRING  m_wstrGuildName
         UCHAR    m_ucMemberShipGrade
-        VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+        m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
             KPetInfo
                 INT64    m_iPetUID
                 INT      m_iPetID
@@ -12871,12 +12873,12 @@ KRoomSlotInfo
                 BOOL     m_bAutoLooting
                 BOOL     m_bFreeAutoLooting
                 WSTRING  m_wstrDestroyDate
-        SET<INT>                ; i32 count, then count × element (ascending key order)
+        m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
             INT
         BOOL     m_bUseItem
         BOOL     m_bComeBackUser
         BOOL     m_bHenirReward
-        SET<INT>                ; i32 count, then count × element (ascending key order)
+        m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
             INT
         BOOL     m_bEnterCashShop
         INT64    m_iRidingPetUID
@@ -12896,7 +12898,7 @@ CHAR     m_cRoomState
 INT      m_iGameType
 INT      m_iSpirit
 SHORT    m_sWorldID
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -12905,7 +12907,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -12922,7 +12924,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -12932,37 +12934,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -12972,13 +12974,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -12986,43 +12988,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -13038,19 +13040,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -13061,7 +13063,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -13078,12 +13080,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -13092,25 +13094,25 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT64    m_iLoverUnitUID
             INT      m_iEventQuestClearCount
             INT      m_iExchangeCount
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -13141,7 +13143,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -13158,7 +13160,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -13168,37 +13170,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -13208,13 +13210,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -13222,43 +13224,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -13274,19 +13276,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -13297,7 +13299,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -13314,12 +13316,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -13353,7 +13355,7 @@ event **`0x2EC`** (`EGS_SUMMON_PET_ACK`) · direction **S2C** · PutInto `0x32A5
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KPetInfo
+m_kSummonedPetInfo: KPetInfo
     INT64    m_iPetUID
     INT      m_iPetID
     WSTRING  m_wstrPetName
@@ -13369,25 +13371,25 @@ KPetInfo
     BOOL     m_bAutoLooting
     BOOL     m_bFreeAutoLooting
     WSTRING  m_wstrDestroyDate
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecPetInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -13401,7 +13403,7 @@ event **`0x429`** (`EGS_SUMMON_RIDING_PET_ACK`) · direction **S2C** · PutInto 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KRidingPetInfo
+m_kRidingPetInfo: KRidingPetInfo
     INT64    m_iRidingPetUID
     USHORT   m_usRindingPetID
     FLOAT    m_fStamina
@@ -13425,7 +13427,7 @@ event **`0x2B2`** (`EGS_TIME_EVENT_INFO_NOT`) · direction **S2C** · PutInto `0
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 CHAR     m_cNotifyType
-VECTOR<KTimeEventSimpleInfo>  ; i32 count, then count × element, in order
+m_vecTimeEvent  VECTOR<KTimeEventSimpleInfo>  ; i32 count, then count × element, in order
     KTimeEventSimpleInfo
         INT      m_iEventUID
         INT      m_iEventID
@@ -13448,31 +13450,31 @@ event **`0x4CB`** (`EGS_TOGGLE_INVISIBLE_NOT`) · direction **S2C** · PutInto `
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT64    m_iUnitUID
-KFieldUserInfo
+m_kFieldUserInfo: KFieldUserInfo
     INT64    m_iUnitUID
     WSTRING  m_wstrNickName
     CHAR     m_cUnitClass
     UCHAR    m_ucLevel
     CHAR     m_cRank
-    VECTOR<KInventoryItemSimpleInfo>  ; i32 count, then count × element, in order
+    m_vecEquippedItem  VECTOR<KInventoryItemSimpleInfo>  ; i32 count, then count × element, in order
         KInventoryItemSimpleInfo
             INT64    m_iItemUID
             INT      m_iItemID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
             CHAR     m_EnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
     INT      m_iTitleID
-    VECTOR3
+    m_vPos: VECTOR3
         FLOAT    x
         FLOAT    y
         FLOAT    z
     INT64    m_iPartyUID
     WSTRING  m_wstrGuildName
-    VECTOR<KFieldPetInfo>   ; i32 count, then count × element, in order
+    m_vecPet  VECTOR<KFieldPetInfo>  ; i32 count, then count × element, in order
         KFieldPetInfo
             INT64    m_iPetUID
             INT      m_iPetID
@@ -13493,25 +13495,25 @@ event **`0x191`** (`EGS_TRADE_COMPLETE_NOT`) · direction **S2C** · PutInto `0x
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -13525,7 +13527,7 @@ event **`0x183`** (`EGS_TRADE_USER_INFO_NOT`) · direction **S2C** · PutInto `0
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KTradeUserInfo>  ; i32 count, then count × element, in order
+m_vecTradeUserInfo  VECTOR<KTradeUserInfo>  ; i32 count, then count × element, in order
     KTradeUserInfo
         INT64    m_iGSUID
         INT64    m_iUserUID
@@ -13542,7 +13544,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 INT      m_iTotalPage
 INT      m_iViewPage
-VECTOR<KTutorialUnitInfo>  ; i32 count, then count × element, in order
+m_vecTutorialStudentList  VECTOR<KTutorialUnitInfo>  ; i32 count, then count × element, in order
     KTutorialUnitInfo
         INT64    m_iUnitUID
         UCHAR    m_ucLevel
@@ -13608,20 +13610,20 @@ event **`0x3A0`** (`EGS_UPDATE_BUFF_INFO_IN_ROOM_NOT`) · direction **S2C** · P
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT64    m_iUnitUID
-VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+m_vecActivateBuffList  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
     KBuffInfo
-        KBuffFactor
-            VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+        m_kFactorInfo: KBuffFactor
+            m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                 KBuffBehaviorFactor
                     UINT     m_uiType
-                    VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                    m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                         FLOAT
-            VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+            m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                 KBuffFinalizerFactor
                     UINT     m_uiType
-                    VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                    m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                         FLOAT
-            KBuffIdentity
+            m_BuffIdentity: KBuffIdentity
                 INT      m_eBuffTempletID
                 UINT     m_uiUniqueNum
             FLOAT    m_fAccumulationMultiplier
@@ -13630,7 +13632,7 @@ VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
             INT      m_iFactorID
         INT64    m_iBuffStartTime
         INT64    m_iBuffEndTime
-KStat
+m_kGameStat: KStat
     INT      m_iBaseHP
     INT      m_iAtkPhysic
     INT      m_iAtkMagic
@@ -13643,20 +13645,20 @@ event **`0x39F`** (`EGS_UPDATE_BUFF_INFO_NOT`) · direction **S2C** · PutInto `
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+m_vecActivateBuffList  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
     KBuffInfo
-        KBuffFactor
-            VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+        m_kFactorInfo: KBuffFactor
+            m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                 KBuffBehaviorFactor
                     UINT     m_uiType
-                    VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                    m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                         FLOAT
-            VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+            m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                 KBuffFinalizerFactor
                     UINT     m_uiType
-                    VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                    m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                         FLOAT
-            KBuffIdentity
+            m_BuffIdentity: KBuffIdentity
                 INT      m_eBuffTempletID
                 UINT     m_uiUniqueNum
             FLOAT    m_fAccumulationMultiplier
@@ -13696,7 +13698,7 @@ event **`0x16E`** (`EGS_UPDATE_COMMUNITY_OPTION_ACK`) · direction **S2C** · Pu
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KDenyOptions
+m_kDenyOptions: KDenyOptions
     CHAR     m_cDenyFriendShip
     CHAR     m_cDenyInviteGuild
     CHAR     m_cDenyParty
@@ -13710,25 +13712,25 @@ event **`0x3F4`** (`EGS_UPDATE_INVENTORY_SLOT_INFO_NOT`) · direction **S2C** ·
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -13741,7 +13743,7 @@ event **`0x4CF`** (`EGS_UPDATE_ITEM_POSITION_NOT`) · direction **S2C** · PutIn
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KTradeShareItemResult>  ; i32 count, then count × element, in order
+m_vecShareItemResult  VECTOR<KTradeShareItemResult>  ; i32 count, then count × element, in order
     KTradeShareItemResult
         INT64    m_iBeforeItemUID
         INT64    m_iNewItemUID
@@ -13761,10 +13763,10 @@ event **`0x223`** (`EGS_UPDATE_MISSION_NOT`) · direction **S2C** · PutInto `0x
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KMissionInstance>  ; i32 count, then count × element, in order
+m_vecMissionInst  VECTOR<KMissionInstance>  ; i32 count, then count × element, in order
     KMissionInstance
         INT      m_iID
-        VECTOR<KSubMissionInstance>  ; i32 count, then count × element, in order
+        m_vecSubMissionInstance  VECTOR<KSubMissionInstance>  ; i32 count, then count × element, in order
             KSubMissionInstance
                 INT      m_iID
                 SHORT    m_sClearData
@@ -13781,17 +13783,17 @@ VECTOR<KNpcUnitBuffInfo>  ; i32 count, then count × element, in order
         INT      m_iNpcUID
         VECTOR<KBuffFactor>     ; i32 count, then count × element, in order
             KBuffFactor
-                VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                     KBuffBehaviorFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                KBuffIdentity
+                m_BuffIdentity: KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
                 FLOAT    m_fAccumulationMultiplier
@@ -13806,7 +13808,7 @@ event **`0x38C`** (`EGS_UPDATE_PARTY_MEMBER_STATUS_NOT`) · direction **S2C** ·
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT64    m_iUnitUID
-KPartyMemberStatus
+m_kStatus: KPartyMemberStatus
     FLOAT    m_fHpPercent
     FLOAT    m_fMpPercent
 ```
@@ -13870,7 +13872,7 @@ event **`0xE2`** (`EGS_UPDATE_UNIT_INFO_NOT`) · direction **S2C** · PutInto `0
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KUnitInfo
+m_kUnitInfo: KUnitInfo
     INT64    m_iOwnerUserUID
     CHAR     m_cAuthLevel
     INT64    m_nUnitUID
@@ -13899,37 +13901,37 @@ KUnitInfo
     INT      m_nNowBaseLevelEXP
     INT      m_nNextBaseLevelEXP
     INT      m_nStraightVictories
-    KStat
+    m_kStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KStat
+    m_kGameStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KLastPositionInfo
+    m_kLastPos: KLastPositionInfo
         INT      m_iMapID
         UCHAR    m_ucLastTouchLineIndex
         USHORT   m_usLastPosValue
         BOOL     m_bIgnoreLastTouch
-    VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+    m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
         KBuffInfo
-            KBuffFactor
-                VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+            m_kFactorInfo: KBuffFactor
+                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                     KBuffBehaviorFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                KBuffIdentity
+                m_BuffIdentity: KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
                 FLOAT    m_fAccumulationMultiplier
@@ -13940,7 +13942,7 @@ KUnitInfo
             INT64    m_iBuffEndTime
     INT      m_iWin
     INT      m_iLose
-    MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -13950,7 +13952,7 @@ KUnitInfo
                 CHAR     m_cMaxTotalRank
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KTCClearInfo>   ; i32 count, then count × (key, value), ascending key order
+    m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -13958,7 +13960,7 @@ KUnitInfo
                 INT      m_iTCID
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -13967,7 +13969,7 @@ KUnitInfo
                 INT      m_iPlayTimes
                 INT      m_iClearTimes
                 BOOL     m_bNew
-    MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -13975,43 +13977,43 @@ KUnitInfo
                 INT64    m_iItemUID
                 CHAR     m_cSlotCategory
                 SHORT    m_sSlotID
-                KItemInfo
+                m_kItemInfo: KItemInfo
                     INT      m_iItemID
                     CHAR     m_cUsageType
                     INT      m_iQuantity
                     SHORT    m_sEndurance
                     UCHAR    m_ucSealData
                     CHAR     m_cEnchantLevel
-                    KItemAttributeEnchantInfo
+                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                         CHAR     m_cAttribEnchant0
                         CHAR     m_cAttribEnchant1
                         CHAR     m_cAttribEnchant2
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
                     CHAR     m_cItemState
                     SHORT    m_sPeriod
                     WSTRING  m_wstrExpirationDate
                     UCHAR    m_byteExpandedSocketNum
-    KUnitSkillData
-        KSkillData
+    m_UnitSkillData: KUnitSkillData
+        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
-        KSkillData
+        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
         WSTRING  m_wstrSkillSlotBEndDate
         CHAR     m_cSkillSlotBExpirationState
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         UCHAR    m_nActiveSkillPagesNumber
         UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -14021,7 +14023,7 @@ KUnitInfo
     BOOL     m_bIsGameBang
     INT      m_iPcBangType
     INT      m_iTitleID
-    KUserGuildInfo
+    m_kUserGuildInfo: KUserGuildInfo
         INT      m_iGuildUID
         WSTRING  m_wstrGuildName
         UCHAR    m_ucMemberShipGrade
@@ -14030,31 +14032,31 @@ KUnitInfo
     INT64    m_trWarpVipEndData
     INT      m_iEventQuestClearCount
     INT      m_iExchangeCount
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
             WSTRING  m_wstrExpirationDate
             UCHAR    m_byteExpandedSocketNum
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapItemObtained  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -14070,17 +14072,17 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT64    m_iUnitUID
 VECTOR<KBuffFactor>     ; i32 count, then count × element, in order
     KBuffFactor
-        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
             KBuffBehaviorFactor
                 UINT     m_uiType
-                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                     FLOAT
-        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
             KBuffFinalizerFactor
                 UINT     m_uiType
-                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                     FLOAT
-        KBuffIdentity
+        m_BuffIdentity: KBuffIdentity
             INT      m_eBuffTempletID
             UINT     m_uiUniqueNum
         FLOAT    m_fAccumulationMultiplier
@@ -14162,24 +14164,24 @@ event **`0x3F2`** (`EGS_USE_DEFENCE_DUNGEON_QUICK_SLOT_ACK`) · direction **S2C*
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KInventoryItemInfo
+m_InventorySlotInfo: KInventoryItemInfo
     INT64    m_iItemUID
     CHAR     m_cSlotCategory
     SHORT    m_sSlotID
-    KItemInfo
+    m_kItemInfo: KItemInfo
         INT      m_iItemID
         CHAR     m_cUsageType
         INT      m_iQuantity
         SHORT    m_sEndurance
         UCHAR    m_ucSealData
         CHAR     m_cEnchantLevel
-        KItemAttributeEnchantInfo
+        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
             CHAR     m_cAttribEnchant0
             CHAR     m_cAttribEnchant1
             CHAR     m_cAttribEnchant2
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         CHAR     m_cItemState
         SHORT    m_sPeriod
@@ -14194,25 +14196,25 @@ event **`0x226`** (`EGS_USE_ITEM_IN_INVENTORY_ACK`) · direction **S2C** · PutI
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -14230,25 +14232,25 @@ event **`0x24F`** (`EGS_USE_MEGAPHONE_ACK`) · direction **S2C** · PutInto `0x3
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -14262,24 +14264,24 @@ event **`0x11A`** (`EGS_USE_QUICK_SLOT_ACK`) · direction **S2C** · PutInto `0x
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KInventoryItemInfo
+m_InventorySlotInfo: KInventoryItemInfo
     INT64    m_iItemUID
     CHAR     m_cSlotCategory
     SHORT    m_sSlotID
-    KItemInfo
+    m_kItemInfo: KItemInfo
         INT      m_iItemID
         CHAR     m_cUsageType
         INT      m_iQuantity
         SHORT    m_sEndurance
         UCHAR    m_ucSealData
         CHAR     m_cEnchantLevel
-        KItemAttributeEnchantInfo
+        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
             CHAR     m_cAttribEnchant0
             CHAR     m_cAttribEnchant1
             CHAR     m_cAttribEnchant2
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         CHAR     m_cItemState
         SHORT    m_sPeriod
@@ -14294,15 +14296,15 @@ event **`0x1F`** (`EGS_VERIFY_ACCOUNT_ACK`) · direction **S2C** · PutInto `0x3
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KAccountInfo
+m_kAccountInfo: KAccountInfo
     INT64    m_nUserUID
     WSTRING  m_wstrID
     WSTRING  m_wstrName
     INT      m_iAuthLevel
     BOOL     m_bInternalUser
-    KAccountOption
+    m_kAccountOption: KAccountOption
         BOOL     m_bPlayGuide
-    KAccountBlockInfo
+    m_kAccountBlockInfo: KAccountBlockInfo
         WSTRING  m_wstrEndTime
         WSTRING  m_wstrBlockReason
     BOOL     m_bIsRecommend
@@ -14336,7 +14338,7 @@ event **`0x405`** (`EGS_WEDDING_ITEM_INFO_ACK`) · direction **S2C** · PutInto 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-MAP<INT64,KWeddingItemInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapWeddingItemInfo  MAP<INT64,KWeddingItemInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -14351,25 +14353,25 @@ MAP<INT64,KWeddingItemInfo>  ; i32 count, then count × (key, value), ascending 
             WSTRING  m_wstrBride
             WSTRING  m_wstrWeddingDate
             WSTRING  m_wstrWeddingMsg
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecUpdatedInventorySlot  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -14383,25 +14385,25 @@ event **`0x401`** (`EGS_WEDDING_PROPOSE_ACK`) · direction **S2C** · PutInto `0
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecUpdatedInventorySlot  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -14430,9 +14432,10 @@ event **`0x3E9`** (`EGS_ADMIN_HERO_PVP_USER_ADD_REQ`) · direction **BOTH** · P
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
 ```text
-VECTOR<pair<INT64,WSTRING>>  ; i32 count, then count × element, in order
-    INT64
-    WSTRING
+m_vecUserList  VECTOR<pair<INT64,WSTRING>>  ; i32 count, then count × element, in order
+    pair
+        INT64
+        WSTRING
 ```
 
 #### `KEGS_BATTLE_FIELD_NPC_DAMAGED_MAP_ACK`
@@ -14522,13 +14525,14 @@ event **`0x3ED`** (`EGS_ADMIN_HERO_PVP_USER_CONNECTION_NOT`) · direction **?** 
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<pair<BOOL,KHeroPvpUserInfo>>  ; i32 count, then count × element, in order
-    BOOL
-    KHeroPvpUserInfo
-        INT64    m_iServerGroupID
-        WSTRING  m_wstrNickName
-        BOOL     m_bOn
-        BOOL     m_bConnect
+m_vecUserList  VECTOR<pair<BOOL,KHeroPvpUserInfo>>  ; i32 count, then count × element, in order
+    pair
+        BOOL
+        KHeroPvpUserInfo
+            INT64    m_iServerGroupID
+            WSTRING  m_wstrNickName
+            BOOL     m_bOn
+            BOOL     m_bConnect
 ```
 
 #### `KEGS_ADMIN_SHOW_ED_CHEAT_ACK`
@@ -14546,11 +14550,11 @@ event **`0xFD`** (`EGS_ALL_COMPLETED_QUEST_COMPLETE_REQ`) · direction **?** · 
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KEGS_QUEST_COMPLETE_REQ>  ; i32 count, then count × element, in order
+m_vecQuestCompleteReq  VECTOR<KEGS_QUEST_COMPLETE_REQ>  ; i32 count, then count × element, in order
     KEGS_QUEST_COMPLETE_REQ
         INT      m_iQuestID
         INT      m_iTalkNPCID
-        MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+        m_mapSelectItemID  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
@@ -14581,11 +14585,11 @@ event **`0x4A0`** (`EGS_BILL_INVENTORY_INQUIRY_ACK`) · direction **?** · PutIn
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KBillOrderInfo>  ; i32 count, then count × element, in order
+m_vecOrderInfo  VECTOR<KBillOrderInfo>  ; i32 count, then count × element, in order
     KBillOrderInfo
         INT64    m_iTransNo
         WSTRING  m_wstrOrderID
-        KBillProductInfo
+        m_kBillProductInfo: KBillProductInfo
             INT      m_iProductNo
             INT      m_iProductID
             BOOL     m_bSale
@@ -14601,28 +14605,28 @@ VECTOR<KBillOrderInfo>  ; i32 count, then count × element, in order
             BOOL     m_bEnableGift
             CHAR     m_cLimitLevel
             WSTRING  m_wstrEndDate
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecSocketOption  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         UCHAR    m_byteType
         WSTRING  m_wstrSenderNickName
         WSTRING  m_wstrSenderPresentMessage
         INT64    m_iFromUnitUID
         UCHAR    m_byteProductKind
-VECTOR<KBillPackageInfo>  ; i32 count, then count × element, in order
+m_vecPackageInfo  VECTOR<KBillPackageInfo>  ; i32 count, then count × element, in order
     KBillPackageInfo
         INT      m_iPackageNo
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecProductNo  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         UINT     m_ulProductNo
         INT      m_iProductID
         WSTRING  m_wstrProductID
         SHORT    m_sProductExpire
         USHORT   m_usProductPieces
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecSocketOption  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
-VECTOR<INT>             ; i32 count, then count × element, in order
+m_vecSubPackageTrans  VECTOR<INT>  ; i32 count, then count × element, in order
     INT
-VECTOR<INT>             ; i32 count, then count × element, in order
+m_vecSubPackageInfo  VECTOR<INT>  ; i32 count, then count × element, in order
     INT
 ```
 
@@ -14632,7 +14636,7 @@ event **`0x49E`** (`EGS_BILL_PRODUCT_INFO_ACK`) · direction **?** · PutInto `0
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 BOOL     m_bFinal
-VECTOR<KBillProductInfo>  ; i32 count, then count × element, in order
+m_vecProductInfo  VECTOR<KBillProductInfo>  ; i32 count, then count × element, in order
     KBillProductInfo
         INT      m_iProductNo
         INT      m_iProductID
@@ -14649,20 +14653,20 @@ VECTOR<KBillProductInfo>  ; i32 count, then count × element, in order
         BOOL     m_bEnableGift
         CHAR     m_cLimitLevel
         WSTRING  m_wstrEndDate
-MAP<INT,vector<INT>>    ; i32 count, then count × (key, value), ascending key order
+m_mapKeepShowItem  MAP<INT,vector<INT>>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         VECTOR<INT>             ; i32 count, then count × element, in order
             INT
-MAP<INT,kDisCountItemInfo>  ; i32 count, then count × (key, value), ascending key order
+m_DisCountInfoMap  MAP<INT,kDisCountItemInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         kDisCountItemInfo
             INT      m_DisCountProNo
             INT      m_BasicProNo
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_DisCountKeepItem  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
 ```
 
@@ -14687,7 +14691,7 @@ event **`0x30E`** (`EGS_BUFF_SKILL_INFO_CONVEY_NOT`) · direction **?**
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT,vector<KBuffSkillInfo>>  ; i32 count, then count × (key, value), ascending key order
+m_mapCaughtUIDList  MAP<INT,vector<KBuffSkillInfo>>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -14760,25 +14764,25 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 INT      m_iED
 INT      m_iAPoint
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -14793,7 +14797,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iBattleFieldID
 INT64    m_RoomUID
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -14809,7 +14813,7 @@ event **`0x408`** (`EGS_CALL_MY_LOVER_VILLAGE_NOT`) · direction **?** · PutInt
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iMapID
-VECTOR3
+m_vPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -14835,7 +14839,7 @@ event **`0x1E8`** (`EGS_CASH_PRODUCT_INFO_ACK`) · direction **?** · PutInto `0
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 BOOL     m_bFinal
-VECTOR<KNXBTProductInfo>  ; i32 count, then count × element, in order
+m_vecProductInfo  VECTOR<KNXBTProductInfo>  ; i32 count, then count × element, in order
     KNXBTProductInfo
         UINT     m_ulProductNo
         UINT     m_ulRelationProductNo
@@ -14847,7 +14851,7 @@ VECTOR<KNXBTProductInfo>  ; i32 count, then count × element, in order
         WSTRING  m_wstrProductType
         UINT     m_ulSalePrice
         UINT     m_ulCategoryNo
-        VECTOR<KNXBTBonusProductInfo>  ; i32 count, then count × element, in order
+        m_vecBonusProductInfo  VECTOR<KNXBTBonusProductInfo>  ; i32 count, then count × element, in order
             KNXBTBonusProductInfo
                 UINT     m_ulProductNo
                 WSTRING  m_wstrExtend
@@ -14896,7 +14900,7 @@ event **`0x2FF`** (`EGS_CHANGE_PET_NAME_ACK`) · direction **?** · PutInto `0x3
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KPetInfo
+m_kChangedPetInfo: KPetInfo
     INT64    m_iPetUID
     INT      m_iPetID
     WSTRING  m_wstrPetName
@@ -14912,25 +14916,25 @@ KPetInfo
     BOOL     m_bAutoLooting
     BOOL     m_bFreeAutoLooting
     WSTRING  m_wstrDestroyDate
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -14978,7 +14982,7 @@ event **`0x361`** (`EGS_CHANGE_RANDOM_QUEST_NOT`) · direction **?**
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapRandomQuestList  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -15045,21 +15049,21 @@ event **`0x3B`** (`EGS_CONNECT_CHANNEL_CHANGE_ACK`) · direction **?** · PutInt
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KEGS_CONNECT_ACK
+m_kConnectAck: KEGS_CONNECT_ACK
     INT      m_iOK
     INT      m_UDPPort
     INT      m_iChannelID
-KEGS_VERIFY_ACCOUNT_ACK
+m_kVerifyAccountAck: KEGS_VERIFY_ACCOUNT_ACK
     INT      m_iOK
-    KAccountInfo
+    m_kAccountInfo: KAccountInfo
         INT64    m_nUserUID
         WSTRING  m_wstrID
         WSTRING  m_wstrName
         INT      m_iAuthLevel
         BOOL     m_bInternalUser
-        KAccountOption
+        m_kAccountOption: KAccountOption
             BOOL     m_bPlayGuide
-        KAccountBlockInfo
+        m_kAccountBlockInfo: KAccountBlockInfo
             WSTRING  m_wstrEndTime
             WSTRING  m_wstrBlockReason
         BOOL     m_bIsRecommend
@@ -15075,8 +15079,8 @@ KEGS_VERIFY_ACCOUNT_ACK
     WSTRING  m_wstrClientIP
     UCHAR    m_uChannelCode
     WSTRING  m_wstrChannelUserID
-KChannelChangeInfo
-    MAP<INT,KUserConnectTimeEventInfo>  ; i32 count, then count × (key, value), ascending key order
+m_kChangeUserInfo: KChannelChangeInfo
+    m_mapEventDurationTime  MAP<INT,KUserConnectTimeEventInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -15096,25 +15100,25 @@ KChannelChangeInfo
     INT      m_iEquippedTitleID
     BOOL     m_bIsPcBang
     INT      m_iPcBangType
-    VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    m_vecPcBangItemInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
         KInventoryItemInfo
             INT64    m_iItemUID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
-            KItemInfo
+            m_kItemInfo: KItemInfo
                 INT      m_iItemID
                 CHAR     m_cUsageType
                 INT      m_iQuantity
                 SHORT    m_sEndurance
                 UCHAR    m_ucSealData
                 CHAR     m_cEnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 CHAR     m_cItemState
                 SHORT    m_sPeriod
@@ -15152,25 +15156,25 @@ CHAR     m_cResult
 INT64    m_iUnitUID
 WSTRING  m_wstrUnitName
 INT64    m_tDate
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecUpdatedInventorySlot  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -15184,7 +15188,7 @@ event **`0x5C`** (`EGS_CREATE_ROOM_ACK`) · direction **?** · PutInto `0x32A429
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -15208,13 +15212,13 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
             INT
     BOOL     m_bDefenceDungeonOpen
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -15223,7 +15227,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -15240,7 +15244,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -15250,37 +15254,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -15290,13 +15294,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -15304,43 +15308,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -15356,19 +15360,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -15379,7 +15383,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -15396,12 +15400,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -15410,7 +15414,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT64    m_iLoverUnitUID
             INT      m_iEventQuestClearCount
             INT      m_iExchangeCount
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecObserverSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -15419,7 +15423,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -15436,7 +15440,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -15446,37 +15450,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -15486,13 +15490,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -15500,43 +15504,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -15552,19 +15556,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -15575,7 +15579,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -15592,12 +15596,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -15615,7 +15619,7 @@ event **`0x196`** (`EGS_CREATE_TC_ROOM_ACK`) · direction **?** · PutInto `0x32
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KTCInfo
+m_kTCInfo: KTCInfo
     INT      m_iTCID
     INT      m_iDungeonID
     INT64    m_RoomUID
@@ -15623,7 +15627,7 @@ KTCInfo
     WSTRING  m_wstrUDPRelayIP
     USHORT   m_usUDPRelayPort
     FLOAT    m_fPlayTime
-KRoomUserInfo
+m_kRoomUserInfo: KRoomUserInfo
     INT64    m_iGSUID
     INT64    m_iOwnerUserUID
     SHORT    m_sServerGroupID
@@ -15640,7 +15644,7 @@ KRoomUserInfo
     WSTRING  m_wstrInternalIP
     USHORT   m_usInternalPort
     INT64    m_iPartyUID
-    VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+    m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
         KGamePlayStatus
             INT      m_iMaxHP
             INT      m_iCurHP
@@ -15650,37 +15654,37 @@ KRoomUserInfo
             CHAR     m_cCurHyperCount
             CHAR     m_cCharAbilType
             INT      m_iCharAbilCount
-            MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+            m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     INT
-            MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+            m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     INT
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                 INT
-            MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+            m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     INT
-    VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+    m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
         KBuffInfo
-            KBuffFactor
-                VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+            m_kFactorInfo: KBuffFactor
+                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                     KBuffBehaviorFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                KBuffIdentity
+                m_BuffIdentity: KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
                 FLOAT    m_fAccumulationMultiplier
@@ -15690,13 +15694,13 @@ KRoomUserInfo
             INT64    m_iBuffStartTime
             INT64    m_iBuffEndTime
     UCHAR    m_ucLevel
-    KStat
+    m_kGameStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -15704,43 +15708,43 @@ KRoomUserInfo
                 INT64    m_iItemUID
                 CHAR     m_cSlotCategory
                 SHORT    m_sSlotID
-                KItemInfo
+                m_kItemInfo: KItemInfo
                     INT      m_iItemID
                     CHAR     m_cUsageType
                     INT      m_iQuantity
                     SHORT    m_sEndurance
                     UCHAR    m_ucSealData
                     CHAR     m_cEnchantLevel
-                    KItemAttributeEnchantInfo
+                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                         CHAR     m_cAttribEnchant0
                         CHAR     m_cAttribEnchant1
                         CHAR     m_cAttribEnchant2
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
                     CHAR     m_cItemState
                     SHORT    m_sPeriod
                     WSTRING  m_wstrExpirationDate
                     UCHAR    m_byteExpandedSocketNum
-    KUnitSkillData
-        KSkillData
+    m_UnitSkillData: KUnitSkillData
+        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
-        KSkillData
+        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
         WSTRING  m_wstrSkillSlotBEndDate
         CHAR     m_cSkillSlotBExpirationState
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         UCHAR    m_nActiveSkillPagesNumber
         UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -15756,19 +15760,19 @@ KRoomUserInfo
     BOOL     m_bIsGameBang
     INT      m_iPcBangType
     BOOL     m_bIsObserver
-    MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+    m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
         key:
             CHAR
         value:
             FLOAT
     BOOL     m_bIsRingofpvprebirth
     BOOL     m_bIsGuestUser
-    MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
             KSubQuestInfo
-                MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                     key:
                         INT
                     value:
@@ -15779,7 +15783,7 @@ KRoomUserInfo
     INT      m_iGuildUID
     WSTRING  m_wstrGuildName
     UCHAR    m_ucMemberShipGrade
-    VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+    m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
         KPetInfo
             INT64    m_iPetUID
             INT      m_iPetID
@@ -15796,12 +15800,12 @@ KRoomUserInfo
             BOOL     m_bAutoLooting
             BOOL     m_bFreeAutoLooting
             WSTRING  m_wstrDestroyDate
-    SET<INT>                ; i32 count, then count × element (ascending key order)
+    m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
         INT
     BOOL     m_bUseItem
     BOOL     m_bComeBackUser
     BOOL     m_bHenirReward
-    SET<INT>                ; i32 count, then count × element (ascending key order)
+    m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
         INT
     BOOL     m_bEnterCashShop
     INT64    m_iRidingPetUID
@@ -15818,7 +15822,7 @@ event **`0x5E`** (`EGS_CREATE_TUTORIAL_ROOM_ACK`) · direction **?** · PutInto 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -15842,13 +15846,13 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
             INT
     BOOL     m_bDefenceDungeonOpen
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -15857,7 +15861,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -15874,7 +15878,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -15884,37 +15888,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -15924,13 +15928,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -15938,43 +15942,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -15990,19 +15994,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -16013,7 +16017,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -16030,12 +16034,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -16053,7 +16057,7 @@ event **`0x25`** (`EGS_CREATE_UNIT_ACK`) · direction **?** · PutInto `0x32A418
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KUnitInfo
+m_kUnitInfo: KUnitInfo
     INT64    m_iOwnerUserUID
     CHAR     m_cAuthLevel
     INT64    m_nUnitUID
@@ -16082,37 +16086,37 @@ KUnitInfo
     INT      m_nNowBaseLevelEXP
     INT      m_nNextBaseLevelEXP
     INT      m_nStraightVictories
-    KStat
+    m_kStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KStat
+    m_kGameStat: KStat
         INT      m_iBaseHP
         INT      m_iAtkPhysic
         INT      m_iAtkMagic
         INT      m_iDefPhysic
         INT      m_iDefMagic
-    KLastPositionInfo
+    m_kLastPos: KLastPositionInfo
         INT      m_iMapID
         UCHAR    m_ucLastTouchLineIndex
         USHORT   m_usLastPosValue
         BOOL     m_bIgnoreLastTouch
-    VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+    m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
         KBuffInfo
-            KBuffFactor
-                VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+            m_kFactorInfo: KBuffFactor
+                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                     KBuffBehaviorFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                     KBuffFinalizerFactor
                         UINT     m_uiType
-                        VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                             FLOAT
-                KBuffIdentity
+                m_BuffIdentity: KBuffIdentity
                     INT      m_eBuffTempletID
                     UINT     m_uiUniqueNum
                 FLOAT    m_fAccumulationMultiplier
@@ -16123,7 +16127,7 @@ KUnitInfo
             INT64    m_iBuffEndTime
     INT      m_iWin
     INT      m_iLose
-    MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -16133,7 +16137,7 @@ KUnitInfo
                 CHAR     m_cMaxTotalRank
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KTCClearInfo>   ; i32 count, then count × (key, value), ascending key order
+    m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -16141,7 +16145,7 @@ KUnitInfo
                 INT      m_iTCID
                 WSTRING  m_wstrClearTime
                 BOOL     m_bNew
-    MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -16150,7 +16154,7 @@ KUnitInfo
                 INT      m_iPlayTimes
                 INT      m_iClearTimes
                 BOOL     m_bNew
-    MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+    m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -16158,43 +16162,43 @@ KUnitInfo
                 INT64    m_iItemUID
                 CHAR     m_cSlotCategory
                 SHORT    m_sSlotID
-                KItemInfo
+                m_kItemInfo: KItemInfo
                     INT      m_iItemID
                     CHAR     m_cUsageType
                     INT      m_iQuantity
                     SHORT    m_sEndurance
                     UCHAR    m_ucSealData
                     CHAR     m_cEnchantLevel
-                    KItemAttributeEnchantInfo
+                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                         CHAR     m_cAttribEnchant0
                         CHAR     m_cAttribEnchant1
                         CHAR     m_cAttribEnchant2
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
-                    VECTOR<INT>             ; i32 count, then count × element, in order
+                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                         INT
                     CHAR     m_cItemState
                     SHORT    m_sPeriod
                     WSTRING  m_wstrExpirationDate
                     UCHAR    m_byteExpandedSocketNum
-    KUnitSkillData
-        KSkillData
+    m_UnitSkillData: KUnitSkillData
+        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
-        KSkillData
+        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
         WSTRING  m_wstrSkillSlotBEndDate
         CHAR     m_cSkillSlotBExpirationState
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<KSkillData>      ; i32 count, then count × element, in order
+        m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
             KSkillData
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         UCHAR    m_nActiveSkillPagesNumber
         UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -16204,7 +16208,7 @@ KUnitInfo
     BOOL     m_bIsGameBang
     INT      m_iPcBangType
     INT      m_iTitleID
-    KUserGuildInfo
+    m_kUserGuildInfo: KUserGuildInfo
         INT      m_iGuildUID
         WSTRING  m_wstrGuildName
         UCHAR    m_ucMemberShipGrade
@@ -16213,7 +16217,7 @@ KUnitInfo
     INT64    m_trWarpVipEndData
     INT      m_iEventQuestClearCount
     INT      m_iExchangeCount
-VECTOR<INT>             ; i32 count, then count × element, in order
+m_vecSkillSlot  VECTOR<INT>  ; i32 count, then count × element, in order
     INT
 WSTRING  m_wstrEnableDate
 ```
@@ -16232,7 +16236,7 @@ event **`0x4FB`** (`EGS_CUBE_IN_ITEM_MAPPING_NOT`) · direction **?**
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT,map<INT,kRandomItemMappingToInfoClient>>  ; i32 count, then count × (key, value), ascending key order
+m_mapCubeInItemMapping  MAP<INT,map<INT,kRandomItemMappingToInfoClient>>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -16255,13 +16259,14 @@ event **`0x9E`** (`EGS_CURRENT_KILL_SCORE_NOT`) · direction **?** · PutInto `0
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
 ```text
-MAP<INT64,pair<INT,INT>>  ; i32 count, then count × (key, value), ascending key order
+m_mapKillScore  MAP<INT64,pair<INT,INT>>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
-        INT
-        INT
-MAP<INT64,INT>          ; i32 count, then count × (key, value), ascending key order
+        pair
+            INT
+            INT
+m_mapMDKillScore  MAP<INT64,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -16282,7 +16287,7 @@ event **`0x3EE`** (`EGS_DECISION_ENTER_DEFENCE_DUNGEON_NOT`) · direction **?** 
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
 ```text
-VECTOR3
+m_DieBossPos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
@@ -16293,7 +16298,7 @@ event **`0x24B`** (`EGS_DECREASE_ENDURANCE_NOT`) · direction **?** · PutInto `
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KDecreaseEnduranceInfo>  ; i32 count, then count × element, in order
+m_vecEnduranceUpdate  VECTOR<KDecreaseEnduranceInfo>  ; i32 count, then count × element, in order
     KDecreaseEnduranceInfo
         INT64    m_iItemUID
         INT      m_iEndurance
@@ -16305,7 +16310,7 @@ event **`0x3EF`** (`EGS_DEFENCE_DUNGEON_GAME_START_NOT`) · direction **?** · P
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 SHORT    m_sWorldID
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -16329,13 +16334,13 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
             INT
     BOOL     m_bDefenceDungeonOpen
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -16344,7 +16349,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -16361,7 +16366,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -16371,37 +16376,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -16411,13 +16416,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -16425,43 +16430,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -16477,19 +16482,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -16500,7 +16505,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -16517,12 +16522,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -16531,7 +16536,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT64    m_iLoverUnitUID
             INT      m_iEventQuestClearCount
             INT      m_iExchangeCount
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecObserverSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -16540,7 +16545,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -16557,7 +16562,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -16567,37 +16572,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -16607,13 +16612,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -16621,43 +16626,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -16673,19 +16678,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -16696,7 +16701,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -16713,12 +16718,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -16728,25 +16733,25 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iEventQuestClearCount
             INT      m_iExchangeCount
 WSTRING  m_wstrCNIP
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -16760,24 +16765,24 @@ event **`0x110`** (`EGS_DELETE_ITEM_ACK`) · direction **?** · PutInto `0x32A47
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KInventoryItemInfo
+m_kInventoryItemInfo: KInventoryItemInfo
     INT64    m_iItemUID
     CHAR     m_cSlotCategory
     SHORT    m_sSlotID
-    KItemInfo
+    m_kItemInfo: KItemInfo
         INT      m_iItemID
         CHAR     m_cUsageType
         INT      m_iQuantity
         SHORT    m_sEndurance
         UCHAR    m_ucSealData
         CHAR     m_cEnchantLevel
-        KItemAttributeEnchantInfo
+        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
             CHAR     m_cAttribEnchant0
             CHAR     m_cAttribEnchant1
             CHAR     m_cAttribEnchant2
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         CHAR     m_cItemState
         SHORT    m_sPeriod
@@ -16818,7 +16823,7 @@ event **`0x48F`** (`EGS_ENTRY_POINT_GET_CHANNEL_LIST_ACK`) · direction **?**
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT,KChannelInfo>   ; i32 count, then count × (key, value), ascending key order
+m_mapSolesChannelList  MAP<INT,KChannelInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -16834,7 +16839,7 @@ MAP<INT,KChannelInfo>   ; i32 count, then count × (key, value), ascending key o
             INT      m_iCurrentUser
             INT      m_iCurPartyCount
             INT      m_iPlayGamePartyCount
-MAP<INT,KChannelInfo>   ; i32 count, then count × (key, value), ascending key order
+m_mapGaiaChannelList  MAP<INT,KChannelInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -16850,7 +16855,7 @@ MAP<INT,KChannelInfo>   ; i32 count, then count × (key, value), ascending key o
             INT      m_iCurrentUser
             INT      m_iCurPartyCount
             INT      m_iPlayGamePartyCount
-MAP<INT,KChannelBonusInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapSolesChannelBonusList  MAP<INT,KChannelBonusInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -16860,7 +16865,7 @@ MAP<INT,KChannelBonusInfo>  ; i32 count, then count × (key, value), ascending k
             INT      m_iEndLv
             INT      m_iPerExp
             INT      m_iPerED
-MAP<INT,KChannelBonusInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapGaiaChannelBonusList  MAP<INT,KChannelBonusInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -16877,12 +16882,12 @@ MAP<INT,KChannelBonusInfo>  ; i32 count, then count × (key, value), ascending k
 #### `KEGS_EXCHANGE_CASH_ACK`
 event **`0x49B`** (`EGS_EXCHANGE_CASH_ACK`) · direction **?** · PutInto `0x32A59300` · GetFrom `0x32A59340`
 
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 67% of serializer member names occur in this layout._
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
 INT      m_iPoint
-KGlobalCashInfo
-    UINT
+m_AddBonusCashInfo: KGlobalCashInfo
+    UINT     m_ulCash
 ```
 
 #### `KEGS_EXCHANGE_CASH_REQ`
@@ -16912,7 +16917,7 @@ event **`0x278`** (`EGS_EXPAND_BANK_SLOT_NOT`) · direction **?**
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapExpandedCategorySlot  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -16929,9 +16934,9 @@ event **`0x134`** (`EGS_EXPIRE_CASH_SKILL_POINT_NOT`) · direction **?** · PutI
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 50% of serializer member names occur in this layout._
 ```text
 INT64    m_iUnitUID
-VECTOR<INT>             ; i32 count, then count × element, in order
+m_vecRetrievedSPoint  VECTOR<INT>  ; i32 count, then count × element, in order
     INT
-VECTOR<map<INT,INT>>    ; i32 count, then count × element, in order
+m_vecMapHaveSKill  VECTOR<map<INT,INT>>  ; i32 count, then count × element, in order
     MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
         key:
             INT
@@ -16946,25 +16951,25 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 SHORT    m_sSatiety
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -16986,7 +16991,7 @@ event **`0x26E`** (`EGS_FRIEND_POSITION_UPDATE_NOT`) · direction **?**
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT64,CHAR>         ; i32 count, then count × (key, value), ascending key order
+m_mapFriendPosition  MAP<INT64,CHAR>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -17017,7 +17022,7 @@ event **`0x34A`** (`EGS_GAME_START_PVP_MATCH_NOT`) · direction **?** · PutInto
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
 ```text
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -17041,13 +17046,13 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
             INT
     BOOL     m_bDefenceDungeonOpen
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -17056,7 +17061,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -17073,7 +17078,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -17083,37 +17088,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -17123,13 +17128,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -17137,43 +17142,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -17189,19 +17194,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -17212,7 +17217,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -17229,12 +17234,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -17243,7 +17248,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT64    m_iLoverUnitUID
             INT      m_iEventQuestClearCount
             INT      m_iExchangeCount
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecObserverSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -17252,7 +17257,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -17269,7 +17274,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -17279,37 +17284,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -17319,13 +17324,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -17333,43 +17338,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -17385,19 +17390,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -17408,7 +17413,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -17425,12 +17430,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -17439,7 +17444,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT64    m_iLoverUnitUID
             INT      m_iEventQuestClearCount
             INT      m_iExchangeCount
-MAP<INT64,KPvpNpcInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapPvpNpcInfo  MAP<INT64,KPvpNpcInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -17465,7 +17470,7 @@ INT      m_iOK
 WSTRING  m_wstrGuildName
 UINT     m_uiTotalPage
 UINT     m_uiViewPage
-VECTOR<KApplyJoinGuildInfo>  ; i32 count, then count × element, in order
+m_vecApplyJoinGuildList  VECTOR<KApplyJoinGuildInfo>  ; i32 count, then count × element, in order
     KApplyJoinGuildInfo
         INT      m_iApplyJoinGuildUID
         INT64    m_iUnitUID
@@ -17485,7 +17490,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 CHAR     m_cSortType
 UINT     m_uiTotalPage
 UINT     m_uiViewPage
-VECTOR<KGuildAdInfo>    ; i32 count, then count × element, in order
+m_vecGuildAdList  VECTOR<KGuildAdInfo>  ; i32 count, then count × element, in order
     KGuildAdInfo
         INT      m_iGuildUID
         WSTRING  m_wstrGuildName
@@ -17509,30 +17514,30 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 INT64    m_iPostNo
 CHAR     m_cLetterType
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapResultItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         INT
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -17546,7 +17551,7 @@ event **`0x277`** (`EGS_GET_MY_BANK_INFO_ACK`) · direction **?**
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapItem  MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -17554,20 +17559,20 @@ MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascendin
             INT64    m_iItemUID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
-            KItemInfo
+            m_kItemInfo: KItemInfo
                 INT      m_iItemID
                 CHAR     m_cUsageType
                 INT      m_iQuantity
                 SHORT    m_sEndurance
                 UCHAR    m_ucSealData
                 CHAR     m_cEnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 CHAR     m_cItemState
                 SHORT    m_sPeriod
@@ -17584,7 +17589,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 INT      m_iTotalLetterCount
-VECTOR<KPostItemTitleInfo>  ; i32 count, then count × element, in order
+m_vecPostItemTitle  VECTOR<KPostItemTitleInfo>  ; i32 count, then count × element, in order
     KPostItemTitleInfo
         INT64    m_iPostNo
         CHAR     m_cScriptType
@@ -17604,7 +17609,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 UINT     m_uiTotalPage
 UINT     m_uiViewPage
-VECTOR<KRecommendUserInfo>  ; i32 count, then count × element, in order
+m_vecRecommendUserList  VECTOR<KRecommendUserInfo>  ; i32 count, then count × element, in order
     KRecommendUserInfo
         INT64    m_iUnitUID
         WSTRING  m_wstrNickName
@@ -17627,7 +17632,7 @@ event **`0x35`** (`EGS_GET_SERVER_SET_DATA_ACK`) · direction **?** · PutInto `
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KServerSetData>  ; i32 count, then count × element, in order
+m_ServerSetList  VECTOR<KServerSetData>  ; i32 count, then count × element, in order
     KServerSetData
         INT      serverSetID
         WSTRING  serverSetName
@@ -17642,25 +17647,25 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 INT      m_iItemID
 INT      m_iTempItemUID
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -17673,7 +17678,7 @@ event **`0x1FE`** (`EGS_GET_WISH_LIST_ACK`) · direction **?**
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapWishList  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -17687,7 +17692,7 @@ event **`0x509`** (`EGS_GLOBAL_MISSION_UPDATE_NOT`) · direction **?** · PutInt
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
 ```text
-MAP<WSTRING,KGlobalMissionInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapGlobalMissionInfo  MAP<WSTRING,KGlobalMissionInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         WSTRING
     value:
@@ -17707,7 +17712,7 @@ event **`0x283`** (`EGS_GUILD_INFO_NOT`) · direction **?** · PutInto `0x32A3B7
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KGuildInfo
+m_kGuildInfo: KGuildInfo
     INT      m_iGuildUID
     WSTRING  m_wstrGuildName
     USHORT   m_usMaxNumMember
@@ -17716,10 +17721,10 @@ KGuildInfo
     WSTRING  m_wstrGuildMessage
     WSTRING  m_wstrFoundingDay
 WSTRING  m_wstrGuildMasterName
-VECTOR<INT64>           ; i32 count, then count × element, in order
+m_vecMemberUnitUID  VECTOR<INT64>  ; i32 count, then count × element, in order
     INT64
-KGuildSkillInfo
-    VECTOR<KGuildSkillData>  ; i32 count, then count × element, in order
+m_kGuildSkillInfo: KGuildSkillInfo
+    m_vecGuildSkill  VECTOR<KGuildSkillData>  ; i32 count, then count × element, in order
         KGuildSkillData
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
@@ -17735,7 +17740,7 @@ event **`0x286`** (`EGS_GUILD_MEMBER_INFO_NOT`) · direction **?** · PutInto `0
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KGuildMemberInfo
+m_kMemberInfo: KGuildMemberInfo
     INT64    m_iGSUID
     INT64    m_iUnitUID
     WSTRING  m_wstrNickName
@@ -17802,7 +17807,7 @@ event **`0x4F`** (`EGS_INVITE_PVP_ROOM_NOT`) · direction **?** · PutInto `0x32
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
 ```text
 WSTRING  m_wstrNickName
-KRoomInfo
+m_kRoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -17826,7 +17831,7 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
@@ -17840,31 +17845,31 @@ event **`0x230`** (`EGS_ITEM_EXCHANGE_ACK`) · direction **?** · PutInto `0x32A
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
             WSTRING  m_wstrExpirationDate
             UCHAR    m_byteExpandedSocketNum
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapResultItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -17878,31 +17883,31 @@ event **`0x45C`** (`EGS_ITEM_EXTRACT_ACK`) · direction **?** · PutInto `0x32A5
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
             WSTRING  m_wstrExpirationDate
             UCHAR    m_byteExpandedSocketNum
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapInsertedItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -17918,26 +17923,26 @@ INT      m_iOK
 CHAR     m_cJoinType
 WSTRING  m_wstrPersonalShopName
 WSTRING  m_wstrNickName
-VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
+m_vecSellItemInfo  VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
     KSellPersonalShopItemInfo
-        KInventoryItemInfo
+        m_kInventoryItemInfo: KInventoryItemInfo
             INT64    m_iItemUID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
-            KItemInfo
+            m_kItemInfo: KItemInfo
                 INT      m_iItemID
                 CHAR     m_cUsageType
                 INT      m_iQuantity
                 SHORT    m_sEndurance
                 UCHAR    m_ucSealData
                 CHAR     m_cEnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 CHAR     m_cItemState
                 SHORT    m_sPeriod
@@ -17969,7 +17974,7 @@ event **`0x141`** (`EGS_JOIN_PARTY_NOT`) · direction **?** · PutInto `0x32A48B
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KPartyInfo>      ; i32 count, then count × element, in order
+m_vecPartyInfo  VECTOR<KPartyInfo>  ; i32 count, then count × element, in order
     KPartyInfo
         INT64    m_iPartyUID
         CHAR     m_cPartyType
@@ -17986,7 +17991,7 @@ VECTOR<KPartyInfo>      ; i32 count, then count × element, in order
         CHAR     m_cPVPGameType
         BOOL     m_bComeBackBuff
         WSTRING  m_wsrtComeBackBuffEnd
-VECTOR<KPartyUserInfo>  ; i32 count, then count × element, in order
+m_vecPartyUserInfo  VECTOR<KPartyUserInfo>  ; i32 count, then count × element, in order
     KPartyUserInfo
         INT64    m_iGSUID
         INT      m_iChannelID
@@ -18006,7 +18011,7 @@ VECTOR<KPartyUserInfo>  ; i32 count, then count × element, in order
         INT      m_iOfficialMatchCnt
         INT      m_iRating
         INT      m_iRPoint
-        KPartyMemberStatus
+        m_kGamePlayStatus: KPartyMemberStatus
             FLOAT    m_fHpPercent
             FLOAT    m_fMpPercent
         WSTRING  m_wstrIP
@@ -18014,7 +18019,7 @@ VECTOR<KPartyUserInfo>  ; i32 count, then count × element, in order
         UINT     m_dwPingScore
         WSTRING  m_wstrInternalIP
         USHORT   m_usInternalPort
-VECTOR<INT64>           ; i32 count, then count × element, in order
+m_vecCurPartyUnitUIDList  VECTOR<INT64>  ; i32 count, then count × element, in order
     INT64
 WSTRING  m_wstrUDPRelayIP
 USHORT   m_usUDPRelayPort
@@ -18028,26 +18033,26 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 WSTRING  m_wstrPersonalShopName
 WSTRING  m_wstrNickName
-VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
+m_vecSellItemInfo  VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
     KSellPersonalShopItemInfo
-        KInventoryItemInfo
+        m_kInventoryItemInfo: KInventoryItemInfo
             INT64    m_iItemUID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
-            KItemInfo
+            m_kItemInfo: KItemInfo
                 INT      m_iItemID
                 CHAR     m_cUsageType
                 INT      m_iQuantity
                 SHORT    m_sEndurance
                 UCHAR    m_ucSealData
                 CHAR     m_cEnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 CHAR     m_cItemState
                 SHORT    m_sPeriod
@@ -18067,7 +18072,7 @@ event **`0x60`** (`EGS_JOIN_ROOM_ACK`) · direction **?** · PutInto `0x32A42F20
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -18091,13 +18096,13 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
             INT
     BOOL     m_bDefenceDungeonOpen
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -18106,7 +18111,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -18123,7 +18128,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -18133,37 +18138,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -18173,13 +18178,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -18187,43 +18192,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -18239,19 +18244,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -18262,7 +18267,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -18279,12 +18284,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -18293,7 +18298,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT64    m_iLoverUnitUID
             INT      m_iEventQuestClearCount
             INT      m_iExchangeCount
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecObserverSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -18302,7 +18307,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -18319,7 +18324,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -18329,37 +18334,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -18369,13 +18374,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -18383,43 +18388,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -18435,19 +18440,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -18458,7 +18463,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -18475,12 +18480,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -18498,7 +18503,7 @@ event **`0x63`** (`EGS_JOIN_SQUARE_ACK`) · direction **?** · PutInto `0x32A480
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KSquareInfo
+m_kSquareInfo: KSquareInfo
     CHAR     m_cSquareType
     INT64    m_iSquareUID
     WSTRING  m_wstrRoomName
@@ -18506,7 +18511,7 @@ KSquareInfo
     CHAR     m_JoinSlot
     WSTRING  m_RelayIP
     INT      m_Port
-VECTOR<KSquareUserInfo>  ; i32 count, then count × element, in order
+m_vecUserInfo  VECTOR<KSquareUserInfo>  ; i32 count, then count × element, in order
     KSquareUserInfo
         INT64    m_iGSUID
         INT64    m_iUnitUID
@@ -18520,14 +18525,14 @@ VECTOR<KSquareUserInfo>  ; i32 count, then count × element, in order
         CHAR     m_cPersonalShopState
         CHAR     m_cPersonalShopType
         WSTRING  m_wstrPersonalShopName
-        VECTOR<KInventoryItemSimpleInfo>  ; i32 count, then count × element, in order
+        m_vecEquippedItem  VECTOR<KInventoryItemSimpleInfo>  ; i32 count, then count × element, in order
             KInventoryItemSimpleInfo
                 INT64    m_iItemUID
                 INT      m_iItemID
                 CHAR     m_cSlotCategory
                 SHORT    m_sSlotID
                 CHAR     m_EnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
@@ -18544,7 +18549,7 @@ event **`0x176`** (`EGS_KNM_INVITE_NOT`) · direction **?** · PutInto `0x32A4AB
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 WSTRING  m_wstrNickName
-KNMUnitInfo
+m_kUnitInfo: KNMUnitInfo
     INT64    m_iUnitUID
     INT      m_iState
     INT      m_iDungeonID
@@ -18576,7 +18581,7 @@ event **`0x179`** (`EGS_KNM_TOGETHER_ACK`) · direction **?** · PutInto `0x32A4
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KNMUnitInfo
+m_kUnitInfo: KNMUnitInfo
     INT64    m_iUnitUID
     INT      m_iState
     INT      m_iDungeonID
@@ -18633,7 +18638,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 INT      m_nUnitSlot
-VECTOR<KUnitInfo>       ; i32 count, then count × element, in order
+m_vecUnitInfo  VECTOR<KUnitInfo>  ; i32 count, then count × element, in order
     KUnitInfo
         INT64    m_iOwnerUserUID
         CHAR     m_cAuthLevel
@@ -18663,37 +18668,37 @@ VECTOR<KUnitInfo>       ; i32 count, then count × element, in order
         INT      m_nNowBaseLevelEXP
         INT      m_nNextBaseLevelEXP
         INT      m_nStraightVictories
-        KStat
+        m_kStat: KStat
             INT      m_iBaseHP
             INT      m_iAtkPhysic
             INT      m_iAtkMagic
             INT      m_iDefPhysic
             INT      m_iDefMagic
-        KStat
+        m_kGameStat: KStat
             INT      m_iBaseHP
             INT      m_iAtkPhysic
             INT      m_iAtkMagic
             INT      m_iDefPhysic
             INT      m_iDefMagic
-        KLastPositionInfo
+        m_kLastPos: KLastPositionInfo
             INT      m_iMapID
             UCHAR    m_ucLastTouchLineIndex
             USHORT   m_usLastPosValue
             BOOL     m_bIgnoreLastTouch
-        VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+        m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
             KBuffInfo
-                KBuffFactor
-                    VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                m_kFactorInfo: KBuffFactor
+                    m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                         KBuffBehaviorFactor
                             UINT     m_uiType
-                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                 FLOAT
-                    VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                    m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                         KBuffFinalizerFactor
                             UINT     m_uiType
-                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                 FLOAT
-                    KBuffIdentity
+                    m_BuffIdentity: KBuffIdentity
                         INT      m_eBuffTempletID
                         UINT     m_uiUniqueNum
                     FLOAT    m_fAccumulationMultiplier
@@ -18704,7 +18709,7 @@ VECTOR<KUnitInfo>       ; i32 count, then count × element, in order
                 INT64    m_iBuffEndTime
         INT      m_iWin
         INT      m_iLose
-        MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+        m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
@@ -18714,7 +18719,7 @@ VECTOR<KUnitInfo>       ; i32 count, then count × element, in order
                     CHAR     m_cMaxTotalRank
                     WSTRING  m_wstrClearTime
                     BOOL     m_bNew
-        MAP<INT,KTCClearInfo>   ; i32 count, then count × (key, value), ascending key order
+        m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
@@ -18722,7 +18727,7 @@ VECTOR<KUnitInfo>       ; i32 count, then count × element, in order
                     INT      m_iTCID
                     WSTRING  m_wstrClearTime
                     BOOL     m_bNew
-        MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+        m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
@@ -18731,7 +18736,7 @@ VECTOR<KUnitInfo>       ; i32 count, then count × element, in order
                     INT      m_iPlayTimes
                     INT      m_iClearTimes
                     BOOL     m_bNew
-        MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+        m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
@@ -18739,43 +18744,43 @@ VECTOR<KUnitInfo>       ; i32 count, then count × element, in order
                     INT64    m_iItemUID
                     CHAR     m_cSlotCategory
                     SHORT    m_sSlotID
-                    KItemInfo
+                    m_kItemInfo: KItemInfo
                         INT      m_iItemID
                         CHAR     m_cUsageType
                         INT      m_iQuantity
                         SHORT    m_sEndurance
                         UCHAR    m_ucSealData
                         CHAR     m_cEnchantLevel
-                        KItemAttributeEnchantInfo
+                        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                             CHAR     m_cAttribEnchant0
                             CHAR     m_cAttribEnchant1
                             CHAR     m_cAttribEnchant2
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
                         CHAR     m_cItemState
                         SHORT    m_sPeriod
                         WSTRING  m_wstrExpirationDate
                         UCHAR    m_byteExpandedSocketNum
-        KUnitSkillData
-            KSkillData
+        m_UnitSkillData: KUnitSkillData
+            m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-            KSkillData
+            m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
             WSTRING  m_wstrSkillSlotBEndDate
             CHAR     m_cSkillSlotBExpirationState
-            VECTOR<KSkillData>      ; i32 count, then count × element, in order
+            m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                 KSkillData
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-            VECTOR<KSkillData>      ; i32 count, then count × element, in order
+            m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                 KSkillData
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             UCHAR    m_nActiveSkillPagesNumber
             UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -18785,7 +18790,7 @@ VECTOR<KUnitInfo>       ; i32 count, then count × element, in order
         BOOL     m_bIsGameBang
         INT      m_iPcBangType
         INT      m_iTitleID
-        KUserGuildInfo
+        m_kUserGuildInfo: KUserGuildInfo
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
@@ -18803,7 +18808,7 @@ event **`0x16A`** (`EGS_NEW_BLACKLIST_USER_ACK`) · direction **?** · PutInto `
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KChatBlackListUnit
+m_kChatBlackListUnit: KChatBlackListUnit
     INT64    m_iUnitUID
     WSTRING  m_wstrNickName
 ```
@@ -18821,33 +18826,33 @@ event **`0xF5`** (`EGS_NEW_QUEST_NOT`) · direction **?** · PutInto `0x32A46E80
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-KQuestInstance
+m_QuestInst: KQuestInstance
     INT      m_iID
     INT64    m_OwnorUnitUID
-    VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
+    m_vecSubQuestInstance  VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
         KSubQuestInstance
             INT      m_iID
             UCHAR    m_ucClearData
             BOOL     m_bIsSuccess
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecUpdatedInventorySlot  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -18872,13 +18877,13 @@ INT      m_nDieNPCUID
 CHAR     m_cAttUnitType
 INT64    m_uiAttUnit
 INT64    m_uiMDAttUnit
-VECTOR3
+m_DiePos: VECTOR3
     FLOAT    x
     FLOAT    y
     FLOAT    z
 CHAR     m_cNpcDieState
 INT      m_iNpcMaxHP
-MAP<INT64,FLOAT>        ; i32 count, then count × (key, value), ascending key order
+m_mapDamageByUser  MAP<INT64,FLOAT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -18893,7 +18898,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 UINT     m_iConnectChannelID
-VECTOR<KPVPChannelInfo>  ; i32 count, then count × element, in order
+m_vecChannel  VECTOR<KPVPChannelInfo>  ; i32 count, then count × element, in order
     KPVPChannelInfo
         INT      m_iMinRating
         INT      m_iMaxRating
@@ -18909,30 +18914,30 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 INT      m_iRessurectionCount
 INT      m_iRestoreSpirit
-MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+m_mapInsertedItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
         INT
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -18975,7 +18980,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 WSTRING  m_wstrSenderNickName
 WSTRING  m_wstrReceiverUserID
 WSTRING  m_wstrMessage
-KBillProductInfo
+m_kBillProductInfo: KBillProductInfo
     INT      m_iProductNo
     INT      m_iProductID
     BOOL     m_bSale
@@ -19023,12 +19028,12 @@ event **`0xFA`** (`EGS_QUEST_COMPLETE_ACK`) · direction **?** · PutInto `0x32A
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KCompleteQuestInfo
+m_kCompleteQuestInfo: KCompleteQuestInfo
     INT      m_iQuestID
     INT      m_iCompleteCount
     INT64    m_tCompleteDate
-KEGS_UPDATE_UNIT_INFO_NOT
-    KUnitInfo
+m_kUpdateUnitInfo: KEGS_UPDATE_UNIT_INFO_NOT
+    m_kUnitInfo: KUnitInfo
         INT64    m_iOwnerUserUID
         CHAR     m_cAuthLevel
         INT64    m_nUnitUID
@@ -19057,37 +19062,37 @@ KEGS_UPDATE_UNIT_INFO_NOT
         INT      m_nNowBaseLevelEXP
         INT      m_nNextBaseLevelEXP
         INT      m_nStraightVictories
-        KStat
+        m_kStat: KStat
             INT      m_iBaseHP
             INT      m_iAtkPhysic
             INT      m_iAtkMagic
             INT      m_iDefPhysic
             INT      m_iDefMagic
-        KStat
+        m_kGameStat: KStat
             INT      m_iBaseHP
             INT      m_iAtkPhysic
             INT      m_iAtkMagic
             INT      m_iDefPhysic
             INT      m_iDefMagic
-        KLastPositionInfo
+        m_kLastPos: KLastPositionInfo
             INT      m_iMapID
             UCHAR    m_ucLastTouchLineIndex
             USHORT   m_usLastPosValue
             BOOL     m_bIgnoreLastTouch
-        VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+        m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
             KBuffInfo
-                KBuffFactor
-                    VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                m_kFactorInfo: KBuffFactor
+                    m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                         KBuffBehaviorFactor
                             UINT     m_uiType
-                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                 FLOAT
-                    VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                    m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                         KBuffFinalizerFactor
                             UINT     m_uiType
-                            VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                 FLOAT
-                    KBuffIdentity
+                    m_BuffIdentity: KBuffIdentity
                         INT      m_eBuffTempletID
                         UINT     m_uiUniqueNum
                     FLOAT    m_fAccumulationMultiplier
@@ -19098,7 +19103,7 @@ KEGS_UPDATE_UNIT_INFO_NOT
                 INT64    m_iBuffEndTime
         INT      m_iWin
         INT      m_iLose
-        MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+        m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
@@ -19108,7 +19113,7 @@ KEGS_UPDATE_UNIT_INFO_NOT
                     CHAR     m_cMaxTotalRank
                     WSTRING  m_wstrClearTime
                     BOOL     m_bNew
-        MAP<INT,KTCClearInfo>   ; i32 count, then count × (key, value), ascending key order
+        m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
@@ -19116,7 +19121,7 @@ KEGS_UPDATE_UNIT_INFO_NOT
                     INT      m_iTCID
                     WSTRING  m_wstrClearTime
                     BOOL     m_bNew
-        MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+        m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
@@ -19125,7 +19130,7 @@ KEGS_UPDATE_UNIT_INFO_NOT
                     INT      m_iPlayTimes
                     INT      m_iClearTimes
                     BOOL     m_bNew
-        MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+        m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
             key:
                 INT
             value:
@@ -19133,43 +19138,43 @@ KEGS_UPDATE_UNIT_INFO_NOT
                     INT64    m_iItemUID
                     CHAR     m_cSlotCategory
                     SHORT    m_sSlotID
-                    KItemInfo
+                    m_kItemInfo: KItemInfo
                         INT      m_iItemID
                         CHAR     m_cUsageType
                         INT      m_iQuantity
                         SHORT    m_sEndurance
                         UCHAR    m_ucSealData
                         CHAR     m_cEnchantLevel
-                        KItemAttributeEnchantInfo
+                        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                             CHAR     m_cAttribEnchant0
                             CHAR     m_cAttribEnchant1
                             CHAR     m_cAttribEnchant2
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
-                        VECTOR<INT>             ; i32 count, then count × element, in order
+                        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                             INT
                         CHAR     m_cItemState
                         SHORT    m_sPeriod
                         WSTRING  m_wstrExpirationDate
                         UCHAR    m_byteExpandedSocketNum
-        KUnitSkillData
-            KSkillData
+        m_UnitSkillData: KUnitSkillData
+            m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
-            KSkillData
+            m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                 SHORT    m_iSkillID
                 UCHAR    m_cSkillLevel
             WSTRING  m_wstrSkillSlotBEndDate
             CHAR     m_cSkillSlotBExpirationState
-            VECTOR<KSkillData>      ; i32 count, then count × element, in order
+            m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                 KSkillData
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-            VECTOR<KSkillData>      ; i32 count, then count × element, in order
+            m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                 KSkillData
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             UCHAR    m_nActiveSkillPagesNumber
             UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -19179,7 +19184,7 @@ KEGS_UPDATE_UNIT_INFO_NOT
         BOOL     m_bIsGameBang
         INT      m_iPcBangType
         INT      m_iTitleID
-        KUserGuildInfo
+        m_kUserGuildInfo: KUserGuildInfo
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
@@ -19188,31 +19193,31 @@ KEGS_UPDATE_UNIT_INFO_NOT
         INT64    m_trWarpVipEndData
         INT      m_iEventQuestClearCount
         INT      m_iExchangeCount
-    VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
         KInventoryItemInfo
             INT64    m_iItemUID
             CHAR     m_cSlotCategory
             SHORT    m_sSlotID
-            KItemInfo
+            m_kItemInfo: KItemInfo
                 INT      m_iItemID
                 CHAR     m_cUsageType
                 INT      m_iQuantity
                 SHORT    m_sEndurance
                 UCHAR    m_ucSealData
                 CHAR     m_cEnchantLevel
-                KItemAttributeEnchantInfo
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                     CHAR     m_cAttribEnchant0
                     CHAR     m_cAttribEnchant1
                     CHAR     m_cAttribEnchant2
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 CHAR     m_cItemState
                 SHORT    m_sPeriod
                 WSTRING  m_wstrExpirationDate
                 UCHAR    m_byteExpandedSocketNum
-    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+    m_mapItemObtained  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             INT
         value:
@@ -19226,7 +19231,7 @@ event **`0x66`** (`EGS_QUICK_JOIN_ACK`) · direction **?** · PutInto `0x32A42DB
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -19250,13 +19255,13 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
             INT
     BOOL     m_bDefenceDungeonOpen
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -19265,7 +19270,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -19282,7 +19287,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -19292,37 +19297,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -19332,13 +19337,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -19346,43 +19351,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -19398,19 +19403,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -19421,7 +19426,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -19438,12 +19443,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -19465,6 +19470,8 @@ WSTRING  m_wstrLetterTitle
 INT      m_iScriptIndex
 INT64    m_iFromUnitUID
 ```
+
+> **Note:** The unnamed leading `WSTRING` is `m_wstrNickName`. Verified serializer deviation: PutInto @0x32A4C710 writes `m_cScriptType` **before** `m_wstrLetterTitle`, the reverse of the `x2.exe.h` declaration order — the payload order above follows the serializer body (authoritative).
 
 #### `KEGS_RECOMMEND_USER_ACK`
 event **`0x1D4`** (`EGS_RECOMMEND_USER_ACK`) · direction **?** · PutInto `0x32A4BFA0` · GetFrom `0x32A4BFD0`
@@ -19503,7 +19510,7 @@ event **`0xE4`** (`EGS_REFRESH_ROOM_ACK`) · direction **?** · PutInto `0x32A46
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-KRoomInfo
+m_RoomInfo: KRoomInfo
     CHAR     m_RoomType
     UINT     m_uiRoomListID
     WSTRING  m_RoomName
@@ -19527,13 +19534,13 @@ KRoomInfo
     CHAR     m_cGetItemType
     CHAR     m_cDungeonMode
     INT      m_iBattleFieldID
-    MAP<SHORT,INT>          ; i32 count, then count × (key, value), ascending key order
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
         key:
             SHORT
         value:
             INT
     BOOL     m_bDefenceDungeonOpen
-VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
     KRoomSlotInfo
         CHAR     m_Index
         CHAR     m_SlotState
@@ -19542,7 +19549,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
         BOOL     m_bPitIn
         BOOL     m_bTrade
         INT      m_TeamNum
-        KRoomUserInfo
+        m_kRoomUserInfo: KRoomUserInfo
             INT64    m_iGSUID
             INT64    m_iOwnerUserUID
             SHORT    m_sServerGroupID
@@ -19559,7 +19566,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             WSTRING  m_wstrInternalIP
             USHORT   m_usInternalPort
             INT64    m_iPartyUID
-            VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
                 KGamePlayStatus
                     INT      m_iMaxHP
                     INT      m_iCurHP
@@ -19569,37 +19576,37 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     CHAR     m_cCurHyperCount
                     CHAR     m_cCharAbilType
                     INT      m_iCharAbilCount
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-                    SET<INT>                ; i32 count, then count × element (ascending key order)
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
                         INT
-                    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
                         key:
                             INT
                         value:
                             INT
-            VECTOR<KBuffInfo>       ; i32 count, then count × element, in order
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
                 KBuffInfo
-                    KBuffFactor
-                        VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
                             KBuffBehaviorFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
                             KBuffFinalizerFactor
                                 UINT     m_uiType
-                                VECTOR<FLOAT>           ; i32 count, then count × element, in order
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
                                     FLOAT
-                        KBuffIdentity
+                        m_BuffIdentity: KBuffIdentity
                             INT      m_eBuffTempletID
                             UINT     m_uiUniqueNum
                         FLOAT    m_fAccumulationMultiplier
@@ -19609,13 +19616,13 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     INT64    m_iBuffStartTime
                     INT64    m_iBuffEndTime
             UCHAR    m_ucLevel
-            KStat
+            m_kGameStat: KStat
                 INT      m_iBaseHP
                 INT      m_iAtkPhysic
                 INT      m_iAtkMagic
                 INT      m_iDefPhysic
                 INT      m_iDefMagic
-            MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
@@ -19623,43 +19630,43 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                         INT64    m_iItemUID
                         CHAR     m_cSlotCategory
                         SHORT    m_sSlotID
-                        KItemInfo
+                        m_kItemInfo: KItemInfo
                             INT      m_iItemID
                             CHAR     m_cUsageType
                             INT      m_iQuantity
                             SHORT    m_sEndurance
                             UCHAR    m_ucSealData
                             CHAR     m_cEnchantLevel
-                            KItemAttributeEnchantInfo
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                                 CHAR     m_cAttribEnchant0
                                 CHAR     m_cAttribEnchant1
                                 CHAR     m_cAttribEnchant2
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
-                            VECTOR<INT>             ; i32 count, then count × element, in order
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                                 INT
                             CHAR     m_cItemState
                             SHORT    m_sPeriod
                             WSTRING  m_wstrExpirationDate
                             UCHAR    m_byteExpandedSocketNum
-            KUnitSkillData
-                KSkillData
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
-                KSkillData
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
                     SHORT    m_iSkillID
                     UCHAR    m_cSkillLevel
                 WSTRING  m_wstrSkillSlotBEndDate
                 CHAR     m_cSkillSlotBExpirationState
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<KSkillData>      ; i32 count, then count × element, in order
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
                     KSkillData
                         SHORT    m_iSkillID
                         UCHAR    m_cSkillLevel
-                VECTOR<INT>             ; i32 count, then count × element, in order
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
                     INT
                 UCHAR    m_nActiveSkillPagesNumber
                 UCHAR    m_nTheNumberOfSkillPagesAvailable
@@ -19675,19 +19682,19 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             BOOL     m_bIsGameBang
             INT      m_iPcBangType
             BOOL     m_bIsObserver
-            MAP<CHAR,FLOAT>         ; i32 count, then count × (key, value), ascending key order
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     CHAR
                 value:
                     FLOAT
             BOOL     m_bIsRingofpvprebirth
             BOOL     m_bIsGuestUser
-            MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
                 key:
                     INT
                 value:
                     KSubQuestInfo
-                        MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
                             key:
                                 INT
                             value:
@@ -19698,7 +19705,7 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iGuildUID
             WSTRING  m_wstrGuildName
             UCHAR    m_ucMemberShipGrade
-            VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
                 KPetInfo
                     INT64    m_iPetUID
                     INT      m_iPetID
@@ -19715,12 +19722,12 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
                     BOOL     m_bAutoLooting
                     BOOL     m_bFreeAutoLooting
                     WSTRING  m_wstrDestroyDate
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bUseItem
             BOOL     m_bComeBackUser
             BOOL     m_bHenirReward
-            SET<INT>                ; i32 count, then count × element (ascending key order)
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
                 INT
             BOOL     m_bEnterCashShop
             INT64    m_iRidingPetUID
@@ -19817,24 +19824,24 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 INT      m_iED
-KInventoryItemInfo
+m_kInventorySlotInfo: KInventoryItemInfo
     INT64    m_iItemUID
     CHAR     m_cSlotCategory
     SHORT    m_sSlotID
-    KItemInfo
+    m_kItemInfo: KItemInfo
         INT      m_iItemID
         CHAR     m_cUsageType
         INT      m_iQuantity
         SHORT    m_sEndurance
         UCHAR    m_ucSealData
         CHAR     m_cEnchantLevel
-        KItemAttributeEnchantInfo
+        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
             CHAR     m_cAttribEnchant0
             CHAR     m_cAttribEnchant1
             CHAR     m_cAttribEnchant2
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
-        VECTOR<INT>             ; i32 count, then count × element, in order
+        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
             INT
         CHAR     m_cItemState
         SHORT    m_sPeriod
@@ -19867,25 +19874,25 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT      m_iOK
 INT      m_iED
 INT64    m_iItemUID
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -19925,7 +19932,7 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 BOOL     m_bIsReply
 INT64    m_iReceiverUID
-KTutorialUnitInfo
+m_kTutorialUnitInfo: KTutorialUnitInfo
     INT64    m_iUnitUID
     UCHAR    m_ucLevel
     WSTRING  m_wstrNickName
@@ -19945,7 +19952,7 @@ event **`0x38A`** (`EGS_UPDATE_AUTO_PARTY_BONUS_INFO_NOT`) · direction **?**
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT,KAutoPartyDungeonBonusInfo>  ; i32 count, then count × (key, value), ascending key order
+m_mapDungeonBonusList  MAP<INT,KAutoPartyDungeonBonusInfo>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -19962,7 +19969,7 @@ event **`0x4D9`** (`EGS_UPDATE_CODE_EVENT_NOT`) · direction **?**
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT,BOOL>           ; i32 count, then count × (key, value), ascending key order
+m_mapEnableCodeEnum  MAP<INT,BOOL>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -19976,7 +19983,7 @@ event **`0x4D8`** (`EGS_UPDATE_DUNGEON_STATUS_NOT`) · direction **?**
 
 _No serializer body located; wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5):_
 ```text
-MAP<INT,BOOL>           ; i32 count, then count × (key, value), ascending key order
+m_mapEnableDungeon  MAP<INT,BOOL>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT
     value:
@@ -20018,11 +20025,11 @@ event **`0xF8`** (`EGS_UPDATE_QUEST_NOT`) · direction **?** · PutInto `0x32A46
 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
-VECTOR<KQuestInstance>  ; i32 count, then count × element, in order
+m_vecQuestInst  VECTOR<KQuestInstance>  ; i32 count, then count × element, in order
     KQuestInstance
         INT      m_iID
         INT64    m_OwnorUnitUID
-        VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
+        m_vecSubQuestInstance  VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
             KSubQuestInstance
                 INT      m_iID
                 UCHAR    m_ucClearData
@@ -20046,26 +20053,26 @@ _The serializer body writes some members through manual loops / inlined nested s
 INT64    m_iUnitUID
 INT64    m_iItemUID
 BOOL     m_bDelete
-KItemInfo
+m_kItemInfo: KItemInfo
     INT      m_iItemID
     CHAR     m_cUsageType
     INT      m_iQuantity
     SHORT    m_sEndurance
     UCHAR    m_ucSealData
     CHAR     m_cEnchantLevel
-    KItemAttributeEnchantInfo
+    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
         CHAR     m_cAttribEnchant0
         CHAR     m_cAttribEnchant1
         CHAR     m_cAttribEnchant2
-    VECTOR<INT>             ; i32 count, then count × element, in order
+    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
         INT
-    VECTOR<INT>             ; i32 count, then count × element, in order
+    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
         INT
     CHAR     m_cItemState
     SHORT    m_sPeriod
     WSTRING  m_wstrExpirationDate
     UCHAR    m_byteExpandedSocketNum
-MAP<INT64,BOOL>         ; i32 count, then count × (key, value), ascending key order
+m_mapOfferState  MAP<INT64,BOOL>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -20086,25 +20093,25 @@ event **`0x45E`** (`EGS_USE_FINALITY_SKILL_ACK`) · direction **?** · PutInto `
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT      m_iOK
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
@@ -20157,31 +20164,31 @@ event **`0x24C`** (`EGS_ZERO_ENDURANCE_ITEM_IN_ROOM_NOT`) · direction **?** · 
 _The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
 ```text
 INT64    m_UnitUID
-VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
         SHORT    m_sSlotID
-        KItemInfo
+        m_kItemInfo: KItemInfo
             INT      m_iItemID
             CHAR     m_cUsageType
             INT      m_iQuantity
             SHORT    m_sEndurance
             UCHAR    m_ucSealData
             CHAR     m_cEnchantLevel
-            KItemAttributeEnchantInfo
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
                 CHAR     m_cAttribEnchant0
                 CHAR     m_cAttribEnchant1
                 CHAR     m_cAttribEnchant2
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
-            VECTOR<INT>             ; i32 count, then count × element, in order
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
                 INT
             CHAR     m_cItemState
             SHORT    m_sPeriod
             WSTRING  m_wstrExpirationDate
             UCHAR    m_byteExpandedSocketNum
-KStat
+m_kGameStat: KStat
     INT      m_iBaseHP
     INT      m_iAtkPhysic
     INT      m_iAtkMagic
@@ -20202,6 +20209,7 @@ KStat
 7. **IDA artifacts.** Some decompiled functions are mislabeled or merged (e.g. calls into `0x33363xxx` appear under `CxImageJPG::CxExifInfo`); several `KncSecurity` parameter types are wrong (e.g. `KSADatabase::GetSA` typed with a `_Tree_node<pair<u16,LanguageInfo>*>`). Offsets and usage were trusted over type names throughout. Opcode-level spot checks were done against `objdump -D -b binary -m i386` output (`file_offset = VA − 0x32830C00`).
 8. **No dynamic verification.** Everything here is static. The crypto constants (default SA keys, IV alphabet, padding scheme, ICV length) were double-checked at the decompilation and (for the serializer primitives) disassembly level, but no live capture was available to confirm.
 9. **Strings.** `STRING`/`WSTRING` lengths are byte counts; `WSTRING` is UTF-16LE with the byte length transmitted (odd byte lengths are rejected by the reader).
+10. **Serializer order is authoritative, and it deviates from declaration order in 4 packets.** The wire layout follows the `SerializeHelper::PutInto`/`GetFrom` bodies, which normally visit every declared member once in `x2.exe.h` declaration order — but four packets were verified (line-by-line against the decompiled bodies) to deviate: `KEGS_RECEIVE_LETTER_NOT` (PutInto `0x32A4C710` writes `m_cScriptType` before `m_wstrLetterTitle`), `KEGS_RELATIONSHIP_INFO_ACK` (Put `0x32A565F0` / Get `0x32A56740` write `m_cMyPosition` before `m_wstrMyChannelName`), `KEGS_RESET_SKILL_ACK` (Put `0x32A4D2A0` / Get `0x32A4D310` write `m_iActiveSkillPageNumber` second, not last), and `KEGS_REPAIR_ITEM_REQ` (Put `0x32A49E80` / Get `0x32A49E90` serialize only `m_vecItemUID` — the declared `m_iItemUID` never reaches the wire). §6 renders these four in serializer-body order with per-packet deviation notes; the remaining 768 were cross-checked programmatically (`analysis/protocol_ref.py --self-test`, T11: 533 payload-compatible / 0 conflicting / 239 artifact-skipped) and follow declaration order.
 
 ## Appendix A — full SERVER_EVENT_ID table
 
