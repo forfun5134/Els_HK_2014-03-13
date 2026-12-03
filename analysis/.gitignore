@@ -1,0 +1,4 @@
+# large reference disassembly — keep out of git
+text_disasm.txt
+# stale superseded outputs
+packet_catalog.json
