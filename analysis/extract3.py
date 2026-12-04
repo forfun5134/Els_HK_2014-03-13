@@ -200,6 +200,56 @@ for va, sig, body in FUNCS:
         GET_T.setdefault(' '.join(tmpl.split()), (va, body)); continue
 
 # direction detection over all function segments
+#
+# Evidence channels, each anchored in one decompiled function:
+#   send: `KSession::SendPacket<T>(...)` (legacy) or `SendPacket<KEGS_X>(...)`
+#         from any class; plus a `SerializeHelper::PutInto(<args> var)` whose
+#         `KEGS_X var` is a local/parameter of that function
+#   recv: `SerializeHelper::GetFrom(&ks, &var)` with a declared `KEGS_X var`
+#         (legacy), an explicit `(KEGS_X *)` cast (legacy), or any
+#         `SerializeHelper::GetFrom(<args> var)` in a function declaring the
+#         packet
+# A function that IS a packet serializer definition is never evidence for its
+# own packet (IDA types the argument as the packet there by construction), and
+# the `this`/`obj` parameter names are ignored.  The added channels exist
+# because IDA frequently types the packet argument as something else at the
+# call site — `std::set<int> *`, `std::allocator<_Tree_node<...>>`,
+# `(KSerializer *)&g`, … — which the legacy regexes miss (12 such packets are
+# documented in analysis/audit_wire_order.py HANDLER_EVIDENCE).
+SER_DEF_RE = re.compile(r'SerializeHelper::(GetFrom|PutInto)\s*[<(]')
+SEND_OPEN_RE = re.compile(r'\bSendPacket<')
+CALL_RE = re.compile(r'SerializeHelper::(GetFrom|PutInto)\s*\((.*?)\)\s*;', re.S)
+DECL_RE = re.compile(r'\b(KEGS_\w+)\s*\**\s*(\w+)\s*[;=)]')
+
+
+def send_packet_types(body):
+    """Packet types passed to `SendPacket<T>(...)` inside one function body.
+
+    The template argument carries qualifiers or nests containers
+    (`KEGS_X const`, `std::vector<KEGS_X>`), so the angle brackets are matched
+    by depth instead of by regex and the first `KEGS_*` name inside is used.
+    Only bodies are scanned: the `KSession::SendPacket<T>` instantiation *is*
+    a function, and its own signature is not a call site.
+    """
+    out = set()
+    for m in SEND_OPEN_RE.finditer(body):
+        i, depth = m.end(), 1
+        while i < len(body) and depth:
+            c = body[i]
+            if c == '<':
+                depth += 1
+            elif c == '>':
+                depth -= 1
+            i += 1
+        tmpl = body[m.end():i - 1]
+        if 'usEventID_' in tmpl:
+            continue                      # template declaration, not a call
+        qm = re.search(r'\b(KEGS_\w+)\b', tmpl)
+        if qm:
+            out.add(qm.group(1))
+    return out
+
+
 for va, sig, body in FUNCS:
     seg = sig + body
     for m in re.finditer(r'KSession::SendPacket<([A-Za-z_][\w:, <>]*?)>\(', seg):
@@ -218,6 +268,20 @@ for va, sig, body in FUNCS:
     # GetFrom call sites with explicit cast
     for m in re.finditer(r'SerializeHelper::GetFrom\([^;]*?\((KEGS_[A-Za-z0-9_]+)\s*\*\)', seg):
         RECV_CALLS.add(m.group(1))
+    # SendPacket<KEGS_X ...> from any class (KSession, CX2ServerProtocol, ...)
+    SEND_CALLS |= send_packet_types(body)
+    if SER_DEF_RE.search(sig):
+        continue                      # this body IS the packet's serializer
+    decls = {}
+    for m in DECL_RE.finditer(seg):
+        if m.group(2) not in ('this', 'obj'):
+            decls.setdefault(m.group(2), m.group(1))
+    if decls:
+        for m in CALL_RE.finditer(seg):
+            kind, args = m.group(1), m.group(2)
+            for var, pkt in decls.items():
+                if re.search(r'\b' + re.escape(var) + r'\b', args):
+                    (RECV_CALLS if kind == 'GetFrom' else SEND_CALLS).add(pkt)
 
 print('PutInto:', len(PUTINTO), 'GetFrom:', len(GETFROM),
       'Put<T>:', len(PUT_T), 'Get<T>:', len(GET_T), flush=True)

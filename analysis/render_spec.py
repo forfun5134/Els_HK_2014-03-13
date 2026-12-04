@@ -558,10 +558,13 @@ NOTES = {
 }
 
 DIR_LABEL = {
-    'C2S': 'C2S — client→server (literal `SendPacket<T>` call site found in binary)',
-    'S2C': 'S2C — server→client (receive-side `GetFrom` dispatch site found)',
-    'BOTH': 'BOTH — send and receive call sites found',
-    '?': '? — direction not statically determined (no literal SendPacket<T> / recognized dispatch site; serializer helpers exist)',
+    'C2S': 'C2S — client→server (a `SendPacket<KEGS_X>(...)` call site, or a '
+           '`SerializeHelper::PutInto` on a declared packet local, found in the binary)',
+    'S2C': 'S2C — server→client (a handler/dispatch function reads a declared packet local '
+           'through `SerializeHelper::GetFrom`)',
+    'BOTH': 'BOTH — send and receive call sites both found',
+    '?': '? — no send/receive call-site evidence in the client binary; payload documented '
+         'from `x2.exe.h`',
 }
 
 def va(x):
@@ -1120,10 +1123,12 @@ A(f'**{len(CAT)} packets** extracted from `KEGS_*` struct serializers (stage-3 e
 A('')
 A('| direction | count | meaning |')
 A('|---|---|---|')
-A(f'| C2S | {stats["C2S"]} | literal `SendPacket<T>` call site found in the binary |')
-A(f'| S2C | {stats["S2C"]} | receive-side `GetFrom` dispatch site found |')
-A(f'| BOTH | {stats["BOTH"]} | both send and receive sites found |')
-A(f'| ? | {stats["?"]} | neither — payload still documented (serializer helpers exist) |')
+A(f'| C2S | {stats["C2S"]} | `SendPacket<KEGS_X>(...)` call site, or `SerializeHelper::PutInto` '
+  'on a declared packet local |')
+A(f'| S2C | {stats["S2C"]} | handler/dispatch function reads a declared packet local through '
+  '`SerializeHelper::GetFrom` |')
+A(f'| BOTH | {stats["BOTH"]} | send and receive call sites both found |')
+A(f'| ? | {stats["?"]} | no call-site evidence — payload still documented from `x2.exe.h` |')
 A('')
 A('Payloads below are the **decrypted, decompressed `KEvent.m_kbuff` contents** — i.e. what '
   'follows the envelope of §4.1 on the wire. `PutInto`/`GetFrom` VAs point at the '
@@ -1147,18 +1152,30 @@ A('---')
 A('')
 A('## 7. Caveats and known gaps')
 A('')
-A('1. **Direction `?` (152 packets).** No literal `KSession::SendPacket<KEGS_X>` call site and '
-  'no recognizable receive-dispatch site was found; these are sent/received through indirect '
-  'paths (event-id variables, wrapper functions, relay between internal sessions). Their '
-  'serializer helpers exist, so payloads are still fully documented. 8 packets marked `BOTH` '
-  'appear on both sides (internal relay/GM tooling).')
+A(f'1. **Direction `?` ({stats["?"]} packets).** No send or receive call-site evidence exists '
+  'for these. Most are named in `data/x2.exe.c` only inside their own `SerializeHelper` '
+  'definitions — the client compiles the serializer but never builds nor parses the packet, so '
+  'they are server-side payloads kept in the binary for symmetry; one (`KEGS_ADD_ON_STAT_REQ`) '
+  'is referenced only through its nested enum `KEGS_ADD_ON_STAT_REQ::ADD_ON_STAT` and log '
+  'printers; and two — `KEGS_BUFF_SKILL_INFO_CONVEY_NOT`, `KEGS_JOIN_PARTY_INVITE_DENY_NOT` — '
+  'are named nowhere at all, i.e. dead struct/enum entries (`DEAD_PACKETS` in '
+  '`analysis/audit_wire_order.py`). Layouts are still fully documented from `x2.exe.h`. '
+  'Direction is inferred from call sites alone (§6): a `SendPacket<KEGS_X …>(...)` invocation '
+  '(the template argument may carry `const` or nest a container) or a `SerializeHelper::PutInto` '
+  'on a declared packet local counts as C2S evidence; a `SerializeHelper::GetFrom` on a declared '
+  'packet local counts as S2C evidence. A function that *is* the packet serializer body is never '
+  'counted as evidence for it, so IDA type confusion at the call site (`(std::set<int> *)&kEvent`, '
+  '`(KSerializer *)&g`, …) no longer hides the packet. '
+  f'{stats["BOTH"]} packets are marked `BOTH` — the client both builds and parses them '
+  '(internal relay, GM tooling, or a shared request/notify struct).')
 A('2. **14 packets without a `SerializeHelper::PutInto` body** (map/set/string-heavy; written '
   'inline via `KSerializer::Put<container>` or raw member writes): '
   + ', '.join(f'`{k}`' for k in sorted(
       k for k, v in CAT.items() if not v.get('putinto_va') and not v.get('wire_fields')))
   + '. Layouts are documented from `x2.exe.h` where available; per-packet notes give the '
-  'container shape. `KEGS_BOSS_FIELD_LOG_NOT` is written as two consecutive '
-  '`Put<std::map<i64,i64>>` blocks (verified at its send site).')
+  'container shape. `KEGS_BOSS_FIELD_LOG_NOT` is written by `SerializeHelper::PutInto` '
+  '@`0x32A40440` as two consecutive `KSerializer::Put<std::map<__int64,__int64>>` calls '
+  '(verified at its send site @`0x32E50F00`).')
 A(f'3. **{n_noget} packets without a located `GetFrom` body** — the send-side layout is '
   'authoritative; the receive path deserializes identically (the serializer is symmetric). '
   'Names include the GM `KEGS_ADMIN_*_REQ` family and several `*_NOT` packets.')
@@ -1218,9 +1235,10 @@ A('10. **Serializer order is authoritative, and it deviates from declaration ord
     'offset-0 folding: **753 exact matches, the 4 deviations re-confirmed, 1 reviewed false '
     'positive** (`KEGS_SELECT_UNIT_1_NOT`: IDA type confusion hides 8 members behind '
     'offset-anchored casts of the wrong neighbours; both bodies were verified member-by-member '
-    '— all 18 are serialized in declaration order), 1 GetFrom-only packet, 13 packets with no '
-    'serializer body at all (rendered from the struct definition). Zero unexplained '
-    'discrepancies.')
+    '— all 18 are serialized in declaration order), 1 GetFrom-only packet, 11 packets the '
+    'catalog never indexed a serializer VA for but which are proven present through their '
+    'handler/sender call sites (`HANDLER_EVIDENCE`), and 2 dead struct/enum entries with no '
+    'serializer at all (`DEAD_PACKETS`). Zero unexplained discrepancies.')
 A('')
 
 # ---------------------------------------------------------------- appendix A

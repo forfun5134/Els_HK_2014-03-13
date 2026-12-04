@@ -2723,7 +2723,7 @@
  "KEGS_ADMIN_HERO_PVP_USER_CONNECTION_NOT": {
   "event_id": 1005,
   "event_name": "EGS_ADMIN_HERO_PVP_USER_CONNECTION_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a558c0",
   "getfrom_va": "0x32a55960",
   "wire_fields": [
@@ -4506,7 +4506,7 @@
    ],
    [
     "gap1BA",
-    "_BYTE[]"
+    "_BYTE[16]"
    ]
   ]
  },
@@ -4555,7 +4555,7 @@
  "KEGS_ADMIN_NOTIFY_HERO_PVP_USER_REQ": {
   "event_id": 963,
   "event_name": "EGS_ADMIN_NOTIFY_HERO_PVP_USER_REQ",
-  "direction": "C2S",
+  "direction": "BOTH",
   "putinto_va": "0x32a55830",
   "getfrom_va": "0x32a55880",
   "wire_fields": [
@@ -6321,7 +6321,7 @@
  "KEGS_ADMIN_SHOW_ED_CHEAT_ACK": {
   "event_id": 770,
   "event_name": "EGS_ADMIN_SHOW_ED_CHEAT_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a52730",
   "getfrom_va": "0x32a52770",
   "wire_fields": [
@@ -6707,7 +6707,7 @@
  "KEGS_ALL_COMPLETED_QUEST_COMPLETE_REQ": {
   "event_id": 253,
   "event_name": "EGS_ALL_COMPLETED_QUEST_COMPLETE_REQ",
-  "direction": "?",
+  "direction": "C2S",
   "putinto_va": "0x32a471c0",
   "getfrom_va": "0x32a47280",
   "wire_fields": [
@@ -8177,7 +8177,7 @@
  "KEGS_AUTO_PARTY_CLOSE_NOT": {
   "event_id": 903,
   "event_name": "EGS_AUTO_PARTY_CLOSE_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a54800",
   "getfrom_va": "0x32a54830",
   "wire_fields": [
@@ -9761,7 +9761,7 @@
  "KEGS_BILL_INVENTORY_INQUIRY_ACK": {
   "event_id": 1184,
   "event_name": "EGS_BILL_INVENTORY_INQUIRY_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a59640",
   "getfrom_va": "0x32a598b0",
   "wire_fields": [
@@ -10135,7 +10135,7 @@
  "KEGS_BILL_PRODUCT_INFO_ACK": {
   "event_id": 1182,
   "event_name": "EGS_BILL_PRODUCT_INFO_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a593d0",
   "getfrom_va": null,
   "wire_fields": [
@@ -10449,7 +10449,7 @@
  "KEGS_BREAK_UP_NOT": {
   "event_id": 1050,
   "event_name": "EGS_BREAK_UP_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a57990",
   "getfrom_va": "0x32a579a0",
   "wire_fields": [
@@ -10612,7 +10612,7 @@
  "KEGS_BUY_CASH_ITEM_ACK": {
   "event_id": 490,
   "event_name": "EGS_BUY_CASH_ITEM_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4cbf0",
   "getfrom_va": "0x32a4cc30",
   "wire_fields": [
@@ -10976,7 +10976,7 @@
  "KEGS_BUY_ED_ITEM_ACK": {
   "event_id": 240,
   "event_name": "EGS_BUY_ED_ITEM_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a46ca0",
   "getfrom_va": "0x32a46cf0",
   "wire_fields": [
@@ -13161,7 +13161,7 @@
    ],
    [
     "gap1FA",
-    "_BYTE[]"
+    "_BYTE[16]"
    ]
   ]
  },
@@ -13989,7 +13989,7 @@
  "KEGS_CALL_MY_LOVER_ROOM_NOT": {
   "event_id": 1033,
   "event_name": "EGS_CALL_MY_LOVER_ROOM_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a57030",
   "getfrom_va": "0x32a570c0",
   "wire_fields": [
@@ -14311,7 +14311,7 @@
  "KEGS_CALL_MY_LOVER_VILLAGE_NOT": {
   "event_id": 1032,
   "event_name": "EGS_CALL_MY_LOVER_VILLAGE_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a56ce0",
   "getfrom_va": "0x32a56da0",
   "wire_fields": [
@@ -16128,7 +16128,7 @@
  "KEGS_CHANGE_GUILD_MEMBER_GRADE_ACK": {
   "event_id": 656,
   "event_name": "EGS_CHANGE_GUILD_MEMBER_GRADE_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a50110",
   "getfrom_va": "0x32a50150",
   "wire_fields": [
@@ -18490,7 +18490,7 @@
    ],
    [
     "gap1B6",
-    "_BYTE[]"
+    "_BYTE[16]"
    ]
   ]
  },
@@ -19138,7 +19138,7 @@
  "KEGS_CHANGE_NICK_NAME_ACK": {
   "event_id": 432,
   "event_name": "EGS_CHANGE_NICK_NAME_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4ae40",
   "getfrom_va": "0x32a4aea0",
   "wire_fields": [
@@ -20322,7 +20322,7 @@
  "KEGS_CHANGE_PSHOP_AGENCY_EXPIRATION_NOT": {
   "event_id": 793,
   "event_name": "EGS_CHANGE_PSHOP_AGENCY_EXPIRATION_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a52980",
   "getfrom_va": "0x32a529b0",
   "wire_fields": [
@@ -20457,7 +20457,7 @@
  "KEGS_CHANGE_PVP_ROOM_NAME_ACK": {
   "event_id": 1193,
   "event_name": "EGS_CHANGE_PVP_ROOM_NAME_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a40e10",
   "getfrom_va": null,
   "wire_fields": [
@@ -20489,7 +20489,7 @@
  "KEGS_CHANGE_PVP_ROOM_NAME_NOT": {
   "event_id": 1194,
   "event_name": "EGS_CHANGE_PVP_ROOM_NAME_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a40e70",
   "getfrom_va": null,
   "wire_fields": [
@@ -20652,7 +20652,7 @@
  "KEGS_CHANGE_RANDOM_QUEST_NOT": {
   "event_id": 865,
   "event_name": "EGS_CHANGE_RANDOM_QUEST_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": null,
   "getfrom_va": null,
   "wire_fields": null,
@@ -23199,7 +23199,7 @@
  "KEGS_CHAT_NOT": {
   "event_id": 138,
   "event_name": "EGS_CHAT_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a43970",
   "getfrom_va": "0x32a43a00",
   "wire_fields": [
@@ -23688,7 +23688,7 @@
  "KEGS_CHECK_BREAK_UP_ACK": {
   "event_id": 1047,
   "event_name": "EGS_CHECK_BREAK_UP_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a578f0",
   "getfrom_va": "0x32a57940",
   "wire_fields": [
@@ -23841,7 +23841,7 @@
  "KEGS_CHECK_EXIST_MONSTER_UID_REQ": {
   "event_id": 976,
   "event_name": "EGS_CHECK_EXIST_MONSTER_UID_REQ",
-  "direction": "?",
+  "direction": "C2S",
   "putinto_va": "0x32a55be0",
   "getfrom_va": "0x32a55bf0",
   "wire_fields": [
@@ -23872,7 +23872,7 @@
  "KEGS_CHECK_INVALID_ROOM_NOT": {
   "event_id": 277,
   "event_name": "EGS_CHECK_INVALID_ROOM_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a47850",
   "getfrom_va": "0x32a47880",
   "wire_fields": [
@@ -23917,7 +23917,7 @@
  "KEGS_CHECK_MACHINE_ID_ACK": {
   "event_id": 855,
   "event_name": "EGS_CHECK_MACHINE_ID_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a539c0",
   "getfrom_va": "0x32a539f0",
   "wire_fields": [
@@ -25049,7 +25049,7 @@
  "KEGS_CONNECT_CHANNEL_CHANGE_ACK": {
   "event_id": 59,
   "event_name": "EGS_CONNECT_CHANNEL_CHANGE_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a42080",
   "getfrom_va": "0x32a421a0",
   "wire_fields": [
@@ -26152,7 +26152,7 @@
  "KEGS_COUPLE_PROPOSE_NOT": {
   "event_id": 1017,
   "event_name": "EGS_COUPLE_PROPOSE_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a562e0",
   "getfrom_va": null,
   "wire_fields": [
@@ -26206,7 +26206,7 @@
  "KEGS_COUPLE_PROPOSE_RESULT_NOT": {
   "event_id": 1019,
   "event_name": "EGS_COUPLE_PROPOSE_RESULT_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a56470",
   "getfrom_va": "0x32a564f0",
   "wire_fields": [
@@ -28491,7 +28491,7 @@
  "KEGS_CREATE_ROOM_ACK": {
   "event_id": 92,
   "event_name": "EGS_CREATE_ROOM_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a42930",
   "getfrom_va": "0x32a429b0",
   "wire_fields": [
@@ -28673,7 +28673,7 @@
  "KEGS_CREATE_TC_ROOM_ACK": {
   "event_id": 406,
   "event_name": "EGS_CREATE_TC_ROOM_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a42bc0",
   "getfrom_va": "0x32a42c90",
   "wire_fields": [
@@ -30721,7 +30721,7 @@
    ],
    [
     "gap1C2",
-    "_BYTE[]"
+    "_BYTE[16]"
    ]
   ]
  },
@@ -30786,7 +30786,7 @@
  "KEGS_CREATE_TUTORIAL_ROOM_ACK": {
   "event_id": 94,
   "event_name": "EGS_CREATE_TUTORIAL_ROOM_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a42ab0",
   "getfrom_va": "0x32a42b20",
   "wire_fields": [
@@ -30903,7 +30903,7 @@
  "KEGS_CREATE_UNIT_ACK": {
   "event_id": 37,
   "event_name": "EGS_CREATE_UNIT_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a41860",
   "getfrom_va": "0x32a418d0",
   "wire_fields": [
@@ -32447,7 +32447,7 @@
    ],
    [
     "gap1BA",
-    "_BYTE[]"
+    "_BYTE[16]"
    ],
    [
     "m_vecSkillSlot",
@@ -32494,7 +32494,7 @@
  "KEGS_CUBE_IN_ITEM_MAPPING_NOT": {
   "event_id": 1275,
   "event_name": "EGS_CUBE_IN_ITEM_MAPPING_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": null,
   "getfrom_va": null,
   "wire_fields": null,
@@ -32509,7 +32509,7 @@
  "KEGS_CURRENT_KILL_SCORE_NOT": {
   "event_id": 158,
   "event_name": "EGS_CURRENT_KILL_SCORE_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a43fb0",
   "getfrom_va": null,
   "wire_fields": [
@@ -32624,7 +32624,7 @@
  "KEGS_CURRENT_TIME_ACK": {
   "event_id": 508,
   "event_name": "EGS_CURRENT_TIME_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4d380",
   "getfrom_va": null,
   "wire_fields": [
@@ -33170,7 +33170,7 @@
  "KEGS_DECISION_ENTER_DEFENCE_DUNGEON_NOT": {
   "event_id": 1006,
   "event_name": "EGS_DECISION_ENTER_DEFENCE_DUNGEON_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a55f30",
   "getfrom_va": "0x32a55fa0",
   "wire_fields": [
@@ -33229,7 +33229,7 @@
  "KEGS_DECREASE_ENDURANCE_NOT": {
   "event_id": 587,
   "event_name": "EGS_DECREASE_ENDURANCE_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4eaf0",
   "getfrom_va": null,
   "wire_fields": [
@@ -33935,7 +33935,7 @@
  "KEGS_DELETE_ITEM_ACK": {
   "event_id": 272,
   "event_name": "EGS_DELETE_ITEM_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a47700",
   "getfrom_va": "0x32a47730",
   "wire_fields": [
@@ -36211,7 +36211,7 @@
  "KEGS_EAT_SPECIAL_FEED_NOT": {
   "event_id": 824,
   "event_name": "EGS_EAT_SPECIAL_FEED_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a53210",
   "getfrom_va": "0x32a53270",
   "wire_fields": [
@@ -39518,7 +39518,7 @@
    ],
    [
     "gap1BB",
-    "_BYTE[]"
+    "_BYTE[16]"
    ]
   ]
  },
@@ -39795,7 +39795,7 @@
  "KEGS_ENTRY_POINT_GET_CHANNEL_LIST_ACK": {
   "event_id": 1167,
   "event_name": "EGS_ENTRY_POINT_GET_CHANNEL_LIST_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": null,
   "getfrom_va": null,
   "wire_fields": null,
@@ -40283,7 +40283,7 @@
  "KEGS_EXPAND_BANK_SLOT_NOT": {
   "event_id": 632,
   "event_name": "EGS_EXPAND_BANK_SLOT_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": null,
   "getfrom_va": null,
   "wire_fields": null,
@@ -40586,7 +40586,7 @@
  "KEGS_EXPIRE_CASH_SKILL_POINT_NOT": {
   "event_id": 308,
   "event_name": "EGS_EXPIRE_CASH_SKILL_POINT_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4ee40",
   "getfrom_va": "0x32a4ef70",
   "wire_fields": [
@@ -40794,7 +40794,7 @@
  "KEGS_FEED_PETS_ACK": {
   "event_id": 757,
   "event_name": "EGS_FEED_PETS_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a52300",
   "getfrom_va": "0x32a52340",
   "wire_fields": [
@@ -41590,7 +41590,7 @@
  "KEGS_FORCED_EXIT_VOTE_ACK": {
   "event_id": 969,
   "event_name": "EGS_FORCED_EXIT_VOTE_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a55af0",
   "getfrom_va": "0x32a55b20",
   "wire_fields": [
@@ -41770,7 +41770,7 @@
  "KEGS_FRIEND_POSITION_UPDATE_NOT": {
   "event_id": 622,
   "event_name": "EGS_FRIEND_POSITION_UPDATE_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": null,
   "getfrom_va": null,
   "wire_fields": null,
@@ -41949,7 +41949,7 @@
  "KEGS_GAME_START_PVP_MATCH_NOT": {
   "event_id": 842,
   "event_name": "EGS_GAME_START_PVP_MATCH_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a53760",
   "getfrom_va": "0x32a53860",
   "wire_fields": [
@@ -42182,7 +42182,7 @@
  "KEGS_GET_ADVERTISEMENT_EVENT_ACK": {
   "event_id": 1236,
   "event_name": "EGS_GET_ADVERTISEMENT_EVENT_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a5a210",
   "getfrom_va": "0x32a5a220",
   "wire_fields": [
@@ -42221,7 +42221,7 @@
  "KEGS_GET_APPLY_JOIN_GUILD_LIST_ACK": {
   "event_id": 718,
   "event_name": "EGS_GET_APPLY_JOIN_GUILD_LIST_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a51030",
   "getfrom_va": "0x32a51190",
   "wire_fields": [
@@ -42681,7 +42681,7 @@
  "KEGS_GET_GUILD_AD_LIST_ACK": {
   "event_id": 708,
   "event_name": "EGS_GET_GUILD_AD_LIST_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a50cf0",
   "getfrom_va": "0x32a50d70",
   "wire_fields": [
@@ -43500,7 +43500,7 @@
  "KEGS_GET_ITEM_FROM_LETTER_ACK": {
   "event_id": 481,
   "event_name": "EGS_GET_ITEM_FROM_LETTER_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4c880",
   "getfrom_va": "0x32a4c8f0",
   "wire_fields": [
@@ -44780,7 +44780,7 @@
  "KEGS_GET_MY_BANK_INFO_ACK": {
   "event_id": 631,
   "event_name": "EGS_GET_MY_BANK_INFO_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": null,
   "getfrom_va": null,
   "wire_fields": null,
@@ -45283,7 +45283,7 @@
  "KEGS_GET_POST_LETTER_LIST_ACK": {
   "event_id": 473,
   "event_name": "EGS_GET_POST_LETTER_LIST_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4c270",
   "getfrom_va": "0x32a4c3a0",
   "wire_fields": [
@@ -48145,7 +48145,7 @@
  "KEGS_GET_TEMP_ITEM_ACK": {
   "event_id": 223,
   "event_name": "EGS_GET_TEMP_ITEM_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a46590",
   "getfrom_va": "0x32a465e0",
   "wire_fields": [
@@ -48535,7 +48535,7 @@
  "KEGS_GET_WISH_LIST_ACK": {
   "event_id": 510,
   "event_name": "EGS_GET_WISH_LIST_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": null,
   "getfrom_va": null,
   "wire_fields": null,
@@ -48579,7 +48579,7 @@
  "KEGS_GLOBAL_MISSION_UPDATE_NOT": {
   "event_id": 1289,
   "event_name": "EGS_GLOBAL_MISSION_UPDATE_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a5a760",
   "getfrom_va": null,
   "wire_fields": [
@@ -48664,7 +48664,7 @@
  "KEGS_GUILD_INFO_NOT": {
   "event_id": 643,
   "event_name": "EGS_GUILD_INFO_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a3b7d0",
   "getfrom_va": "0x32a3b820",
   "wire_fields": [
@@ -49140,7 +49140,7 @@
  "KEGS_GUILD_MESSAGE_NOT": {
   "event_id": 647,
   "event_name": "EGS_GUILD_MESSAGE_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4fda0",
   "getfrom_va": "0x32a4fe10",
   "wire_fields": [
@@ -50879,7 +50879,7 @@
    ],
    [
     "gap19E",
-    "_BYTE[]"
+    "_BYTE[16]"
    ],
    [
     "m_bObserver",
@@ -51117,7 +51117,7 @@
  "KEGS_INVITE_GUILD_REPLY_DENY_NOT": {
   "event_id": 653,
   "event_name": "EGS_INVITE_GUILD_REPLY_DENY_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a50040",
   "getfrom_va": null,
   "wire_fields": [
@@ -51242,7 +51242,7 @@
  "KEGS_INVITE_PARTY_ACK": {
   "event_id": 317,
   "event_name": "EGS_INVITE_PARTY_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a488d0",
   "getfrom_va": "0x32a48930",
   "wire_fields": [
@@ -51364,7 +51364,7 @@
  "KEGS_INVITE_PARTY_NOT": {
   "event_id": 318,
   "event_name": "EGS_INVITE_PARTY_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a48980",
   "getfrom_va": "0x32a48a00",
   "wire_fields": [
@@ -51734,7 +51734,7 @@
  "KEGS_INVITE_PVP_ROOM_NOT": {
   "event_id": 79,
   "event_name": "EGS_INVITE_PVP_ROOM_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a451f0",
   "getfrom_va": null,
   "wire_fields": [
@@ -52559,7 +52559,7 @@
  "KEGS_ITEM_EXCHANGE_ACK": {
   "event_id": 560,
   "event_name": "EGS_ITEM_EXCHANGE_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a3fb80",
   "getfrom_va": "0x32a3fbd0",
   "wire_fields": [
@@ -53077,7 +53077,7 @@
  "KEGS_ITEM_EXTRACT_ACK": {
   "event_id": 1116,
   "event_name": "EGS_ITEM_EXTRACT_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a58630",
   "getfrom_va": "0x32a58670",
   "wire_fields": [
@@ -54417,7 +54417,7 @@
  "KEGS_JOIN_MY_PSHOP_AGENCY_ACK": {
   "event_id": 797,
   "event_name": "EGS_JOIN_MY_PSHOP_AGENCY_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a52a10",
   "getfrom_va": "0x32a52a80",
   "wire_fields": [
@@ -54948,7 +54948,7 @@
  "KEGS_JOIN_PARTY_NOT": {
   "event_id": 321,
   "event_name": "EGS_JOIN_PARTY_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a48b60",
   "getfrom_va": "0x32a48c10",
   "wire_fields": [
@@ -55391,7 +55391,7 @@
  "KEGS_JOIN_PERSONAL_SHOP_ACK": {
   "event_id": 453,
   "event_name": "EGS_JOIN_PERSONAL_SHOP_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4b650",
   "getfrom_va": "0x32a4b6a0",
   "wire_fields": [
@@ -55887,7 +55887,7 @@
  "KEGS_JOIN_ROOM_ACK": {
   "event_id": 96,
   "event_name": "EGS_JOIN_ROOM_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a42f20",
   "getfrom_va": "0x32a42fa0",
   "wire_fields": [
@@ -56156,7 +56156,7 @@
    ],
    [
     "gap199",
-    "_BYTE[]"
+    "_BYTE[16]"
    ],
    [
     "m_StartPosIndex",
@@ -56244,7 +56244,7 @@
  "KEGS_JOIN_SQUARE_ACK": {
   "event_id": 99,
   "event_name": "EGS_JOIN_SQUARE_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a480d0",
   "getfrom_va": "0x32a48150",
   "wire_fields": [
@@ -57832,7 +57832,7 @@
  "KEGS_LEAVE_PARTY_NOT": {
   "event_id": 327,
   "event_name": "EGS_LEAVE_PARTY_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a48e90",
   "getfrom_va": "0x32a48f10",
   "wire_fields": [
@@ -59005,7 +59005,7 @@
  "KEGS_MEGAPHONE_MESSAGE_NOT": {
   "event_id": 592,
   "event_name": "EGS_MEGAPHONE_MESSAGE_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4f270",
   "getfrom_va": null,
   "wire_fields": [
@@ -59322,7 +59322,7 @@
  "KEGS_MY_UNIT_AND_INVENTORY_INFO_LIST_ACK": {
   "event_id": 35,
   "event_name": "EGS_MY_UNIT_AND_INVENTORY_INFO_LIST_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a41750",
   "getfrom_va": "0x32a417a0",
   "wire_fields": [
@@ -61103,7 +61103,7 @@
  "KEGS_NEW_BLACKLIST_USER_ACK": {
   "event_id": 362,
   "event_name": "EGS_NEW_BLACKLIST_USER_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a494e0",
   "getfrom_va": "0x32a49530",
   "wire_fields": [
@@ -61188,7 +61188,7 @@
  "KEGS_NEW_CHARACTER_TRADE_BLOCK_MSG_NOT": {
   "event_id": 1199,
   "event_name": "EGS_NEW_CHARACTER_TRADE_BLOCK_MSG_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a59b90",
   "getfrom_va": null,
   "wire_fields": [
@@ -61546,7 +61546,7 @@
  "KEGS_NEW_QUEST_NOT": {
   "event_id": 245,
   "event_name": "EGS_NEW_QUEST_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a46e80",
   "getfrom_va": "0x32a46eb0",
   "wire_fields": [
@@ -62109,7 +62109,7 @@
  "KEGS_NOTIFY_MSG_REQ": {
   "event_id": 229,
   "event_name": "EGS_NOTIFY_MSG_REQ",
-  "direction": "C2S",
+  "direction": "BOTH",
   "putinto_va": "0x32a46840",
   "getfrom_va": "0x32a46890",
   "wire_fields": [
@@ -63220,7 +63220,7 @@
  "KEGS_NPC_UNIT_DIE_REQ": {
   "event_id": 180,
   "event_name": "EGS_NPC_UNIT_DIE_REQ",
-  "direction": "?",
+  "direction": "C2S",
   "putinto_va": "0x32a45770",
   "getfrom_va": "0x32a45820",
   "wire_fields": [
@@ -63443,7 +63443,7 @@
  "KEGS_OPEN_PVP_ROOM_LIST_ACK": {
   "event_id": 74,
   "event_name": "EGS_OPEN_PVP_ROOM_LIST_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a44f40",
   "getfrom_va": "0x32a45020",
   "wire_fields": [
@@ -63564,7 +63564,7 @@
  "KEGS_OPEN_RANDOM_ITEM_ACK": {
   "event_id": 414,
   "event_name": "EGS_OPEN_RANDOM_ITEM_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4a0d0",
   "getfrom_va": "0x32a4a140",
   "wire_fields": [
@@ -64898,7 +64898,7 @@
  "KEGS_PC_BANG_AUTH_RESULT_NOT": {
   "event_id": 726,
   "event_name": "EGS_PC_BANG_AUTH_RESULT_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a51520",
   "getfrom_va": "0x32a51550",
   "wire_fields": [
@@ -66435,7 +66435,7 @@
  "KEGS_PRESENT_MESSAGE_TO_RECEIVER_NOT": {
   "event_id": 523,
   "event_name": "EGS_PRESENT_MESSAGE_TO_RECEIVER_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4d6b0",
   "getfrom_va": null,
   "wire_fields": [
@@ -66580,7 +66580,7 @@
  "KEGS_PSHOP_AGENCY_MESSAGE_NOT": {
   "event_id": 800,
   "event_name": "EGS_PSHOP_AGENCY_MESSAGE_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a52af0",
   "getfrom_va": "0x32a52b50",
   "wire_fields": [
@@ -67137,7 +67137,7 @@
  "KEGS_QUEST_COMPLETE_ACK": {
   "event_id": 250,
   "event_name": "EGS_QUEST_COMPLETE_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a47010",
   "getfrom_va": "0x32a470e0",
   "wire_fields": [
@@ -68278,7 +68278,7 @@
  "KEGS_RECEIVE_LETTER_NOT": {
   "event_id": 477,
   "event_name": "EGS_RECEIVE_LETTER_NOT",
-  "direction": "?",
+  "direction": "BOTH",
   "putinto_va": "0x32a4c710",
   "getfrom_va": null,
   "wire_fields": [
@@ -68340,7 +68340,7 @@
  "KEGS_RECOMMEND_USER_ACK": {
   "event_id": 468,
   "event_name": "EGS_RECOMMEND_USER_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4bfa0",
   "getfrom_va": "0x32a4bfd0",
   "wire_fields": [
@@ -68478,7 +68478,7 @@
  "KEGS_RECOMMEND_USER_RESULT_NOT": {
   "event_id": 469,
   "event_name": "EGS_RECOMMEND_USER_RESULT_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4c000",
   "getfrom_va": "0x32a4c070",
   "wire_fields": [
@@ -69160,7 +69160,7 @@
  "KEGS_REG_AUTO_PARTY_WAIT_LIST_SUCCESS_NOT": {
   "event_id": 897,
   "event_name": "EGS_REG_AUTO_PARTY_WAIT_LIST_SUCCESS_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a54650",
   "getfrom_va": "0x32a546b0",
   "wire_fields": [
@@ -70521,7 +70521,7 @@
  "KEGS_RELATIONSHIP_EFFECT_NOT": {
   "event_id": 1023,
   "event_name": "EGS_RELATIONSHIP_EFFECT_NOT",
-  "direction": "C2S",
+  "direction": "BOTH",
   "putinto_va": "0x32a56870",
   "getfrom_va": "0x32a568d0",
   "wire_fields": [
@@ -72313,7 +72313,7 @@
  "KEGS_REQUEST_TRADE_DENY_NOT": {
   "event_id": 382,
   "event_name": "EGS_REQUEST_TRADE_DENY_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a499d0",
   "getfrom_va": "0x32a49a00",
   "wire_fields": [
@@ -72477,7 +72477,7 @@
  "KEGS_REQUEST_TUTORIAL_REPLY_NOT": {
   "event_id": 503,
   "event_name": "EGS_REQUEST_TUTORIAL_REPLY_NOT",
-  "direction": "C2S",
+  "direction": "BOTH",
   "putinto_va": "0x32a4d020",
   "getfrom_va": "0x32a4d070",
   "wire_fields": [
@@ -72952,7 +72952,7 @@
  "KEGS_RESET_GUILD_SKILL_NOT": {
   "event_id": 682,
   "event_name": "EGS_RESET_GUILD_SKILL_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a50670",
   "getfrom_va": "0x32a506b0",
   "wire_fields": [
@@ -82076,7 +82076,7 @@
  "KEGS_SELL_ED_ITEM_ACK": {
   "event_id": 242,
   "event_name": "EGS_SELL_ED_ITEM_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a46da0",
   "getfrom_va": "0x32a46de0",
   "wire_fields": [
@@ -82961,7 +82961,7 @@
  "KEGS_SERVER_CHECK_HACK_USER_REQ": {
   "event_id": 913,
   "event_name": "EGS_SERVER_CHECK_HACK_USER_REQ",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a51ce0",
   "getfrom_va": "0x32a51d00",
   "wire_fields": [
@@ -83167,7 +83167,7 @@
  "KEGS_SKILL_SLOT_CHANGE_ITEM_NOT": {
   "event_id": 776,
   "event_name": "EGS_SKILL_SLOT_CHANGE_ITEM_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a52920",
   "getfrom_va": "0x32a52950",
   "wire_fields": [
@@ -83615,7 +83615,7 @@
  "KEGS_SOCKET_ITEM_ACK": {
   "event_id": 465,
   "event_name": "EGS_SOCKET_ITEM_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4bd60",
   "getfrom_va": "0x32a4bdb0",
   "wire_fields": [
@@ -84671,7 +84671,7 @@
  "KEGS_START_WEDDING_ASK_ACK": {
   "event_id": 1054,
   "event_name": "EGS_START_WEDDING_ASK_ACK",
-  "direction": "C2S",
+  "direction": "BOTH",
   "putinto_va": "0x32a579b0",
   "getfrom_va": "0x32a579d0",
   "wire_fields": [
@@ -85293,7 +85293,7 @@
    ],
    [
     "gap19A",
-    "_BYTE[]"
+    "_BYTE[16]"
    ]
   ]
  },
@@ -86496,7 +86496,7 @@
  "KEGS_SUMMON_PET_NOT": {
   "event_id": 749,
   "event_name": "EGS_SUMMON_PET_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a51fd0",
   "getfrom_va": "0x32a52000",
   "wire_fields": [
@@ -88076,7 +88076,7 @@
  "KEGS_TUTORIAL_UPDATE_UNIT_INFO_NOT": {
   "event_id": 499,
   "event_name": "EGS_TUTORIAL_UPDATE_UNIT_INFO_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4cf60",
   "getfrom_va": "0x32a4cfb0",
   "wire_fields": [
@@ -88592,7 +88592,7 @@
  "KEGS_UPDATE_AUTO_PARTY_BONUS_INFO_NOT": {
   "event_id": 906,
   "event_name": "EGS_UPDATE_AUTO_PARTY_BONUS_INFO_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": null,
   "getfrom_va": null,
   "wire_fields": null,
@@ -89108,7 +89108,7 @@
  "KEGS_UPDATE_CODE_EVENT_NOT": {
   "event_id": 1241,
   "event_name": "EGS_UPDATE_CODE_EVENT_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": null,
   "getfrom_va": null,
   "wire_fields": null,
@@ -89357,7 +89357,7 @@
  "KEGS_UPDATE_DUNGEON_STATUS_NOT": {
   "event_id": 1240,
   "event_name": "EGS_UPDATE_DUNGEON_STATUS_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": null,
   "getfrom_va": null,
   "wire_fields": null,
@@ -90708,7 +90708,7 @@
  "KEGS_UPDATE_QUEST_NOT": {
   "event_id": 248,
   "event_name": "EGS_UPDATE_QUEST_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a46f20",
   "getfrom_va": "0x32a46f50",
   "wire_fields": [
@@ -91194,7 +91194,7 @@
  "KEGS_UPDATE_TRADE_ITEM_NOT": {
   "event_id": 391,
   "event_name": "EGS_UPDATE_TRADE_ITEM_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a49c90",
   "getfrom_va": "0x32a49d00",
   "wire_fields": [
@@ -93443,7 +93443,7 @@
    ],
    [
     "gap1B6",
-    "_BYTE[]"
+    "_BYTE[16]"
    ],
    [
     "m_vecKInventorySlotInfo",
@@ -94465,7 +94465,7 @@
  "KEGS_USE_FINALITY_SKILL_ACK": {
   "event_id": 1118,
   "event_name": "EGS_USE_FINALITY_SKILL_ACK",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a58730",
   "getfrom_va": "0x32a58770",
   "wire_fields": [
@@ -96008,7 +96008,7 @@
  "KEGS_USE_QUICK_SLOT_NOT": {
   "event_id": 283,
   "event_name": "EGS_USE_QUICK_SLOT_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a47b00",
   "getfrom_va": "0x32a47b50",
   "wire_fields": [
@@ -97743,7 +97743,7 @@
  "KEGS_ZERO_ENDURANCE_ITEM_IN_ROOM_NOT": {
   "event_id": 588,
   "event_name": "EGS_ZERO_ENDURANCE_ITEM_IN_ROOM_NOT",
-  "direction": "?",
+  "direction": "S2C",
   "putinto_va": "0x32a4ec70",
   "getfrom_va": "0x32a4ecc0",
   "wire_fields": [

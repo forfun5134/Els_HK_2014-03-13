@@ -4,7 +4,7 @@
 
 | input | sha256/16 |
 |---|---|
-| `analysis/protocol_catalog.json` | `ce25f3b69e07c765` |
+| `analysis/protocol_catalog.json` | `45e2b8a33575393b` |
 | `analysis/structs.pkl` | `0d69397f44298fa4` |
 | `analysis/event_id_table.txt` | `3bf5f65bdaebe6e5` |
 
@@ -242,16 +242,16 @@ Field names are the C++ member names from `x2.exe.h` where available; they are *
 
 | direction | count | meaning |
 |---|---|---|
-| C2S | 278 | literal `SendPacket<T>` call site found in the binary |
-| S2C | 334 | receive-side `GetFrom` dispatch site found |
-| BOTH | 8 | both send and receive sites found |
-| ? | 152 | neither — payload still documented (serializer helpers exist) |
+| C2S | 276 | `SendPacket<KEGS_X>(...)` call site, or `SerializeHelper::PutInto` on a declared packet local |
+| S2C | 428 | handler/dispatch function reads a declared packet local through `SerializeHelper::GetFrom` |
+| BOTH | 14 | send and receive call sites both found |
+| ? | 54 | no call-site evidence — payload still documented from `x2.exe.h` |
 
 Payloads below are the **decrypted, decompressed `KEvent.m_kbuff` contents** — i.e. what follows the envelope of §4.1 on the wire. `PutInto`/`GetFrom` VAs point at the `SerializeHelper` bodies in `x2.exe`.
 
-### 6.1 Direction `C2S` (278 packets)
+### 6.1 Direction `C2S` (276 packets)
 
-C2S — client→server (literal `SendPacket<T>` call site found in binary)
+C2S — client→server (a `SendPacket<KEGS_X>(...)` call site, or a `SerializeHelper::PutInto` on a declared packet local, found in the binary)
 
 #### `KEGS_2013_EVENT_MISSION_COMPLETE_REQ`
 event **`0x50A`** (`EGS_2013_EVENT_MISSION_COMPLETE_REQ`) · direction **C2S** · PutInto `0x32A5A6B0` · GetFrom `0x32A5A6D0`
@@ -513,16 +513,6 @@ INT      m_iLevel
 INT      m_iEXP
 ```
 
-#### `KEGS_ADMIN_NOTIFY_HERO_PVP_USER_REQ`
-event **`0x3C3`** (`EGS_ADMIN_NOTIFY_HERO_PVP_USER_REQ`) · direction **C2S** · PutInto `0x32A55830` · GetFrom `0x32A55880`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT64    m_iServerGroupID
-WSTRING  m_wstrNickName
-WSTRING  m_wstrMessage
-```
-
 #### `KEGS_ADMIN_NPC_UNIT_CREATE_REQ`
 event **`0x353`** (`EGS_ADMIN_NPC_UNIT_CREATE_REQ`) · direction **C2S** · PutInto `0x32A53D50` · GetFrom `0x32A53DC0`
 
@@ -618,6 +608,23 @@ event **`0x301`** (`EGS_ADMIN_SHOW_ED_CHEAT_REQ`) · direction **C2S** · PutInt
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
+```
+
+#### `KEGS_ALL_COMPLETED_QUEST_COMPLETE_REQ`
+event **`0xFD`** (`EGS_ALL_COMPLETED_QUEST_COMPLETE_REQ`) · direction **C2S** · PutInto `0x32A471C0` · GetFrom `0x32A47280`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+m_vecQuestCompleteReq  VECTOR<KEGS_QUEST_COMPLETE_REQ>  ; i32 count, then count × element, in order
+    KEGS_QUEST_COMPLETE_REQ
+        INT      m_iQuestID
+        INT      m_iTalkNPCID
+        m_mapSelectItemID  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+            key:
+                INT
+            value:
+                INT
+        BOOL     m_bAutoComplete
 ```
 
 #### `KEGS_APPLY_COUPON_REQ`
@@ -1072,6 +1079,15 @@ event **`0x38`** (`EGS_CHECK_CHANNEL_CHANGE_REQ`) · direction **C2S** · PutInt
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT      m_iChannelID
+```
+
+#### `KEGS_CHECK_EXIST_MONSTER_UID_REQ`
+event **`0x3D0`** (`EGS_CHECK_EXIST_MONSTER_UID_REQ`) · direction **C2S** · PutInto `0x32A55BE0` · GetFrom `0x32A55BF0`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+VECTOR<INT>             ; i32 count, then count × element, in order
+    INT
 ```
 
 #### `KEGS_CHECK_MACHINE_ID_REQ`
@@ -2221,17 +2237,6 @@ WSTRING  m_wstrName
 UCHAR    m_byteGuestUser
 ```
 
-#### `KEGS_NOTIFY_MSG_REQ`
-event **`0xE5`** (`EGS_NOTIFY_MSG_REQ`) · direction **C2S** · PutInto `0x32A46840` · GetFrom `0x32A46890`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-CHAR     m_cNotifyType
-CHAR     m_Count
-WSTRING  m_wstrMSG
-INT      m_iRandomItem
-```
-
 #### `KEGS_NPC_UNIT_CREATE_REQ`
 event **`0xB1`** (`EGS_NPC_UNIT_CREATE_REQ`) · direction **C2S** · PutInto `0x32A454B0` · GetFrom `0x32A454C0`
 
@@ -2281,6 +2286,29 @@ m_vecNPCUnitReq  VECTOR<KNPCUnitReq>  ; i32 count, then count × element, in ord
         FLOAT    m_fShowBossNameDelayTime
         BOOL     m_bStopAtStartState
         INT      m_iBossGroupID
+```
+
+#### `KEGS_NPC_UNIT_DIE_REQ`
+event **`0xB4`** (`EGS_NPC_UNIT_DIE_REQ`) · direction **C2S** · PutInto `0x32A45770` · GetFrom `0x32A45820`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_nDieNPCUID
+CHAR     m_cAttUnitType
+INT64    m_uiAttUnit
+INT64    m_uiMDAttUnit
+m_DiePos: VECTOR3
+    FLOAT    x
+    FLOAT    y
+    FLOAT    z
+CHAR     m_cNpcDieState
+INT      m_iNpcMaxHP
+m_mapDamageByUser  MAP<INT64,FLOAT>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT64
+    value:
+        FLOAT
+INT64    m_iFinisherUID
 ```
 
 #### `KEGS_OPEN_RANDOM_ITEM_REQ`
@@ -2475,17 +2503,6 @@ CHAR     m_cSkillNotePageNum
 INT64    m_iItemUID
 ```
 
-#### `KEGS_RELATIONSHIP_EFFECT_NOT`
-event **`0x3FF`** (`EGS_RELATIONSHIP_EFFECT_NOT`) · direction **C2S** · PutInto `0x32A56870` · GetFrom `0x32A568D0`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT64    m_iManUID
-INT64    m_iGirlUID
-INT      m_iEffectIndex
-WSTRING  m_wstrLoveWord
-```
-
 #### `KEGS_RELATIONSHIP_INFO_REQ`
 event **`0x3FD`** (`EGS_RELATIONSHIP_INFO_REQ`) · direction **C2S** · PutInto `0x32A565C0` · GetFrom `0x32A565E0`
 
@@ -2567,20 +2584,6 @@ event **`0x17A`** (`EGS_REQUEST_TRADE_REQ`) · direction **C2S** · PutInto `0x3
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT64    m_iUnitUID
-```
-
-#### `KEGS_REQUEST_TUTORIAL_REPLY_NOT`
-event **`0x1F7`** (`EGS_REQUEST_TUTORIAL_REPLY_NOT`) · direction **C2S** · PutInto `0x32A4D020` · GetFrom `0x32A4D070`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT64    m_iReceiverUnitUID
-m_kTutorialUnitInfo: KTutorialUnitInfo
-    INT64    m_iUnitUID
-    UCHAR    m_ucLevel
-    WSTRING  m_wstrNickName
-    BOOL     m_bIsOnline
-BOOL     m_bAccept
 ```
 
 #### `KEGS_REQUEST_TUTORIAL_REQ`
@@ -2842,14 +2845,6 @@ event **`0x50F`** (`EGS_START_CHECK_POWER_REQ`) · direction **C2S** · PutInto 
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 BOOL     m_bStart
-```
-
-#### `KEGS_START_WEDDING_ASK_ACK`
-event **`0x41E`** (`EGS_START_WEDDING_ASK_ACK`) · direction **C2S** · PutInto `0x32A579B0` · GetFrom `0x32A579D0`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-BOOL     m_bAgree
 ```
 
 #### `KEGS_STATE_CHANGE_FIELD_REQ`
@@ -3205,9 +3200,9 @@ VECTOR<INT64>           ; i32 count, then count × element, in order
     INT64
 ```
 
-### 6.2 Direction `S2C` (334 packets)
+### 6.2 Direction `S2C` (428 packets)
 
-S2C — server→client (receive-side `GetFrom` dispatch site found)
+S2C — server→client (a handler/dispatch function reads a declared packet local through `SerializeHelper::GetFrom`)
 
 #### `KEGS_2013_EVENT_MISSION_COMPLETE_ACK`
 event **`0x50B`** (`EGS_2013_EVENT_MISSION_COMPLETE_ACK`) · direction **S2C** · PutInto `0x32A5A6E0` · GetFrom `0x32A5A720`
@@ -3421,6 +3416,21 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT      m_iOK
 INT      m_iBattleFieldID
 UCHAR    m_byteTotalDangerousValue
+```
+
+#### `KEGS_ADMIN_HERO_PVP_USER_CONNECTION_NOT`
+event **`0x3ED`** (`EGS_ADMIN_HERO_PVP_USER_CONNECTION_NOT`) · direction **S2C** · PutInto `0x32A558C0` · GetFrom `0x32A55960`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+m_vecUserList  VECTOR<pair<BOOL,KHeroPvpUserInfo>>  ; i32 count, then count × element, in order
+    pair
+        BOOL
+        KHeroPvpUserInfo
+            INT64    m_iServerGroupID
+            WSTRING  m_wstrNickName
+            BOOL     m_bOn
+            BOOL     m_bConnect
 ```
 
 #### `KEGS_ADMIN_HERO_PVP_USER_LIST_ACK`
@@ -3704,6 +3714,16 @@ m_kPcBangReward: KPcBangReward
     BOOL     m_bSecretDungeonFree
     BOOL     m_bAvatar
     BOOL     m_bTitle
+```
+
+#### `KEGS_ADMIN_SHOW_ED_CHEAT_ACK`
+event **`0x302`** (`EGS_ADMIN_SHOW_ED_CHEAT_ACK`) · direction **S2C** · PutInto `0x32A52730` · GetFrom `0x32A52770`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iOK
+WSTRING  m_wstrNickName
+INT      m_iED
 ```
 
 #### `KEGS_AGREE_HACK_USER_ACK`
@@ -4031,6 +4051,15 @@ m_vecPetInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count �
             UCHAR    m_byteExpandedSocketNum
 ```
 
+#### `KEGS_AUTO_PARTY_CLOSE_NOT`
+event **`0x387`** (`EGS_AUTO_PARTY_CLOSE_NOT`) · direction **S2C** · PutInto `0x32A54800` · GetFrom `0x32A54830`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iReason
+INT64    m_iCancelUnitUID
+```
+
 #### `KEGS_AUTO_PARTY_DUNGEON_GAME_ACK`
 event **`0x380`** (`EGS_AUTO_PARTY_DUNGEON_GAME_ACK`) · direction **S2C** · PutInto `0x32A545F0` · GetFrom `0x32A54620`
 
@@ -4189,6 +4218,97 @@ VECTOR<INT64>           ; i32 count, then count × element, in order
     INT64
 ```
 
+#### `KEGS_BILL_INVENTORY_INQUIRY_ACK`
+event **`0x4A0`** (`EGS_BILL_INVENTORY_INQUIRY_ACK`) · direction **S2C** · PutInto `0x32A59640` · GetFrom `0x32A598B0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_vecOrderInfo  VECTOR<KBillOrderInfo>  ; i32 count, then count × element, in order
+    KBillOrderInfo
+        INT64    m_iTransNo
+        WSTRING  m_wstrOrderID
+        m_kBillProductInfo: KBillProductInfo
+            INT      m_iProductNo
+            INT      m_iProductID
+            BOOL     m_bSale
+            BOOL     m_bEvent
+            BOOL     m_bShow
+            BOOL     m_bIsCashInvenSkip
+            WSTRING  m_wstrProductName
+            CHAR     m_cCategoryNo
+            INT      m_iSalePrice
+            INT      m_iRealPrice
+            CHAR     m_cPeriod
+            CHAR     m_cQuantity
+            BOOL     m_bEnableGift
+            CHAR     m_cLimitLevel
+            WSTRING  m_wstrEndDate
+        m_vecSocketOption  VECTOR<INT>  ; i32 count, then count × element, in order
+            INT
+        UCHAR    m_byteType
+        WSTRING  m_wstrSenderNickName
+        WSTRING  m_wstrSenderPresentMessage
+        INT64    m_iFromUnitUID
+        UCHAR    m_byteProductKind
+m_vecPackageInfo  VECTOR<KBillPackageInfo>  ; i32 count, then count × element, in order
+    KBillPackageInfo
+        INT      m_iPackageNo
+        m_vecProductNo  VECTOR<INT>  ; i32 count, then count × element, in order
+            INT
+        UINT     m_ulProductNo
+        INT      m_iProductID
+        WSTRING  m_wstrProductID
+        SHORT    m_sProductExpire
+        USHORT   m_usProductPieces
+        m_vecSocketOption  VECTOR<INT>  ; i32 count, then count × element, in order
+            INT
+m_vecSubPackageTrans  VECTOR<INT>  ; i32 count, then count × element, in order
+    INT
+m_vecSubPackageInfo  VECTOR<INT>  ; i32 count, then count × element, in order
+    INT
+```
+
+#### `KEGS_BILL_PRODUCT_INFO_ACK`
+event **`0x49E`** (`EGS_BILL_PRODUCT_INFO_ACK`) · direction **S2C** · PutInto `0x32A593D0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+BOOL     m_bFinal
+m_vecProductInfo  VECTOR<KBillProductInfo>  ; i32 count, then count × element, in order
+    KBillProductInfo
+        INT      m_iProductNo
+        INT      m_iProductID
+        BOOL     m_bSale
+        BOOL     m_bEvent
+        BOOL     m_bShow
+        BOOL     m_bIsCashInvenSkip
+        WSTRING  m_wstrProductName
+        CHAR     m_cCategoryNo
+        INT      m_iSalePrice
+        INT      m_iRealPrice
+        CHAR     m_cPeriod
+        CHAR     m_cQuantity
+        BOOL     m_bEnableGift
+        CHAR     m_cLimitLevel
+        WSTRING  m_wstrEndDate
+m_mapKeepShowItem  MAP<INT,vector<INT>>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        VECTOR<INT>             ; i32 count, then count × element, in order
+            INT
+m_DisCountInfoMap  MAP<INT,kDisCountItemInfo>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        kDisCountItemInfo
+            INT      m_DisCountProNo
+            INT      m_BasicProNo
+            m_DisCountKeepItem  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+```
+
 #### `KEGS_BLOCK_FRIEND_ACK`
 event **`0x25E`** (`EGS_BLOCK_FRIEND_ACK`) · direction **S2C** · PutInto `0x32A3AE00` · GetFrom `0x32A3AE30`
 
@@ -4212,6 +4332,61 @@ event **`0x1C3`** (`EGS_BREAK_PERSONAL_SHOP_NOT`) · direction **S2C** · PutInt
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT      m_iReason
+```
+
+#### `KEGS_BREAK_UP_NOT`
+event **`0x41A`** (`EGS_BREAK_UP_NOT`) · direction **S2C** · PutInto `0x32A57990` · GetFrom `0x32A579A0`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iCost
+```
+
+#### `KEGS_BUY_CASH_ITEM_ACK`
+event **`0x1EA`** (`EGS_BUY_CASH_ITEM_ACK`) · direction **S2C** · PutInto `0x32A4CBF0` · GetFrom `0x32A4CC30`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iOK
+VECTOR<KNXBTPurchaseReqInfo>  ; i32 count, then count × element, in order
+    KNXBTPurchaseReqInfo
+        UINT     m_ulProductNo
+        USHORT   m_usOrderQuantity
+BOOL     m_bIsWishList
+```
+
+#### `KEGS_BUY_ED_ITEM_ACK`
+event **`0xF0`** (`EGS_BUY_ED_ITEM_ACK`) · direction **S2C** · PutInto `0x32A46CA0` · GetFrom `0x32A46CF0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+INT      m_iED
+INT      m_iAPoint
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    KInventoryItemInfo
+        INT64    m_iItemUID
+        CHAR     m_cSlotCategory
+        SHORT    m_sSlotID
+        m_kItemInfo: KItemInfo
+            INT      m_iItemID
+            CHAR     m_cUsageType
+            INT      m_iQuantity
+            SHORT    m_sEndurance
+            UCHAR    m_ucSealData
+            CHAR     m_cEnchantLevel
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                CHAR     m_cAttribEnchant0
+                CHAR     m_cAttribEnchant1
+                CHAR     m_cAttribEnchant2
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            CHAR     m_cItemState
+            SHORT    m_sPeriod
+            WSTRING  m_wstrExpirationDate
+            UCHAR    m_byteExpandedSocketNum
 ```
 
 #### `KEGS_BUY_PERSONAL_SHOP_ITEM_COMPLETE_NOT`
@@ -4715,6 +4890,23 @@ INT64    m_iCalledUserUID
 INT64    m_iCalledGSUID
 ```
 
+#### `KEGS_CALL_MY_LOVER_ROOM_NOT`
+event **`0x409`** (`EGS_CALL_MY_LOVER_ROOM_NOT`) · direction **S2C** · PutInto `0x32A57030` · GetFrom `0x32A570C0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iBattleFieldID
+INT64    m_RoomUID
+m_vPos: VECTOR3
+    FLOAT    x
+    FLOAT    y
+    FLOAT    z
+UCHAR    m_LastTouchLineIndex
+INT64    m_iCalledUserUID
+INT64    m_iCalledGSUID
+CHAR     m_cCallType
+```
+
 #### `KEGS_CALL_MY_LOVER_STATE_CHANGE_FIELD_NOT`
 event **`0x40B`** (`EGS_CALL_MY_LOVER_STATE_CHANGE_FIELD_NOT`) · direction **S2C** · PutInto `0x32A56F50` · GetFrom `0x32A56FC0`
 
@@ -4729,6 +4921,22 @@ m_vPos: VECTOR3
 UCHAR    m_LastTouchLineIndex
 INT      m_iLimitLevel
 INT      m_iRequireDungeonID
+```
+
+#### `KEGS_CALL_MY_LOVER_VILLAGE_NOT`
+event **`0x408`** (`EGS_CALL_MY_LOVER_VILLAGE_NOT`) · direction **S2C** · PutInto `0x32A56CE0` · GetFrom `0x32A56DA0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iMapID
+m_vPos: VECTOR3
+    FLOAT    x
+    FLOAT    y
+    FLOAT    z
+UCHAR    m_LastTouchLineIndex
+INT64    m_iCalledUserUID
+INT64    m_iCalledGSUID
+CHAR     m_cCallType
 ```
 
 #### `KEGS_CHANGED_PET_INTIMACY_NOT`
@@ -4880,6 +5088,16 @@ m_kGameStat: KStat
     INT      m_iAtkMagic
     INT      m_iDefPhysic
     INT      m_iDefMagic
+```
+
+#### `KEGS_CHANGE_GUILD_MEMBER_GRADE_ACK`
+event **`0x290`** (`EGS_CHANGE_GUILD_MEMBER_GRADE_ACK`) · direction **S2C** · PutInto `0x32A50110` · GetFrom `0x32A50150`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iOK
+WSTRING  m_wstrTargetNickName
+UCHAR    m_ucMemberShipGrade
 ```
 
 #### `KEGS_CHANGE_GUILD_MEMBER_MESSAGE_ACK`
@@ -5181,6 +5399,17 @@ INT      m_iNewDefaultSkill_1
 INT      m_iNewDefaultSkill_2
 ```
 
+#### `KEGS_CHANGE_NICK_NAME_ACK`
+event **`0x1B0`** (`EGS_CHANGE_NICK_NAME_ACK`) · direction **S2C** · PutInto `0x32A4AE40` · GetFrom `0x32A4AEA0`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iOK
+INT64    m_iUnitUID
+WSTRING  m_wstrNickName
+BOOL     m_bCheckOnly
+```
+
 #### `KEGS_CHANGE_PARTY_FEVER_STATE_NOT`
 event **`0x252`** (`EGS_CHANGE_PARTY_FEVER_STATE_NOT`) · direction **S2C** · PutInto `0x32A4F350` · GetFrom `0x32A4F380`
 
@@ -5239,6 +5468,15 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 FLOAT    m_fPlayTime  (resolved)
 ```
 
+#### `KEGS_CHANGE_PSHOP_AGENCY_EXPIRATION_NOT`
+event **`0x319`** (`EGS_CHANGE_PSHOP_AGENCY_EXPIRATION_NOT`) · direction **S2C** · PutInto `0x32A52980` · GetFrom `0x32A529B0`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+CHAR     m_cShopType
+WSTRING  m_wstrAgencyExpirationDate
+```
+
 #### `KEGS_CHANGE_PVP_ITEM_NOT`
 event **`0x2B6`** (`EGS_CHANGE_PVP_ITEM_NOT`) · direction **S2C** · PutInto `0x32A50B80` · GetFrom `0x32A50BB0`
 
@@ -5246,6 +5484,23 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT      m_iDropItemUID
 INT      m_iItemID
+```
+
+#### `KEGS_CHANGE_PVP_ROOM_NAME_ACK`
+event **`0x4A9`** (`EGS_CHANGE_PVP_ROOM_NAME_ACK`) · direction **S2C** · PutInto `0x32A40E10`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
+INT      m_iOK
+```
+
+#### `KEGS_CHANGE_PVP_ROOM_NAME_NOT`
+event **`0x4AA`** (`EGS_CHANGE_PVP_ROOM_NAME_NOT`) · direction **S2C** · PutInto `0x32A40E70`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
 ```
 
 #### `KEGS_CHANGE_PVP_ROOM_PUBLIC_ACK`
@@ -5264,6 +5519,20 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 BOOL     m_bPublic
 ```
+
+#### `KEGS_CHANGE_RANDOM_QUEST_NOT`
+event **`0x361`** (`EGS_CHANGE_RANDOM_QUEST_NOT`) · direction **S2C**
+
+_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
+```text
+m_mapRandomQuestList  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        INT
+```
+
+> **Note:** Verified end-to-end: handler `Handler_EGS_CHANGE_RANDOM_QUEST_NOT` @`0x329C6E40` calls `SerializeHelper::GetFrom` @`0x32A53A70` = `ReadAndCheckTag(eTAG_MAP)` + `GetFrom<int,int,std::less<int>>` — `m_mapRandomQuestList` (i32 count + count x (i32,i32)). IDA types the argument as `std::set<int> *`.
 
 #### `KEGS_CHANGE_READY_ACK`
 event **`0x77`** (`EGS_CHANGE_READY_ACK`) · direction **S2C** · PutInto `0x32A43540` · GetFrom `0x32A43550`
@@ -5653,6 +5922,20 @@ m_kGameStat: KStat
     INT      m_iDefMagic
 ```
 
+#### `KEGS_CHAT_NOT`
+event **`0x8A`** (`EGS_CHAT_NOT`) · direction **S2C** · PutInto `0x32A43970` · GetFrom `0x32A43A00`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+CHAR     m_cChatPacketType
+INT64    m_SenderUnitUID
+WSTRING  m_wstrSenderUnitNickName
+WSTRING  m_wstrRecieverUnitNickName
+INT64    m_RecieverUnitUID
+CHAR     m_cRoomChatType
+WSTRING  m_wstrMsg
+```
+
 #### `KEGS_CHAT_OPTION_INFO_NOT`
 event **`0x399`** (`EGS_CHAT_OPTION_INFO_NOT`) · direction **S2C** · PutInto `0x32A55150` · GetFrom `0x32A55200`
 
@@ -5679,6 +5962,17 @@ m_GlobalCashInfo: KGlobalCashInfo
     UINT     m_ulCash
 ```
 
+#### `KEGS_CHECK_BREAK_UP_ACK`
+event **`0x417`** (`EGS_CHECK_BREAK_UP_ACK`) · direction **S2C** · PutInto `0x32A578F0` · GetFrom `0x32A57940`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iOK
+INT      m_iCost
+CHAR     m_cRelationshipType
+WSTRING  m_wstrLoverNickName
+```
+
 #### `KEGS_CHECK_EXIST_MONSTER_UID_ACK`
 event **`0x3D1`** (`EGS_CHECK_EXIST_MONSTER_UID_ACK`) · direction **S2C** · PutInto `0x32A55C30` · GetFrom `0x32A55C60`
 
@@ -5687,6 +5981,24 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT      m_iOK
 VECTOR<INT>             ; i32 count, then count × element, in order
     INT
+```
+
+#### `KEGS_CHECK_INVALID_ROOM_NOT`
+event **`0x115`** (`EGS_CHECK_INVALID_ROOM_NOT`) · direction **S2C** · PutInto `0x32A47850` · GetFrom `0x32A47880`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iOK
+INT      m_iMapID
+```
+
+#### `KEGS_CHECK_MACHINE_ID_ACK`
+event **`0x357`** (`EGS_CHECK_MACHINE_ID_ACK`) · direction **S2C** · PutInto `0x32A539C0` · GetFrom `0x32A539F0`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iOK
+STRING   m_strMachineID
 ```
 
 #### `KEGS_CHECK_NICK_NAME_ACK`
@@ -5797,6 +6109,91 @@ INT      m_UDPPort
 INT      m_iChannelID
 ```
 
+#### `KEGS_CONNECT_CHANNEL_CHANGE_ACK`
+event **`0x3B`** (`EGS_CONNECT_CHANNEL_CHANGE_ACK`) · direction **S2C** · PutInto `0x32A42080` · GetFrom `0x32A421A0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_kConnectAck: KEGS_CONNECT_ACK
+    INT      m_iOK
+    INT      m_UDPPort
+    INT      m_iChannelID
+m_kVerifyAccountAck: KEGS_VERIFY_ACCOUNT_ACK
+    INT      m_iOK
+    m_kAccountInfo: KAccountInfo
+        INT64    m_nUserUID
+        WSTRING  m_wstrID
+        WSTRING  m_wstrName
+        INT      m_iAuthLevel
+        BOOL     m_bInternalUser
+        m_kAccountOption: KAccountOption
+            BOOL     m_bPlayGuide
+        m_kAccountBlockInfo: KAccountBlockInfo
+            WSTRING  m_wstrEndTime
+            WSTRING  m_wstrBlockReason
+        BOOL     m_bIsRecommend
+        BOOL     m_bIsGuestUser
+        WSTRING  m_wstrOTP
+        WSTRING  m_wstrRegDate
+        WSTRING  m_wstrLastLogin
+    CHAR     m_cHackingUserType
+    WSTRING  m_wstrAdURL
+    BOOL     m_bSex
+    UINT     m_uiAge
+    UINT     m_uiNexonSN
+    WSTRING  m_wstrClientIP
+    UCHAR    m_uChannelCode
+    WSTRING  m_wstrChannelUserID
+m_kChangeUserInfo: KChannelChangeInfo
+    m_mapEventDurationTime  MAP<INT,KUserConnectTimeEventInfo>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            INT
+        value:
+            KUserConnectTimeEventInfo
+                INT      m_iEventID
+                FLOAT    m_fEventTime
+                INT64    m_kCTime
+                WSTRING  m_wstrEventName
+                BOOL     m_bInit
+                BOOL     m_bGiveOnce
+                BOOL     m_bAccountEvent
+                DOUBLE   m_fBackUpTime
+                BOOL     m_bRepeatEvent
+                BOOL     m_bRepeatRewardEvent
+                INT      m_iBeforeEventID
+                INT      m_iEventItemID
+    INT      m_iEquippedTitleID
+    BOOL     m_bIsPcBang
+    INT      m_iPcBangType
+    m_vecPcBangItemInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+        KInventoryItemInfo
+            INT64    m_iItemUID
+            CHAR     m_cSlotCategory
+            SHORT    m_sSlotID
+            m_kItemInfo: KItemInfo
+                INT      m_iItemID
+                CHAR     m_cUsageType
+                INT      m_iQuantity
+                SHORT    m_sEndurance
+                UCHAR    m_ucSealData
+                CHAR     m_cEnchantLevel
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                    CHAR     m_cAttribEnchant0
+                    CHAR     m_cAttribEnchant1
+                    CHAR     m_cAttribEnchant2
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                CHAR     m_cItemState
+                SHORT    m_sPeriod
+                WSTRING  m_wstrExpirationDate
+                UCHAR    m_byteExpandedSocketNum
+    INT      m_nUnitSlot
+    INT64    m_iSummonedRidingPetUID
+```
+
 #### `KEGS_COUPLE_PROPOSE_ACK`
 event **`0x3F8`** (`EGS_COUPLE_PROPOSE_ACK`) · direction **S2C** · PutInto `0x32A56280` · GetFrom `0x32A562B0`
 
@@ -5804,6 +6201,51 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT      m_iOK
 WSTRING  m_wstrNickName
+```
+
+#### `KEGS_COUPLE_PROPOSE_NOT`
+event **`0x3F9`** (`EGS_COUPLE_PROPOSE_NOT`) · direction **S2C** · PutInto `0x32A562E0`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
+INT64    m_iRequestUnitUID
+```
+
+#### `KEGS_COUPLE_PROPOSE_RESULT_NOT`
+event **`0x3FB`** (`EGS_COUPLE_PROPOSE_RESULT_NOT`) · direction **S2C** · PutInto `0x32A56470` · GetFrom `0x32A564F0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+CHAR     m_cResult
+INT64    m_iUnitUID
+WSTRING  m_wstrUnitName
+INT64    m_tDate
+m_vecUpdatedInventorySlot  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    KInventoryItemInfo
+        INT64    m_iItemUID
+        CHAR     m_cSlotCategory
+        SHORT    m_sSlotID
+        m_kItemInfo: KItemInfo
+            INT      m_iItemID
+            CHAR     m_cUsageType
+            INT      m_iQuantity
+            SHORT    m_sEndurance
+            UCHAR    m_ucSealData
+            CHAR     m_cEnchantLevel
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                CHAR     m_cAttribEnchant0
+                CHAR     m_cAttribEnchant1
+                CHAR     m_cAttribEnchant2
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            CHAR     m_cItemState
+            SHORT    m_sPeriod
+            WSTRING  m_wstrExpirationDate
+            UCHAR    m_byteExpandedSocketNum
 ```
 
 #### `KEGS_CREATE_ATTRIB_NPC_NOT`
@@ -6014,12 +6456,1094 @@ m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × 
             UCHAR    m_byteExpandedSocketNum
 ```
 
+#### `KEGS_CREATE_ROOM_ACK`
+event **`0x5C`** (`EGS_CREATE_ROOM_ACK`) · direction **S2C** · PutInto `0x32A42930` · GetFrom `0x32A429B0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_RoomInfo: KRoomInfo
+    CHAR     m_RoomType
+    UINT     m_uiRoomListID
+    WSTRING  m_RoomName
+    CHAR     m_RoomState
+    BOOL     m_bPublic
+    BOOL     m_bTeamBalance
+    WSTRING  m_wstrPassword
+    CHAR     m_MaxSlot
+    CHAR     m_JoinSlot
+    WSTRING  m_wstrUDPRelayIP
+    USHORT   m_usUDPRelayPort
+    BOOL     m_bStartedByAutoParty
+    CHAR     m_PVPGameType
+    BOOL     m_bIsItemMode
+    INT      m_iPVPChannelClass
+    CHAR     m_WinKillNum
+    BOOL     m_bCanIntrude
+    FLOAT    m_fPlayTime
+    CHAR     m_DifficultyLevel
+    INT      m_iDungeonID
+    CHAR     m_cGetItemType
+    CHAR     m_cDungeonMode
+    INT      m_iBattleFieldID
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            SHORT
+        value:
+            INT
+    BOOL     m_bDefenceDungeonOpen
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
+    KRoomSlotInfo
+        CHAR     m_Index
+        CHAR     m_SlotState
+        BOOL     m_bHost
+        BOOL     m_bReady
+        BOOL     m_bPitIn
+        BOOL     m_bTrade
+        INT      m_TeamNum
+        m_kRoomUserInfo: KRoomUserInfo
+            INT64    m_iGSUID
+            INT64    m_iOwnerUserUID
+            SHORT    m_sServerGroupID
+            CHAR     m_cAuthLevel
+            BOOL     m_bMale
+            UCHAR    m_ucAge
+            INT64    m_nUnitUID
+            UINT     m_uiKNMSerialNum
+            CHAR     m_cUnitClass
+            WSTRING  m_wstrNickName
+            INT      m_iNumResurrectionStone
+            WSTRING  m_wstrIP
+            USHORT   m_usPort
+            WSTRING  m_wstrInternalIP
+            USHORT   m_usInternalPort
+            INT64    m_iPartyUID
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+                KGamePlayStatus
+                    INT      m_iMaxHP
+                    INT      m_iCurHP
+                    INT      m_iMaxMP
+                    INT      m_iCurMP
+                    INT      m_iCurHyperGage
+                    CHAR     m_cCurHyperCount
+                    CHAR     m_cCharAbilType
+                    INT      m_iCharAbilCount
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
+                        INT
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
+                KBuffInfo
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_BuffIdentity: KBuffIdentity
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
+                        FLOAT    m_fAccumulationMultiplier
+                        UCHAR    m_ucAccumulationCountNow
+                        BOOL     m_bIsMesGameUnitNpc
+                        INT      m_iFactorID
+                    INT64    m_iBuffStartTime
+                    INT64    m_iBuffEndTime
+            UCHAR    m_ucLevel
+            m_kGameStat: KStat
+                INT      m_iBaseHP
+                INT      m_iAtkPhysic
+                INT      m_iAtkMagic
+                INT      m_iDefPhysic
+                INT      m_iDefMagic
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KInventoryItemInfo
+                        INT64    m_iItemUID
+                        CHAR     m_cSlotCategory
+                        SHORT    m_sSlotID
+                        m_kItemInfo: KItemInfo
+                            INT      m_iItemID
+                            CHAR     m_cUsageType
+                            INT      m_iQuantity
+                            SHORT    m_sEndurance
+                            UCHAR    m_ucSealData
+                            CHAR     m_cEnchantLevel
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            CHAR     m_cItemState
+                            SHORT    m_sPeriod
+                            WSTRING  m_wstrExpirationDate
+                            UCHAR    m_byteExpandedSocketNum
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                WSTRING  m_wstrSkillSlotBEndDate
+                CHAR     m_cSkillSlotBExpirationState
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                UCHAR    m_nActiveSkillPagesNumber
+                UCHAR    m_nTheNumberOfSkillPagesAvailable
+            BOOL     m_bIsPvpNpc
+            INT      m_iOfficialMatchCnt
+            INT      m_iRating
+            INT      m_iMaxRating
+            BOOL     m_bIsWinBeforeMatch
+            CHAR     m_cRank
+            CHAR     m_cRankForServer
+            FLOAT    m_fKFactor
+            BOOL     m_bIsRedistributionUser
+            BOOL     m_bIsGameBang
+            INT      m_iPcBangType
+            BOOL     m_bIsObserver
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    CHAR
+                value:
+                    FLOAT
+            BOOL     m_bIsRingofpvprebirth
+            BOOL     m_bIsGuestUser
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KSubQuestInfo
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                            key:
+                                INT
+                            value:
+                                KSubQuestData
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
+            INT      m_iTitleID
+            INT      m_iGuildUID
+            WSTRING  m_wstrGuildName
+            UCHAR    m_ucMemberShipGrade
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
+                KPetInfo
+                    INT64    m_iPetUID
+                    INT      m_iPetID
+                    WSTRING  m_wstrPetName
+                    CHAR     m_cEvolutionStep
+                    SHORT    m_sSatiety
+                    INT      m_iIntimacy
+                    SHORT    m_sExtroversion
+                    SHORT    m_sEmotion
+                    BOOL     m_bAutoFeed
+                    WSTRING  m_wstrLastFeedDate
+                    WSTRING  m_wstrLastSummonDate
+                    WSTRING  m_wstrRegDate
+                    BOOL     m_bAutoLooting
+                    BOOL     m_bFreeAutoLooting
+                    WSTRING  m_wstrDestroyDate
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bUseItem
+            BOOL     m_bComeBackUser
+            BOOL     m_bHenirReward
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bEnterCashShop
+            INT64    m_iRidingPetUID
+            USHORT   m_usRidingPetID
+            CHAR     m_cWeddingStatus
+            INT64    m_iLoverUnitUID
+            INT      m_iEventQuestClearCount
+            INT      m_iExchangeCount
+m_vecObserverSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
+    KRoomSlotInfo
+        CHAR     m_Index
+        CHAR     m_SlotState
+        BOOL     m_bHost
+        BOOL     m_bReady
+        BOOL     m_bPitIn
+        BOOL     m_bTrade
+        INT      m_TeamNum
+        m_kRoomUserInfo: KRoomUserInfo
+            INT64    m_iGSUID
+            INT64    m_iOwnerUserUID
+            SHORT    m_sServerGroupID
+            CHAR     m_cAuthLevel
+            BOOL     m_bMale
+            UCHAR    m_ucAge
+            INT64    m_nUnitUID
+            UINT     m_uiKNMSerialNum
+            CHAR     m_cUnitClass
+            WSTRING  m_wstrNickName
+            INT      m_iNumResurrectionStone
+            WSTRING  m_wstrIP
+            USHORT   m_usPort
+            WSTRING  m_wstrInternalIP
+            USHORT   m_usInternalPort
+            INT64    m_iPartyUID
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+                KGamePlayStatus
+                    INT      m_iMaxHP
+                    INT      m_iCurHP
+                    INT      m_iMaxMP
+                    INT      m_iCurMP
+                    INT      m_iCurHyperGage
+                    CHAR     m_cCurHyperCount
+                    CHAR     m_cCharAbilType
+                    INT      m_iCharAbilCount
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
+                        INT
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
+                KBuffInfo
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_BuffIdentity: KBuffIdentity
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
+                        FLOAT    m_fAccumulationMultiplier
+                        UCHAR    m_ucAccumulationCountNow
+                        BOOL     m_bIsMesGameUnitNpc
+                        INT      m_iFactorID
+                    INT64    m_iBuffStartTime
+                    INT64    m_iBuffEndTime
+            UCHAR    m_ucLevel
+            m_kGameStat: KStat
+                INT      m_iBaseHP
+                INT      m_iAtkPhysic
+                INT      m_iAtkMagic
+                INT      m_iDefPhysic
+                INT      m_iDefMagic
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KInventoryItemInfo
+                        INT64    m_iItemUID
+                        CHAR     m_cSlotCategory
+                        SHORT    m_sSlotID
+                        m_kItemInfo: KItemInfo
+                            INT      m_iItemID
+                            CHAR     m_cUsageType
+                            INT      m_iQuantity
+                            SHORT    m_sEndurance
+                            UCHAR    m_ucSealData
+                            CHAR     m_cEnchantLevel
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            CHAR     m_cItemState
+                            SHORT    m_sPeriod
+                            WSTRING  m_wstrExpirationDate
+                            UCHAR    m_byteExpandedSocketNum
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                WSTRING  m_wstrSkillSlotBEndDate
+                CHAR     m_cSkillSlotBExpirationState
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                UCHAR    m_nActiveSkillPagesNumber
+                UCHAR    m_nTheNumberOfSkillPagesAvailable
+            BOOL     m_bIsPvpNpc
+            INT      m_iOfficialMatchCnt
+            INT      m_iRating
+            INT      m_iMaxRating
+            BOOL     m_bIsWinBeforeMatch
+            CHAR     m_cRank
+            CHAR     m_cRankForServer
+            FLOAT    m_fKFactor
+            BOOL     m_bIsRedistributionUser
+            BOOL     m_bIsGameBang
+            INT      m_iPcBangType
+            BOOL     m_bIsObserver
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    CHAR
+                value:
+                    FLOAT
+            BOOL     m_bIsRingofpvprebirth
+            BOOL     m_bIsGuestUser
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KSubQuestInfo
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                            key:
+                                INT
+                            value:
+                                KSubQuestData
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
+            INT      m_iTitleID
+            INT      m_iGuildUID
+            WSTRING  m_wstrGuildName
+            UCHAR    m_ucMemberShipGrade
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
+                KPetInfo
+                    INT64    m_iPetUID
+                    INT      m_iPetID
+                    WSTRING  m_wstrPetName
+                    CHAR     m_cEvolutionStep
+                    SHORT    m_sSatiety
+                    INT      m_iIntimacy
+                    SHORT    m_sExtroversion
+                    SHORT    m_sEmotion
+                    BOOL     m_bAutoFeed
+                    WSTRING  m_wstrLastFeedDate
+                    WSTRING  m_wstrLastSummonDate
+                    WSTRING  m_wstrRegDate
+                    BOOL     m_bAutoLooting
+                    BOOL     m_bFreeAutoLooting
+                    WSTRING  m_wstrDestroyDate
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bUseItem
+            BOOL     m_bComeBackUser
+            BOOL     m_bHenirReward
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bEnterCashShop
+            INT64    m_iRidingPetUID
+            USHORT   m_usRidingPetID
+            CHAR     m_cWeddingStatus
+            INT64    m_iLoverUnitUID
+            INT      m_iEventQuestClearCount
+            INT      m_iExchangeCount
+WSTRING  m_wstrCNIP
+```
+
+#### `KEGS_CREATE_TC_ROOM_ACK`
+event **`0x196`** (`EGS_CREATE_TC_ROOM_ACK`) · direction **S2C** · PutInto `0x32A42BC0` · GetFrom `0x32A42C90`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_kTCInfo: KTCInfo
+    INT      m_iTCID
+    INT      m_iDungeonID
+    INT64    m_RoomUID
+    CHAR     m_cRoomType
+    WSTRING  m_wstrUDPRelayIP
+    USHORT   m_usUDPRelayPort
+    FLOAT    m_fPlayTime
+m_kRoomUserInfo: KRoomUserInfo
+    INT64    m_iGSUID
+    INT64    m_iOwnerUserUID
+    SHORT    m_sServerGroupID
+    CHAR     m_cAuthLevel
+    BOOL     m_bMale
+    UCHAR    m_ucAge
+    INT64    m_nUnitUID
+    UINT     m_uiKNMSerialNum
+    CHAR     m_cUnitClass
+    WSTRING  m_wstrNickName
+    INT      m_iNumResurrectionStone
+    WSTRING  m_wstrIP
+    USHORT   m_usPort
+    WSTRING  m_wstrInternalIP
+    USHORT   m_usInternalPort
+    INT64    m_iPartyUID
+    m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+        KGamePlayStatus
+            INT      m_iMaxHP
+            INT      m_iCurHP
+            INT      m_iMaxMP
+            INT      m_iCurMP
+            INT      m_iCurHyperGage
+            CHAR     m_cCurHyperCount
+            CHAR     m_cCharAbilType
+            INT      m_iCharAbilCount
+            m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    INT
+            m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    INT
+            m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
+                INT
+            m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    INT
+    m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
+        KBuffInfo
+            m_kFactorInfo: KBuffFactor
+                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    KBuffBehaviorFactor
+                        UINT     m_uiType
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                            FLOAT
+                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                    KBuffFinalizerFactor
+                        UINT     m_uiType
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                            FLOAT
+                m_BuffIdentity: KBuffIdentity
+                    INT      m_eBuffTempletID
+                    UINT     m_uiUniqueNum
+                FLOAT    m_fAccumulationMultiplier
+                UCHAR    m_ucAccumulationCountNow
+                BOOL     m_bIsMesGameUnitNpc
+                INT      m_iFactorID
+            INT64    m_iBuffStartTime
+            INT64    m_iBuffEndTime
+    UCHAR    m_ucLevel
+    m_kGameStat: KStat
+        INT      m_iBaseHP
+        INT      m_iAtkPhysic
+        INT      m_iAtkMagic
+        INT      m_iDefPhysic
+        INT      m_iDefMagic
+    m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            INT
+        value:
+            KInventoryItemInfo
+                INT64    m_iItemUID
+                CHAR     m_cSlotCategory
+                SHORT    m_sSlotID
+                m_kItemInfo: KItemInfo
+                    INT      m_iItemID
+                    CHAR     m_cUsageType
+                    INT      m_iQuantity
+                    SHORT    m_sEndurance
+                    UCHAR    m_ucSealData
+                    CHAR     m_cEnchantLevel
+                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                        CHAR     m_cAttribEnchant0
+                        CHAR     m_cAttribEnchant1
+                        CHAR     m_cAttribEnchant2
+                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                        INT
+                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                        INT
+                    CHAR     m_cItemState
+                    SHORT    m_sPeriod
+                    WSTRING  m_wstrExpirationDate
+                    UCHAR    m_byteExpandedSocketNum
+    m_UnitSkillData: KUnitSkillData
+        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
+            SHORT    m_iSkillID
+            UCHAR    m_cSkillLevel
+        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
+            SHORT    m_iSkillID
+            UCHAR    m_cSkillLevel
+        WSTRING  m_wstrSkillSlotBEndDate
+        CHAR     m_cSkillSlotBExpirationState
+        m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+            KSkillData
+                SHORT    m_iSkillID
+                UCHAR    m_cSkillLevel
+        m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+            KSkillData
+                SHORT    m_iSkillID
+                UCHAR    m_cSkillLevel
+        m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
+            INT
+        UCHAR    m_nActiveSkillPagesNumber
+        UCHAR    m_nTheNumberOfSkillPagesAvailable
+    BOOL     m_bIsPvpNpc
+    INT      m_iOfficialMatchCnt
+    INT      m_iRating
+    INT      m_iMaxRating
+    BOOL     m_bIsWinBeforeMatch
+    CHAR     m_cRank
+    CHAR     m_cRankForServer
+    FLOAT    m_fKFactor
+    BOOL     m_bIsRedistributionUser
+    BOOL     m_bIsGameBang
+    INT      m_iPcBangType
+    BOOL     m_bIsObserver
+    m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            CHAR
+        value:
+            FLOAT
+    BOOL     m_bIsRingofpvprebirth
+    BOOL     m_bIsGuestUser
+    m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            INT
+        value:
+            KSubQuestInfo
+                m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                    key:
+                        INT
+                    value:
+                        KSubQuestData
+                            INT      m_iInInventoryItemCount
+                            BOOL     m_bSussece
+    INT      m_iTitleID
+    INT      m_iGuildUID
+    WSTRING  m_wstrGuildName
+    UCHAR    m_ucMemberShipGrade
+    m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
+        KPetInfo
+            INT64    m_iPetUID
+            INT      m_iPetID
+            WSTRING  m_wstrPetName
+            CHAR     m_cEvolutionStep
+            SHORT    m_sSatiety
+            INT      m_iIntimacy
+            SHORT    m_sExtroversion
+            SHORT    m_sEmotion
+            BOOL     m_bAutoFeed
+            WSTRING  m_wstrLastFeedDate
+            WSTRING  m_wstrLastSummonDate
+            WSTRING  m_wstrRegDate
+            BOOL     m_bAutoLooting
+            BOOL     m_bFreeAutoLooting
+            WSTRING  m_wstrDestroyDate
+    m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
+        INT
+    BOOL     m_bUseItem
+    BOOL     m_bComeBackUser
+    BOOL     m_bHenirReward
+    m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
+        INT
+    BOOL     m_bEnterCashShop
+    INT64    m_iRidingPetUID
+    USHORT   m_usRidingPetID
+    CHAR     m_cWeddingStatus
+    INT64    m_iLoverUnitUID
+    INT      m_iEventQuestClearCount
+    INT      m_iExchangeCount
+```
+
 #### `KEGS_CREATE_TRADE_NOT`
 event **`0x17F`** (`EGS_CREATE_TRADE_NOT`) · direction **S2C** · PutInto `0x32A49A30` · GetFrom `0x32A49A50`
 
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT64    m_iTradeUID
+```
+
+#### `KEGS_CREATE_TUTORIAL_ROOM_ACK`
+event **`0x5E`** (`EGS_CREATE_TUTORIAL_ROOM_ACK`) · direction **S2C** · PutInto `0x32A42AB0` · GetFrom `0x32A42B20`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_RoomInfo: KRoomInfo
+    CHAR     m_RoomType
+    UINT     m_uiRoomListID
+    WSTRING  m_RoomName
+    CHAR     m_RoomState
+    BOOL     m_bPublic
+    BOOL     m_bTeamBalance
+    WSTRING  m_wstrPassword
+    CHAR     m_MaxSlot
+    CHAR     m_JoinSlot
+    WSTRING  m_wstrUDPRelayIP
+    USHORT   m_usUDPRelayPort
+    BOOL     m_bStartedByAutoParty
+    CHAR     m_PVPGameType
+    BOOL     m_bIsItemMode
+    INT      m_iPVPChannelClass
+    CHAR     m_WinKillNum
+    BOOL     m_bCanIntrude
+    FLOAT    m_fPlayTime
+    CHAR     m_DifficultyLevel
+    INT      m_iDungeonID
+    CHAR     m_cGetItemType
+    CHAR     m_cDungeonMode
+    INT      m_iBattleFieldID
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            SHORT
+        value:
+            INT
+    BOOL     m_bDefenceDungeonOpen
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
+    KRoomSlotInfo
+        CHAR     m_Index
+        CHAR     m_SlotState
+        BOOL     m_bHost
+        BOOL     m_bReady
+        BOOL     m_bPitIn
+        BOOL     m_bTrade
+        INT      m_TeamNum
+        m_kRoomUserInfo: KRoomUserInfo
+            INT64    m_iGSUID
+            INT64    m_iOwnerUserUID
+            SHORT    m_sServerGroupID
+            CHAR     m_cAuthLevel
+            BOOL     m_bMale
+            UCHAR    m_ucAge
+            INT64    m_nUnitUID
+            UINT     m_uiKNMSerialNum
+            CHAR     m_cUnitClass
+            WSTRING  m_wstrNickName
+            INT      m_iNumResurrectionStone
+            WSTRING  m_wstrIP
+            USHORT   m_usPort
+            WSTRING  m_wstrInternalIP
+            USHORT   m_usInternalPort
+            INT64    m_iPartyUID
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+                KGamePlayStatus
+                    INT      m_iMaxHP
+                    INT      m_iCurHP
+                    INT      m_iMaxMP
+                    INT      m_iCurMP
+                    INT      m_iCurHyperGage
+                    CHAR     m_cCurHyperCount
+                    CHAR     m_cCharAbilType
+                    INT      m_iCharAbilCount
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
+                        INT
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
+                KBuffInfo
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_BuffIdentity: KBuffIdentity
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
+                        FLOAT    m_fAccumulationMultiplier
+                        UCHAR    m_ucAccumulationCountNow
+                        BOOL     m_bIsMesGameUnitNpc
+                        INT      m_iFactorID
+                    INT64    m_iBuffStartTime
+                    INT64    m_iBuffEndTime
+            UCHAR    m_ucLevel
+            m_kGameStat: KStat
+                INT      m_iBaseHP
+                INT      m_iAtkPhysic
+                INT      m_iAtkMagic
+                INT      m_iDefPhysic
+                INT      m_iDefMagic
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KInventoryItemInfo
+                        INT64    m_iItemUID
+                        CHAR     m_cSlotCategory
+                        SHORT    m_sSlotID
+                        m_kItemInfo: KItemInfo
+                            INT      m_iItemID
+                            CHAR     m_cUsageType
+                            INT      m_iQuantity
+                            SHORT    m_sEndurance
+                            UCHAR    m_ucSealData
+                            CHAR     m_cEnchantLevel
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            CHAR     m_cItemState
+                            SHORT    m_sPeriod
+                            WSTRING  m_wstrExpirationDate
+                            UCHAR    m_byteExpandedSocketNum
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                WSTRING  m_wstrSkillSlotBEndDate
+                CHAR     m_cSkillSlotBExpirationState
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                UCHAR    m_nActiveSkillPagesNumber
+                UCHAR    m_nTheNumberOfSkillPagesAvailable
+            BOOL     m_bIsPvpNpc
+            INT      m_iOfficialMatchCnt
+            INT      m_iRating
+            INT      m_iMaxRating
+            BOOL     m_bIsWinBeforeMatch
+            CHAR     m_cRank
+            CHAR     m_cRankForServer
+            FLOAT    m_fKFactor
+            BOOL     m_bIsRedistributionUser
+            BOOL     m_bIsGameBang
+            INT      m_iPcBangType
+            BOOL     m_bIsObserver
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    CHAR
+                value:
+                    FLOAT
+            BOOL     m_bIsRingofpvprebirth
+            BOOL     m_bIsGuestUser
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KSubQuestInfo
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                            key:
+                                INT
+                            value:
+                                KSubQuestData
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
+            INT      m_iTitleID
+            INT      m_iGuildUID
+            WSTRING  m_wstrGuildName
+            UCHAR    m_ucMemberShipGrade
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
+                KPetInfo
+                    INT64    m_iPetUID
+                    INT      m_iPetID
+                    WSTRING  m_wstrPetName
+                    CHAR     m_cEvolutionStep
+                    SHORT    m_sSatiety
+                    INT      m_iIntimacy
+                    SHORT    m_sExtroversion
+                    SHORT    m_sEmotion
+                    BOOL     m_bAutoFeed
+                    WSTRING  m_wstrLastFeedDate
+                    WSTRING  m_wstrLastSummonDate
+                    WSTRING  m_wstrRegDate
+                    BOOL     m_bAutoLooting
+                    BOOL     m_bFreeAutoLooting
+                    WSTRING  m_wstrDestroyDate
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bUseItem
+            BOOL     m_bComeBackUser
+            BOOL     m_bHenirReward
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bEnterCashShop
+            INT64    m_iRidingPetUID
+            USHORT   m_usRidingPetID
+            CHAR     m_cWeddingStatus
+            INT64    m_iLoverUnitUID
+            INT      m_iEventQuestClearCount
+            INT      m_iExchangeCount
+WSTRING  m_wstrCNIP
+```
+
+#### `KEGS_CREATE_UNIT_ACK`
+event **`0x25`** (`EGS_CREATE_UNIT_ACK`) · direction **S2C** · PutInto `0x32A41860` · GetFrom `0x32A418D0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_kUnitInfo: KUnitInfo
+    INT64    m_iOwnerUserUID
+    CHAR     m_cAuthLevel
+    INT64    m_nUnitUID
+    UINT     m_uiKNMSerialNum
+    CHAR     m_cUnitClass
+    WSTRING  m_wstrNickName
+    WSTRING  m_wstrIP
+    USHORT   m_usPort
+    INT      m_iED
+    UCHAR    m_ucLevel
+    INT      m_iEXP
+    INT      m_iOfficialMatchCnt
+    INT      m_iRating
+    INT      m_iMaxRating
+    INT      m_iRPoint
+    INT      m_iAPoint
+    BOOL     m_bIsWinBeforeMatch
+    CHAR     m_cRank
+    FLOAT    m_fKFactor
+    BOOL     m_bIsRedistributionUser
+    INT      m_iPastSeasonWin
+    INT      m_iSPoint
+    INT      m_iCSPoint
+    INT      m_iMaxCSPoint
+    WSTRING  m_wstrCSPointEndDate
+    INT      m_nNowBaseLevelEXP
+    INT      m_nNextBaseLevelEXP
+    INT      m_nStraightVictories
+    m_kStat: KStat
+        INT      m_iBaseHP
+        INT      m_iAtkPhysic
+        INT      m_iAtkMagic
+        INT      m_iDefPhysic
+        INT      m_iDefMagic
+    m_kGameStat: KStat
+        INT      m_iBaseHP
+        INT      m_iAtkPhysic
+        INT      m_iAtkMagic
+        INT      m_iDefPhysic
+        INT      m_iDefMagic
+    m_kLastPos: KLastPositionInfo
+        INT      m_iMapID
+        UCHAR    m_ucLastTouchLineIndex
+        USHORT   m_usLastPosValue
+        BOOL     m_bIgnoreLastTouch
+    m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
+        KBuffInfo
+            m_kFactorInfo: KBuffFactor
+                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                    KBuffBehaviorFactor
+                        UINT     m_uiType
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                            FLOAT
+                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                    KBuffFinalizerFactor
+                        UINT     m_uiType
+                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                            FLOAT
+                m_BuffIdentity: KBuffIdentity
+                    INT      m_eBuffTempletID
+                    UINT     m_uiUniqueNum
+                FLOAT    m_fAccumulationMultiplier
+                UCHAR    m_ucAccumulationCountNow
+                BOOL     m_bIsMesGameUnitNpc
+                INT      m_iFactorID
+            INT64    m_iBuffStartTime
+            INT64    m_iBuffEndTime
+    INT      m_iWin
+    INT      m_iLose
+    m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            INT
+        value:
+            KDungeonClearInfo
+                INT      m_iDungeonID
+                INT      m_iMaxScore
+                CHAR     m_cMaxTotalRank
+                WSTRING  m_wstrClearTime
+                BOOL     m_bNew
+    m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            INT
+        value:
+            KTCClearInfo
+                INT      m_iTCID
+                WSTRING  m_wstrClearTime
+                BOOL     m_bNew
+    m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            INT
+        value:
+            KDungeonPlayInfo
+                INT      m_iDungeonID
+                INT      m_iPlayTimes
+                INT      m_iClearTimes
+                BOOL     m_bNew
+    m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            INT
+        value:
+            KInventoryItemInfo
+                INT64    m_iItemUID
+                CHAR     m_cSlotCategory
+                SHORT    m_sSlotID
+                m_kItemInfo: KItemInfo
+                    INT      m_iItemID
+                    CHAR     m_cUsageType
+                    INT      m_iQuantity
+                    SHORT    m_sEndurance
+                    UCHAR    m_ucSealData
+                    CHAR     m_cEnchantLevel
+                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                        CHAR     m_cAttribEnchant0
+                        CHAR     m_cAttribEnchant1
+                        CHAR     m_cAttribEnchant2
+                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                        INT
+                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                        INT
+                    CHAR     m_cItemState
+                    SHORT    m_sPeriod
+                    WSTRING  m_wstrExpirationDate
+                    UCHAR    m_byteExpandedSocketNum
+    m_UnitSkillData: KUnitSkillData
+        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
+            SHORT    m_iSkillID
+            UCHAR    m_cSkillLevel
+        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
+            SHORT    m_iSkillID
+            UCHAR    m_cSkillLevel
+        WSTRING  m_wstrSkillSlotBEndDate
+        CHAR     m_cSkillSlotBExpirationState
+        m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+            KSkillData
+                SHORT    m_iSkillID
+                UCHAR    m_cSkillLevel
+        m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+            KSkillData
+                SHORT    m_iSkillID
+                UCHAR    m_cSkillLevel
+        m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
+            INT
+        UCHAR    m_nActiveSkillPagesNumber
+        UCHAR    m_nTheNumberOfSkillPagesAvailable
+    BOOL     m_bIsParty
+    INT      m_iSpiritMax
+    INT      m_iSpirit
+    BOOL     m_bIsGameBang
+    INT      m_iPcBangType
+    INT      m_iTitleID
+    m_kUserGuildInfo: KUserGuildInfo
+        INT      m_iGuildUID
+        WSTRING  m_wstrGuildName
+        UCHAR    m_ucMemberShipGrade
+        INT      m_iHonorPoint
+    WSTRING  m_wstrLastLoginTime
+    INT64    m_trWarpVipEndData
+    INT      m_iEventQuestClearCount
+    INT      m_iExchangeCount
+m_vecSkillSlot  VECTOR<INT>  ; i32 count, then count × element, in order
+    INT
+WSTRING  m_wstrEnableDate
+```
+
+#### `KEGS_CUBE_IN_ITEM_MAPPING_NOT`
+event **`0x4FB`** (`EGS_CUBE_IN_ITEM_MAPPING_NOT`) · direction **S2C**
+
+_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
+```text
+m_mapCubeInItemMapping  MAP<INT,map<INT,kRandomItemMappingToInfoClient>>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        MAP<INT,kRandomItemMappingToInfoClient>  ; i32 count, then count × (key, value), ascending key order
+            key:
+                INT
+            value:
+                kRandomItemMappingToInfoClient
+                    INT      m_iBeforeGroupID
+                    INT      m_iAfterGroupID
+                    BOOL     m_bCheckMapping
+                    WSTRING  m_tStartTime
+                    WSTRING  m_tEndTime
+```
+
+> **Note:** Verified end-to-end: handler @`0x32BFD610` calls `SerializeHelper::GetFrom` @`0x32A5A660` = `eTAG_MAP` + tree reset + `GetRange<pair<int,map<int,kRandomItemMappingToInfoClient>>>` — `m_mapCubeInItemMapping`, nested map path. IDA types the argument as `std::allocator<_Tree_node<...>> *`.
+
+#### `KEGS_CURRENT_KILL_SCORE_NOT`
+event **`0x9E`** (`EGS_CURRENT_KILL_SCORE_NOT`) · direction **S2C** · PutInto `0x32A43FB0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
+```text
+m_mapKillScore  MAP<INT64,pair<INT,INT>>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT64
+    value:
+        pair
+            INT
+            INT
+m_mapMDKillScore  MAP<INT64,INT>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT64
+    value:
+        INT
 ```
 
 #### `KEGS_CURRENT_TEAM_KILL_SCORE_NOT`
@@ -6029,6 +7553,15 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 CHAR     m_RedTeamKill
 CHAR     m_BlueTeamKill
+```
+
+#### `KEGS_CURRENT_TIME_ACK`
+event **`0x1FC`** (`EGS_CURRENT_TIME_ACK`) · direction **S2C** · PutInto `0x32A4D380`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
+INT64    m_tCurrentTime
 ```
 
 #### `KEGS_DECIDE_TO_USE_THIS_SKILL_PAGE_ACK`
@@ -6054,6 +7587,28 @@ m_kUserSkillPageData: KUserSkillPageData
             SHORT    m_iSkillID
             UCHAR    m_cSkillLevel
             UCHAR    m_cSkillCSPoint
+```
+
+#### `KEGS_DECISION_ENTER_DEFENCE_DUNGEON_NOT`
+event **`0x3EE`** (`EGS_DECISION_ENTER_DEFENCE_DUNGEON_NOT`) · direction **S2C** · PutInto `0x32A55F30` · GetFrom `0x32A55FA0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
+```text
+m_DieBossPos: VECTOR3
+    FLOAT    x
+    FLOAT    y
+    FLOAT    z
+```
+
+#### `KEGS_DECREASE_ENDURANCE_NOT`
+event **`0x24B`** (`EGS_DECREASE_ENDURANCE_NOT`) · direction **S2C** · PutInto `0x32A4EAF0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+m_vecEnduranceUpdate  VECTOR<KDecreaseEnduranceInfo>  ; i32 count, then count × element, in order
+    KDecreaseEnduranceInfo
+        INT64    m_iItemUID
+        INT      m_iEndurance
 ```
 
 #### `KEGS_DECREASE_SPIRIT_NOT`
@@ -6089,6 +7644,37 @@ event **`0x265`** (`EGS_DELETE_FRIEND_NOT`) · direction **S2C** · PutInto `0x3
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT64    m_iUnitUID
+```
+
+#### `KEGS_DELETE_ITEM_ACK`
+event **`0x110`** (`EGS_DELETE_ITEM_ACK`) · direction **S2C** · PutInto `0x32A47700` · GetFrom `0x32A47730`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_kInventoryItemInfo: KInventoryItemInfo
+    INT64    m_iItemUID
+    CHAR     m_cSlotCategory
+    SHORT    m_sSlotID
+    m_kItemInfo: KItemInfo
+        INT      m_iItemID
+        CHAR     m_cUsageType
+        INT      m_iQuantity
+        SHORT    m_sEndurance
+        UCHAR    m_ucSealData
+        CHAR     m_cEnchantLevel
+        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+            CHAR     m_cAttribEnchant0
+            CHAR     m_cAttribEnchant1
+            CHAR     m_cAttribEnchant2
+        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+            INT
+        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+            INT
+        CHAR     m_cItemState
+        SHORT    m_sPeriod
+        WSTRING  m_wstrExpirationDate
+        UCHAR    m_byteExpandedSocketNum
 ```
 
 #### `KEGS_DELETE_LETTER_ACK`
@@ -6340,6 +7926,17 @@ event **`0xC6`** (`EGS_DUNGEON_SUB_STAGE_START_NOT`) · direction **S2C** · Put
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 CHAR     m_iSubStageID
+```
+
+#### `KEGS_EAT_SPECIAL_FEED_NOT`
+event **`0x338`** (`EGS_EAT_SPECIAL_FEED_NOT`) · direction **S2C** · PutInto `0x32A53210` · GetFrom `0x32A53270`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT64    m_iUnitUID
+INT64    m_iPetUID
+SHORT    m_sPercent
+INT      m_iCurrentIntimacy
 ```
 
 #### `KEGS_ED_MONITORING_BLOCK_ACK`
@@ -6896,6 +8493,67 @@ m_kUnitInfo: KUnitInfo
     INT      m_iExchangeCount
 ```
 
+#### `KEGS_ENTRY_POINT_GET_CHANNEL_LIST_ACK`
+event **`0x48F`** (`EGS_ENTRY_POINT_GET_CHANNEL_LIST_ACK`) · direction **S2C**
+
+_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
+```text
+m_mapSolesChannelList  MAP<INT,KChannelInfo>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        KChannelInfo
+            INT      m_iServerUID
+            INT      m_iChannelID
+            WSTRING  m_wstrChannelName
+            INT      m_iServerGroupID
+            WSTRING  m_wstrIP
+            USHORT   m_usMasterPort
+            USHORT   m_usNCUDPPort
+            INT      m_iMaxUser
+            INT      m_iCurrentUser
+            INT      m_iCurPartyCount
+            INT      m_iPlayGamePartyCount
+m_mapGaiaChannelList  MAP<INT,KChannelInfo>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        KChannelInfo
+            INT      m_iServerUID
+            INT      m_iChannelID
+            WSTRING  m_wstrChannelName
+            INT      m_iServerGroupID
+            WSTRING  m_wstrIP
+            USHORT   m_usMasterPort
+            USHORT   m_usNCUDPPort
+            INT      m_iMaxUser
+            INT      m_iCurrentUser
+            INT      m_iCurPartyCount
+            INT      m_iPlayGamePartyCount
+m_mapSolesChannelBonusList  MAP<INT,KChannelBonusInfo>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        KChannelBonusInfo
+            BOOL     m_bEnable
+            INT      m_iBeginLv
+            INT      m_iEndLv
+            INT      m_iPerExp
+            INT      m_iPerED
+m_mapGaiaChannelBonusList  MAP<INT,KChannelBonusInfo>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        KChannelBonusInfo
+            BOOL     m_bEnable
+            INT      m_iBeginLv
+            INT      m_iEndLv
+            INT      m_iPerExp
+            INT      m_iPerED
+```
+
+> **Note:** Verified end-to-end: handler @`0x32DB1AA0` calls `SerializeHelper::GetFrom` @`0x32A425C0`, which reads all four declared maps in declaration order at obj+0/+8/+16/+24 — `GetRange<pair<int,KChannelInfo>>` twice (Soles, Gaia) then `KSerializer::Get<map<int,KChannelBonusInfo>>` twice.
+
 #### `KEGS_EQUIP_TITLE_ACK`
 event **`0x220`** (`EGS_EQUIP_TITLE_ACK`) · direction **S2C** · PutInto `0x32A4DC30` · GetFrom `0x32A4DC60`
 
@@ -6934,6 +8592,22 @@ CHAR     m_cType
 VECTOR<INT>             ; i32 count, then count × element, in order
     INT
 ```
+
+#### `KEGS_EXPAND_BANK_SLOT_NOT`
+event **`0x278`** (`EGS_EXPAND_BANK_SLOT_NOT`) · direction **S2C**
+
+_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
+```text
+m_mapExpandedCategorySlot  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        INT
+INT      m_iOK
+INT      m_iED
+```
+
+> **Note:** Verified end-to-end: handler @`0x32BDC250` calls `SerializeHelper::GetFrom` @`0x32A4F5E0` = `eTAG_MAP` + `map<int,int>` at obj+0, then `KSerializer::Get<int>` at obj+8 (`m_iOK`) and obj+12 (`m_iED`) — all three declared members in declaration order. The +8/+12 anchors show the map object is 8 bytes in this build (head pointer + inline size), which is what the handler `._Mypair._Myval2._Myval2._Myhead/_Mysize` accesses imply.
 
 #### `KEGS_EXPAND_CHAR_SLOT_NOT`
 event **`0x22A`** (`EGS_EXPAND_CHAR_SLOT_NOT`) · direction **S2C** · PutInto `0x32A4DF90` · GetFrom `0x32A4DFA0`
@@ -6978,6 +8652,22 @@ CHAR     m_cSkillSlotBExpirationState
 WSTRING  m_wstrSkillSlotBEndDate
 ```
 
+#### `KEGS_EXPIRE_CASH_SKILL_POINT_NOT`
+event **`0x134`** (`EGS_EXPIRE_CASH_SKILL_POINT_NOT`) · direction **S2C** · PutInto `0x32A4EE40` · GetFrom `0x32A4EF70`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 50% of serializer member names occur in this layout._
+```text
+INT64    m_iUnitUID
+m_vecRetrievedSPoint  VECTOR<INT>  ; i32 count, then count × element, in order
+    INT
+m_vecMapHaveSKill  VECTOR<map<INT,INT>>  ; i32 count, then count × element, in order
+    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
+        key:
+            INT
+        value:
+            INT
+```
+
 #### `KEGS_EXPIRE_GUILD_CASH_SKILL_POINT_NOT`
 event **`0x2AE`** (`EGS_EXPIRE_GUILD_CASH_SKILL_POINT_NOT`) · direction **S2C** · PutInto `0x32A507E0` · GetFrom `0x32A50820`
 
@@ -6990,6 +8680,39 @@ VECTOR<KGuildSkillData>  ; i32 count, then count × element, in order
         SHORT    m_iSkillID
         UCHAR    m_cSkillLevel
         UCHAR    m_cSkillCSPoint
+```
+
+#### `KEGS_FEED_PETS_ACK`
+event **`0x2F5`** (`EGS_FEED_PETS_ACK`) · direction **S2C** · PutInto `0x32A52300` · GetFrom `0x32A52340`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+SHORT    m_sSatiety
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    KInventoryItemInfo
+        INT64    m_iItemUID
+        CHAR     m_cSlotCategory
+        SHORT    m_sSlotID
+        m_kItemInfo: KItemInfo
+            INT      m_iItemID
+            CHAR     m_cUsageType
+            INT      m_iQuantity
+            SHORT    m_sEndurance
+            UCHAR    m_ucSealData
+            CHAR     m_cEnchantLevel
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                CHAR     m_cAttribEnchant0
+                CHAR     m_cAttribEnchant1
+                CHAR     m_cAttribEnchant2
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            CHAR     m_cItemState
+            SHORT    m_sPeriod
+            WSTRING  m_wstrExpirationDate
+            UCHAR    m_byteExpandedSocketNum
 ```
 
 #### `KEGS_FIELD_UNIT_SYNC_DATA_BROAD_NOT`
@@ -7017,6 +8740,29 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 BOOL     m_bAutoFeed
 ```
 
+#### `KEGS_FORCED_EXIT_VOTE_ACK`
+event **`0x3C9`** (`EGS_FORCED_EXIT_VOTE_ACK`) · direction **S2C** · PutInto `0x32A55AF0` · GetFrom `0x32A55B20`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT64    m_iUserUID
+INT      m_iOK
+```
+
+#### `KEGS_FRIEND_POSITION_UPDATE_NOT`
+event **`0x26E`** (`EGS_FRIEND_POSITION_UPDATE_NOT`) · direction **S2C**
+
+_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
+```text
+m_mapFriendPosition  MAP<INT64,CHAR>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT64
+    value:
+        CHAR
+```
+
+> **Note:** Verified end-to-end: handler @`0x32BB9E80` calls `SerializeHelper::GetFrom` @`0x32A4F450` = `eTAG_MAP` + `GetFrom<__int64,char,std::less<__int64>>` — `m_mapFriendPosition` (i32 count + count x (i64,char)). IDA types the same object as `_Tree_val<pair<int,D3DXVECTOR3>>`, which is stale.
+
 #### `KEGS_GAME_LOADING_NOT`
 event **`0x96`** (`EGS_GAME_LOADING_NOT`) · direction **S2C** · PutInto `0x32A43D40` · GetFrom `0x32A43D70`
 
@@ -7024,6 +8770,441 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT64    m_iUnitUID
 INT      m_iLoadingProgress
+```
+
+#### `KEGS_GAME_START_PVP_MATCH_NOT`
+event **`0x34A`** (`EGS_GAME_START_PVP_MATCH_NOT`) · direction **S2C** · PutInto `0x32A53760` · GetFrom `0x32A53860`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
+```text
+m_RoomInfo: KRoomInfo
+    CHAR     m_RoomType
+    UINT     m_uiRoomListID
+    WSTRING  m_RoomName
+    CHAR     m_RoomState
+    BOOL     m_bPublic
+    BOOL     m_bTeamBalance
+    WSTRING  m_wstrPassword
+    CHAR     m_MaxSlot
+    CHAR     m_JoinSlot
+    WSTRING  m_wstrUDPRelayIP
+    USHORT   m_usUDPRelayPort
+    BOOL     m_bStartedByAutoParty
+    CHAR     m_PVPGameType
+    BOOL     m_bIsItemMode
+    INT      m_iPVPChannelClass
+    CHAR     m_WinKillNum
+    BOOL     m_bCanIntrude
+    FLOAT    m_fPlayTime
+    CHAR     m_DifficultyLevel
+    INT      m_iDungeonID
+    CHAR     m_cGetItemType
+    CHAR     m_cDungeonMode
+    INT      m_iBattleFieldID
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            SHORT
+        value:
+            INT
+    BOOL     m_bDefenceDungeonOpen
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
+    KRoomSlotInfo
+        CHAR     m_Index
+        CHAR     m_SlotState
+        BOOL     m_bHost
+        BOOL     m_bReady
+        BOOL     m_bPitIn
+        BOOL     m_bTrade
+        INT      m_TeamNum
+        m_kRoomUserInfo: KRoomUserInfo
+            INT64    m_iGSUID
+            INT64    m_iOwnerUserUID
+            SHORT    m_sServerGroupID
+            CHAR     m_cAuthLevel
+            BOOL     m_bMale
+            UCHAR    m_ucAge
+            INT64    m_nUnitUID
+            UINT     m_uiKNMSerialNum
+            CHAR     m_cUnitClass
+            WSTRING  m_wstrNickName
+            INT      m_iNumResurrectionStone
+            WSTRING  m_wstrIP
+            USHORT   m_usPort
+            WSTRING  m_wstrInternalIP
+            USHORT   m_usInternalPort
+            INT64    m_iPartyUID
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+                KGamePlayStatus
+                    INT      m_iMaxHP
+                    INT      m_iCurHP
+                    INT      m_iMaxMP
+                    INT      m_iCurMP
+                    INT      m_iCurHyperGage
+                    CHAR     m_cCurHyperCount
+                    CHAR     m_cCharAbilType
+                    INT      m_iCharAbilCount
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
+                        INT
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
+                KBuffInfo
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_BuffIdentity: KBuffIdentity
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
+                        FLOAT    m_fAccumulationMultiplier
+                        UCHAR    m_ucAccumulationCountNow
+                        BOOL     m_bIsMesGameUnitNpc
+                        INT      m_iFactorID
+                    INT64    m_iBuffStartTime
+                    INT64    m_iBuffEndTime
+            UCHAR    m_ucLevel
+            m_kGameStat: KStat
+                INT      m_iBaseHP
+                INT      m_iAtkPhysic
+                INT      m_iAtkMagic
+                INT      m_iDefPhysic
+                INT      m_iDefMagic
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KInventoryItemInfo
+                        INT64    m_iItemUID
+                        CHAR     m_cSlotCategory
+                        SHORT    m_sSlotID
+                        m_kItemInfo: KItemInfo
+                            INT      m_iItemID
+                            CHAR     m_cUsageType
+                            INT      m_iQuantity
+                            SHORT    m_sEndurance
+                            UCHAR    m_ucSealData
+                            CHAR     m_cEnchantLevel
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            CHAR     m_cItemState
+                            SHORT    m_sPeriod
+                            WSTRING  m_wstrExpirationDate
+                            UCHAR    m_byteExpandedSocketNum
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                WSTRING  m_wstrSkillSlotBEndDate
+                CHAR     m_cSkillSlotBExpirationState
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                UCHAR    m_nActiveSkillPagesNumber
+                UCHAR    m_nTheNumberOfSkillPagesAvailable
+            BOOL     m_bIsPvpNpc
+            INT      m_iOfficialMatchCnt
+            INT      m_iRating
+            INT      m_iMaxRating
+            BOOL     m_bIsWinBeforeMatch
+            CHAR     m_cRank
+            CHAR     m_cRankForServer
+            FLOAT    m_fKFactor
+            BOOL     m_bIsRedistributionUser
+            BOOL     m_bIsGameBang
+            INT      m_iPcBangType
+            BOOL     m_bIsObserver
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    CHAR
+                value:
+                    FLOAT
+            BOOL     m_bIsRingofpvprebirth
+            BOOL     m_bIsGuestUser
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KSubQuestInfo
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                            key:
+                                INT
+                            value:
+                                KSubQuestData
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
+            INT      m_iTitleID
+            INT      m_iGuildUID
+            WSTRING  m_wstrGuildName
+            UCHAR    m_ucMemberShipGrade
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
+                KPetInfo
+                    INT64    m_iPetUID
+                    INT      m_iPetID
+                    WSTRING  m_wstrPetName
+                    CHAR     m_cEvolutionStep
+                    SHORT    m_sSatiety
+                    INT      m_iIntimacy
+                    SHORT    m_sExtroversion
+                    SHORT    m_sEmotion
+                    BOOL     m_bAutoFeed
+                    WSTRING  m_wstrLastFeedDate
+                    WSTRING  m_wstrLastSummonDate
+                    WSTRING  m_wstrRegDate
+                    BOOL     m_bAutoLooting
+                    BOOL     m_bFreeAutoLooting
+                    WSTRING  m_wstrDestroyDate
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bUseItem
+            BOOL     m_bComeBackUser
+            BOOL     m_bHenirReward
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bEnterCashShop
+            INT64    m_iRidingPetUID
+            USHORT   m_usRidingPetID
+            CHAR     m_cWeddingStatus
+            INT64    m_iLoverUnitUID
+            INT      m_iEventQuestClearCount
+            INT      m_iExchangeCount
+m_vecObserverSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
+    KRoomSlotInfo
+        CHAR     m_Index
+        CHAR     m_SlotState
+        BOOL     m_bHost
+        BOOL     m_bReady
+        BOOL     m_bPitIn
+        BOOL     m_bTrade
+        INT      m_TeamNum
+        m_kRoomUserInfo: KRoomUserInfo
+            INT64    m_iGSUID
+            INT64    m_iOwnerUserUID
+            SHORT    m_sServerGroupID
+            CHAR     m_cAuthLevel
+            BOOL     m_bMale
+            UCHAR    m_ucAge
+            INT64    m_nUnitUID
+            UINT     m_uiKNMSerialNum
+            CHAR     m_cUnitClass
+            WSTRING  m_wstrNickName
+            INT      m_iNumResurrectionStone
+            WSTRING  m_wstrIP
+            USHORT   m_usPort
+            WSTRING  m_wstrInternalIP
+            USHORT   m_usInternalPort
+            INT64    m_iPartyUID
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+                KGamePlayStatus
+                    INT      m_iMaxHP
+                    INT      m_iCurHP
+                    INT      m_iMaxMP
+                    INT      m_iCurMP
+                    INT      m_iCurHyperGage
+                    CHAR     m_cCurHyperCount
+                    CHAR     m_cCharAbilType
+                    INT      m_iCharAbilCount
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
+                        INT
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
+                KBuffInfo
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_BuffIdentity: KBuffIdentity
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
+                        FLOAT    m_fAccumulationMultiplier
+                        UCHAR    m_ucAccumulationCountNow
+                        BOOL     m_bIsMesGameUnitNpc
+                        INT      m_iFactorID
+                    INT64    m_iBuffStartTime
+                    INT64    m_iBuffEndTime
+            UCHAR    m_ucLevel
+            m_kGameStat: KStat
+                INT      m_iBaseHP
+                INT      m_iAtkPhysic
+                INT      m_iAtkMagic
+                INT      m_iDefPhysic
+                INT      m_iDefMagic
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KInventoryItemInfo
+                        INT64    m_iItemUID
+                        CHAR     m_cSlotCategory
+                        SHORT    m_sSlotID
+                        m_kItemInfo: KItemInfo
+                            INT      m_iItemID
+                            CHAR     m_cUsageType
+                            INT      m_iQuantity
+                            SHORT    m_sEndurance
+                            UCHAR    m_ucSealData
+                            CHAR     m_cEnchantLevel
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            CHAR     m_cItemState
+                            SHORT    m_sPeriod
+                            WSTRING  m_wstrExpirationDate
+                            UCHAR    m_byteExpandedSocketNum
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                WSTRING  m_wstrSkillSlotBEndDate
+                CHAR     m_cSkillSlotBExpirationState
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                UCHAR    m_nActiveSkillPagesNumber
+                UCHAR    m_nTheNumberOfSkillPagesAvailable
+            BOOL     m_bIsPvpNpc
+            INT      m_iOfficialMatchCnt
+            INT      m_iRating
+            INT      m_iMaxRating
+            BOOL     m_bIsWinBeforeMatch
+            CHAR     m_cRank
+            CHAR     m_cRankForServer
+            FLOAT    m_fKFactor
+            BOOL     m_bIsRedistributionUser
+            BOOL     m_bIsGameBang
+            INT      m_iPcBangType
+            BOOL     m_bIsObserver
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    CHAR
+                value:
+                    FLOAT
+            BOOL     m_bIsRingofpvprebirth
+            BOOL     m_bIsGuestUser
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KSubQuestInfo
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                            key:
+                                INT
+                            value:
+                                KSubQuestData
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
+            INT      m_iTitleID
+            INT      m_iGuildUID
+            WSTRING  m_wstrGuildName
+            UCHAR    m_ucMemberShipGrade
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
+                KPetInfo
+                    INT64    m_iPetUID
+                    INT      m_iPetID
+                    WSTRING  m_wstrPetName
+                    CHAR     m_cEvolutionStep
+                    SHORT    m_sSatiety
+                    INT      m_iIntimacy
+                    SHORT    m_sExtroversion
+                    SHORT    m_sEmotion
+                    BOOL     m_bAutoFeed
+                    WSTRING  m_wstrLastFeedDate
+                    WSTRING  m_wstrLastSummonDate
+                    WSTRING  m_wstrRegDate
+                    BOOL     m_bAutoLooting
+                    BOOL     m_bFreeAutoLooting
+                    WSTRING  m_wstrDestroyDate
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bUseItem
+            BOOL     m_bComeBackUser
+            BOOL     m_bHenirReward
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bEnterCashShop
+            INT64    m_iRidingPetUID
+            USHORT   m_usRidingPetID
+            CHAR     m_cWeddingStatus
+            INT64    m_iLoverUnitUID
+            INT      m_iEventQuestClearCount
+            INT      m_iExchangeCount
+m_mapPvpNpcInfo  MAP<INT64,KPvpNpcInfo>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT64
+    value:
+        KPvpNpcInfo
+            INT      m_iNpcID
 ```
 
 #### `KEGS_GAME_START_TIME_COUNT_NOT`
@@ -7034,6 +9215,36 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT64    m_iRoomUID
 CHAR     m_cSecondCount
 BOOL     m_bIsDungeonRoom
+```
+
+#### `KEGS_GET_ADVERTISEMENT_EVENT_ACK`
+event **`0x4D4`** (`EGS_GET_ADVERTISEMENT_EVENT_ACK`) · direction **S2C** · PutInto `0x32A5A210` · GetFrom `0x32A5A220`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+VECTOR<WSTRING>         ; i32 count, then count × element, in order
+    WSTRING
+```
+
+#### `KEGS_GET_APPLY_JOIN_GUILD_LIST_ACK`
+event **`0x2CE`** (`EGS_GET_APPLY_JOIN_GUILD_LIST_ACK`) · direction **S2C** · PutInto `0x32A51030` · GetFrom `0x32A51190`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+WSTRING  m_wstrGuildName
+UINT     m_uiTotalPage
+UINT     m_uiViewPage
+m_vecApplyJoinGuildList  VECTOR<KApplyJoinGuildInfo>  ; i32 count, then count × element, in order
+    KApplyJoinGuildInfo
+        INT      m_iApplyJoinGuildUID
+        INT64    m_iUnitUID
+        WSTRING  m_wstrNickName
+        CHAR     m_cUnitClass
+        UCHAR    m_ucLevel
+        WSTRING  m_wstrMessage
+        WSTRING  m_wstrRegDate
+        INT64    m_tRegDate
 ```
 
 #### `KEGS_GET_CHANNEL_LIST_ACK`
@@ -7078,6 +9289,30 @@ MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key o
         INT
     value:
         INT
+```
+
+#### `KEGS_GET_GUILD_AD_LIST_ACK`
+event **`0x2C4`** (`EGS_GET_GUILD_AD_LIST_ACK`) · direction **S2C** · PutInto `0x32A50CF0` · GetFrom `0x32A50D70`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+CHAR     m_cSortType
+UINT     m_uiTotalPage
+UINT     m_uiViewPage
+m_vecGuildAdList  VECTOR<KGuildAdInfo>  ; i32 count, then count × element, in order
+    KGuildAdInfo
+        INT      m_iGuildUID
+        WSTRING  m_wstrGuildName
+        UCHAR    m_ucGuildLevel
+        INT      m_iGuildEXP
+        WSTRING  m_wstrMasterNickName
+        USHORT   m_usCurNumMember
+        WSTRING  m_wstrAdMessage
+        WSTRING  m_wstrFoundingDay
+        WSTRING  m_wstrAdRegDate
+        WSTRING  m_wstrAdEndDate
+BOOL     m_bCanShowApplyList
+BOOL     m_bRegMyGuildAd
 ```
 
 #### `KEGS_GET_GUILD_SKILL_IN_BOARD_ACK`
@@ -7142,6 +9377,46 @@ m_vecMemberMessageList  VECTOR<KGuildMemberMessageInfo>  ; i32 count, then count
         CHAR     m_cUnitClass
         UCHAR    m_ucLevel
         WSTRING  m_wstrMessage
+```
+
+#### `KEGS_GET_ITEM_FROM_LETTER_ACK`
+event **`0x1E1`** (`EGS_GET_ITEM_FROM_LETTER_ACK`) · direction **S2C** · PutInto `0x32A4C880` · GetFrom `0x32A4C8F0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+INT64    m_iPostNo
+CHAR     m_cLetterType
+m_mapResultItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        INT
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    KInventoryItemInfo
+        INT64    m_iItemUID
+        CHAR     m_cSlotCategory
+        SHORT    m_sSlotID
+        m_kItemInfo: KItemInfo
+            INT      m_iItemID
+            CHAR     m_cUsageType
+            INT      m_iQuantity
+            SHORT    m_sEndurance
+            UCHAR    m_ucSealData
+            CHAR     m_cEnchantLevel
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                CHAR     m_cAttribEnchant0
+                CHAR     m_cAttribEnchant1
+                CHAR     m_cAttribEnchant2
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            CHAR     m_cItemState
+            SHORT    m_sPeriod
+            WSTRING  m_wstrExpirationDate
+            UCHAR    m_byteExpandedSocketNum
+INT      m_iED
 ```
 
 #### `KEGS_GET_ITEM_NOT`
@@ -7209,6 +9484,42 @@ m_kTempInvenItem: KTempInventoryItemInfo
     CHAR     m_cEnchantLevel
 ```
 
+#### `KEGS_GET_MY_BANK_INFO_ACK`
+event **`0x277`** (`EGS_GET_MY_BANK_INFO_ACK`) · direction **S2C**
+
+_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
+```text
+m_mapItem  MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT64
+    value:
+        KInventoryItemInfo
+            INT64    m_iItemUID
+            CHAR     m_cSlotCategory
+            SHORT    m_sSlotID
+            m_kItemInfo: KItemInfo
+                INT      m_iItemID
+                CHAR     m_cUsageType
+                INT      m_iQuantity
+                SHORT    m_sEndurance
+                UCHAR    m_ucSealData
+                CHAR     m_cEnchantLevel
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                    CHAR     m_cAttribEnchant0
+                    CHAR     m_cAttribEnchant1
+                    CHAR     m_cAttribEnchant2
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                CHAR     m_cItemState
+                SHORT    m_sPeriod
+                WSTRING  m_wstrExpirationDate
+                UCHAR    m_byteExpandedSocketNum
+```
+
+> **Note:** Verified end-to-end: handler @`0x3321DD60` calls `SerializeHelper::GetFrom` @`0x32A4F550` = `eTAG_MAP` + tree reset + `GetRange<pair<__int64,KInventoryItemInfo>>` — `m_mapItem` (i32 count + count x (i64,KInventoryItemInfo)).
+
 #### `KEGS_GET_MY_INVENTORY_ACK`
 event **`0x30`** (`EGS_GET_MY_INVENTORY_ACK`) · direction **S2C** · PutInto `0x32A41AC0` · GetFrom `0x32A41B10`
 
@@ -7271,6 +9582,25 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 VECTOR<WSTRING>         ; i32 count, then count × element, in order
     WSTRING
+```
+
+#### `KEGS_GET_POST_LETTER_LIST_ACK`
+event **`0x1D9`** (`EGS_GET_POST_LETTER_LIST_ACK`) · direction **S2C** · PutInto `0x32A4C270` · GetFrom `0x32A4C3A0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+INT      m_iTotalLetterCount
+m_vecPostItemTitle  VECTOR<KPostItemTitleInfo>  ; i32 count, then count × element, in order
+    KPostItemTitleInfo
+        INT64    m_iPostNo
+        CHAR     m_cScriptType
+        INT      m_iScriptIndex
+        CHAR     m_cEnchantLevel
+        WSTRING  m_wstrRegDate
+        WSTRING  m_wstrFromNickName
+        WSTRING  m_wstrTitle
+        BOOL     m_bRead
 ```
 
 #### `KEGS_GET_PURCHASED_CASH_ITEM_ACK`
@@ -7449,6 +9779,115 @@ MAP<INT,KGetSkillInfo>  ; i32 count, then count × (key, value), ascending key o
             INT      m_iSpendSkillCSPoint
 INT      m_iRemainSP
 INT      m_iRemainCSP
+```
+
+#### `KEGS_GET_TEMP_ITEM_ACK`
+event **`0xDF`** (`EGS_GET_TEMP_ITEM_ACK`) · direction **S2C** · PutInto `0x32A46590` · GetFrom `0x32A465E0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+INT      m_iItemID
+INT      m_iTempItemUID
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    KInventoryItemInfo
+        INT64    m_iItemUID
+        CHAR     m_cSlotCategory
+        SHORT    m_sSlotID
+        m_kItemInfo: KItemInfo
+            INT      m_iItemID
+            CHAR     m_cUsageType
+            INT      m_iQuantity
+            SHORT    m_sEndurance
+            UCHAR    m_ucSealData
+            CHAR     m_cEnchantLevel
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                CHAR     m_cAttribEnchant0
+                CHAR     m_cAttribEnchant1
+                CHAR     m_cAttribEnchant2
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            CHAR     m_cItemState
+            SHORT    m_sPeriod
+            WSTRING  m_wstrExpirationDate
+            UCHAR    m_byteExpandedSocketNum
+```
+
+#### `KEGS_GET_WISH_LIST_ACK`
+event **`0x1FE`** (`EGS_GET_WISH_LIST_ACK`) · direction **S2C**
+
+_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
+```text
+m_mapWishList  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        INT
+```
+
+> **Note:** Verified end-to-end: handler @`0x32C97440` calls `SerializeHelper::GetFrom` @`0x32A4D3F0` = `ReadAndCheckTag(eTAG_MAP)` + `GetFrom<int,int,std::less<int>>` — `m_mapWishList` (i32 count + count x (i32,i32)). IDA types the argument as `std::set<int> *`.
+
+#### `KEGS_GLOBAL_MISSION_UPDATE_NOT`
+event **`0x509`** (`EGS_GLOBAL_MISSION_UPDATE_NOT`) · direction **S2C** · PutInto `0x32A5A760`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
+```text
+m_mapGlobalMissionInfo  MAP<WSTRING,KGlobalMissionInfo>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        WSTRING
+    value:
+        KGlobalMissionInfo
+            BOOL     m_bActive
+            WSTRING  m_wstrMissionStartTime
+            INT      m_iDurationMinute
+            INT      m_iRemainSecond
+            INT      m_iMissionType
+            INT      m_iClearCondition
+            INT      m_iClearCount
+            INT      m_iNowCount
+```
+
+#### `KEGS_GUILD_INFO_NOT`
+event **`0x283`** (`EGS_GUILD_INFO_NOT`) · direction **S2C** · PutInto `0x32A3B7D0` · GetFrom `0x32A3B820`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+m_kGuildInfo: KGuildInfo
+    INT      m_iGuildUID
+    WSTRING  m_wstrGuildName
+    USHORT   m_usMaxNumMember
+    UCHAR    m_ucGuildLevel
+    INT      m_iGuildEXP
+    WSTRING  m_wstrGuildMessage
+    WSTRING  m_wstrFoundingDay
+WSTRING  m_wstrGuildMasterName
+m_vecMemberUnitUID  VECTOR<INT64>  ; i32 count, then count × element, in order
+    INT64
+m_kGuildSkillInfo: KGuildSkillInfo
+    m_vecGuildSkill  VECTOR<KGuildSkillData>  ; i32 count, then count × element, in order
+        KGuildSkillData
+            SHORT    m_iSkillID
+            UCHAR    m_cSkillLevel
+            UCHAR    m_cSkillCSPoint
+    INT      m_iGuildSPoint
+    INT      m_iGuildCSPoint
+    INT      m_iMaxGuildCSPoint
+    WSTRING  m_wstrGuildCSPointEndDate
+```
+
+#### `KEGS_GUILD_MESSAGE_NOT`
+event **`0x287`** (`EGS_GUILD_MESSAGE_NOT`) · direction **S2C** · PutInto `0x32A4FDA0` · GetFrom `0x32A4FE10`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+CHAR     m_cMessageType
+INT64    m_iUnitUID
+WSTRING  m_wstrNickName
+WSTRING  m_wstrMessage
+INT      m_iMessageData
+INT      m_iMessageData2
 ```
 
 #### `KEGS_HACKING_TOOL_LIST_NOT`
@@ -7829,6 +10268,26 @@ WSTRING  m_wstrSenderNickName
 BOOL     m_bAutoJoinGuild
 ```
 
+#### `KEGS_INVITE_GUILD_REPLY_DENY_NOT`
+event **`0x28D`** (`EGS_INVITE_GUILD_REPLY_DENY_NOT`) · direction **S2C** · PutInto `0x32A50040`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
+INT      m_iReason
+```
+
+#### `KEGS_INVITE_PARTY_ACK`
+event **`0x13D`** (`EGS_INVITE_PARTY_ACK`) · direction **S2C** · PutInto `0x32A488D0` · GetFrom `0x32A48930`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iOK
+INT64    m_iReceiverUID
+WSTRING  m_wstrUDPRelayIP
+USHORT   m_usUDPRelayPort
+```
+
 #### `KEGS_INVITE_PARTY_DENY_NOT`
 event **`0x140`** (`EGS_INVITE_PARTY_DENY_NOT`) · direction **S2C** · PutInto `0x32A48B00` · GetFrom `0x32A48B30`
 
@@ -7838,6 +10297,19 @@ INT      m_iDenyReasonNetError
 INT64    m_iUnitUID
 ```
 
+#### `KEGS_INVITE_PARTY_NOT`
+event **`0x13E`** (`EGS_INVITE_PARTY_NOT`) · direction **S2C** · PutInto `0x32A48980` · GetFrom `0x32A48A00`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT64    m_iPartyUID
+INT64    m_iHostUnitUID
+WSTRING  m_wstrHostNickName
+CHAR     m_cPartyType
+WSTRING  m_wstrUDPRelayIP
+USHORT   m_usUDPRelayPort
+```
+
 #### `KEGS_INVITE_PVP_ROOM_ACK`
 event **`0x4E`** (`EGS_INVITE_PVP_ROOM_ACK`) · direction **S2C** · PutInto `0x32A45190` · GetFrom `0x32A451C0`
 
@@ -7845,6 +10317,44 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT      m_iOK
 WSTRING  m_wstrNickName
+```
+
+#### `KEGS_INVITE_PVP_ROOM_NOT`
+event **`0x4F`** (`EGS_INVITE_PVP_ROOM_NOT`) · direction **S2C** · PutInto `0x32A451F0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
+```text
+WSTRING  m_wstrNickName
+m_kRoomInfo: KRoomInfo
+    CHAR     m_RoomType
+    UINT     m_uiRoomListID
+    WSTRING  m_RoomName
+    CHAR     m_RoomState
+    BOOL     m_bPublic
+    BOOL     m_bTeamBalance
+    WSTRING  m_wstrPassword
+    CHAR     m_MaxSlot
+    CHAR     m_JoinSlot
+    WSTRING  m_wstrUDPRelayIP
+    USHORT   m_usUDPRelayPort
+    BOOL     m_bStartedByAutoParty
+    CHAR     m_PVPGameType
+    BOOL     m_bIsItemMode
+    INT      m_iPVPChannelClass
+    CHAR     m_WinKillNum
+    BOOL     m_bCanIntrude
+    FLOAT    m_fPlayTime
+    CHAR     m_DifficultyLevel
+    INT      m_iDungeonID
+    CHAR     m_cGetItemType
+    CHAR     m_cDungeonMode
+    INT      m_iBattleFieldID
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            SHORT
+        value:
+            INT
+    BOOL     m_bDefenceDungeonOpen
 ```
 
 #### `KEGS_ITEM_CONVERT_ACK`
@@ -7913,6 +10423,44 @@ m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × e
             UCHAR    m_byteExpandedSocketNum
 ```
 
+#### `KEGS_ITEM_EXCHANGE_ACK`
+event **`0x230`** (`EGS_ITEM_EXCHANGE_ACK`) · direction **S2C** · PutInto `0x32A3FB80` · GetFrom `0x32A3FBD0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    KInventoryItemInfo
+        INT64    m_iItemUID
+        CHAR     m_cSlotCategory
+        SHORT    m_sSlotID
+        m_kItemInfo: KItemInfo
+            INT      m_iItemID
+            CHAR     m_cUsageType
+            INT      m_iQuantity
+            SHORT    m_sEndurance
+            UCHAR    m_ucSealData
+            CHAR     m_cEnchantLevel
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                CHAR     m_cAttribEnchant0
+                CHAR     m_cAttribEnchant1
+                CHAR     m_cAttribEnchant2
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            CHAR     m_cItemState
+            SHORT    m_sPeriod
+            WSTRING  m_wstrExpirationDate
+            UCHAR    m_byteExpandedSocketNum
+m_mapResultItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        INT
+INT      m_iExchangeCount
+```
+
 #### `KEGS_ITEM_EXPIRATION_NOT`
 event **`0x1D2`** (`EGS_ITEM_EXPIRATION_NOT`) · direction **S2C** · PutInto `0x32A4BE00` · GetFrom `0x32A4BE10`
 
@@ -7920,6 +10468,43 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 VECTOR<INT64>           ; i32 count, then count × element, in order
     INT64
+```
+
+#### `KEGS_ITEM_EXTRACT_ACK`
+event **`0x45C`** (`EGS_ITEM_EXTRACT_ACK`) · direction **S2C** · PutInto `0x32A58630` · GetFrom `0x32A58670`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    KInventoryItemInfo
+        INT64    m_iItemUID
+        CHAR     m_cSlotCategory
+        SHORT    m_sSlotID
+        m_kItemInfo: KItemInfo
+            INT      m_iItemID
+            CHAR     m_cUsageType
+            INT      m_iQuantity
+            SHORT    m_sEndurance
+            UCHAR    m_ucSealData
+            CHAR     m_cEnchantLevel
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                CHAR     m_cAttribEnchant0
+                CHAR     m_cAttribEnchant1
+                CHAR     m_cAttribEnchant2
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            CHAR     m_cItemState
+            SHORT    m_sPeriod
+            WSTRING  m_wstrExpirationDate
+            UCHAR    m_byteExpandedSocketNum
+m_mapInsertedItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        INT
 ```
 
 #### `KEGS_ITEM_MANUFACTURE_ACK`
@@ -8210,6 +10795,578 @@ m_vecEnterCashShopUser  VECTOR<INT64>  ; i32 count, then count × element, in or
 INT64    m_tRemainFieldHoldingTime
 ```
 
+#### `KEGS_JOIN_MY_PSHOP_AGENCY_ACK`
+event **`0x31D`** (`EGS_JOIN_MY_PSHOP_AGENCY_ACK`) · direction **S2C** · PutInto `0x32A52A10` · GetFrom `0x32A52A80`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+CHAR     m_cJoinType
+WSTRING  m_wstrPersonalShopName
+WSTRING  m_wstrNickName
+m_vecSellItemInfo  VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
+    KSellPersonalShopItemInfo
+        m_kInventoryItemInfo: KInventoryItemInfo
+            INT64    m_iItemUID
+            CHAR     m_cSlotCategory
+            SHORT    m_sSlotID
+            m_kItemInfo: KItemInfo
+                INT      m_iItemID
+                CHAR     m_cUsageType
+                INT      m_iQuantity
+                SHORT    m_sEndurance
+                UCHAR    m_ucSealData
+                CHAR     m_cEnchantLevel
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                    CHAR     m_cAttribEnchant0
+                    CHAR     m_cAttribEnchant1
+                    CHAR     m_cAttribEnchant2
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                CHAR     m_cItemState
+                SHORT    m_sPeriod
+                WSTRING  m_wstrExpirationDate
+                UCHAR    m_byteExpandedSocketNum
+        INT      m_iPricePerOne
+        INT      m_iFeePerOne
+        CHAR     m_cPShopItemType
+        INT      m_iTotalSellEDIn
+        INT      m_iTotalSoldItemQuantity
+        INT64    m_iInventoryItemUID
+INT      m_iUsedItemID
+```
+
+#### `KEGS_JOIN_PARTY_NOT`
+event **`0x141`** (`EGS_JOIN_PARTY_NOT`) · direction **S2C** · PutInto `0x32A48B60` · GetFrom `0x32A48C10`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_vecPartyInfo  VECTOR<KPartyInfo>  ; i32 count, then count × element, in order
+    KPartyInfo
+        INT64    m_iPartyUID
+        CHAR     m_cPartyType
+        WSTRING  m_wstrPartyName
+        CHAR     m_JoinSlot
+        CHAR     m_MaxSlot
+        BOOL     m_bPublic
+        INT      m_iDungeonID
+        CHAR     m_DifficultyLevel
+        CHAR     m_cGetItemType
+        CHAR     m_cDungeonMode
+        SHORT    m_sPartyFever
+        BOOL     m_bCheckLowLevel
+        CHAR     m_cPVPGameType
+        BOOL     m_bComeBackBuff
+        WSTRING  m_wsrtComeBackBuffEnd
+m_vecPartyUserInfo  VECTOR<KPartyUserInfo>  ; i32 count, then count × element, in order
+    KPartyUserInfo
+        INT64    m_iGSUID
+        INT      m_iChannelID
+        INT64    m_iFieldUID
+        INT64    m_iUnitUID
+        CHAR     m_cUnitClass
+        WSTRING  m_wstrNickName
+        UCHAR    m_ucLevel
+        BOOL     m_bIsGuestUser
+        UCHAR    m_cState
+        INT      m_iStateCode
+        BOOL     m_bReady
+        BOOL     m_bHost
+        BOOL     m_bComeBack
+        WSTRING  m_wsrtComeBackEnd
+        CHAR     m_cRank
+        INT      m_iOfficialMatchCnt
+        INT      m_iRating
+        INT      m_iRPoint
+        m_kGamePlayStatus: KPartyMemberStatus
+            FLOAT    m_fHpPercent
+            FLOAT    m_fMpPercent
+        WSTRING  m_wstrIP
+        USHORT   m_usPort
+        UINT     m_dwPingScore
+        WSTRING  m_wstrInternalIP
+        USHORT   m_usInternalPort
+m_vecCurPartyUnitUIDList  VECTOR<INT64>  ; i32 count, then count × element, in order
+    INT64
+WSTRING  m_wstrUDPRelayIP
+USHORT   m_usUDPRelayPort
+```
+
+#### `KEGS_JOIN_PERSONAL_SHOP_ACK`
+event **`0x1C5`** (`EGS_JOIN_PERSONAL_SHOP_ACK`) · direction **S2C** · PutInto `0x32A4B650` · GetFrom `0x32A4B6A0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+WSTRING  m_wstrPersonalShopName
+WSTRING  m_wstrNickName
+m_vecSellItemInfo  VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
+    KSellPersonalShopItemInfo
+        m_kInventoryItemInfo: KInventoryItemInfo
+            INT64    m_iItemUID
+            CHAR     m_cSlotCategory
+            SHORT    m_sSlotID
+            m_kItemInfo: KItemInfo
+                INT      m_iItemID
+                CHAR     m_cUsageType
+                INT      m_iQuantity
+                SHORT    m_sEndurance
+                UCHAR    m_ucSealData
+                CHAR     m_cEnchantLevel
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                    CHAR     m_cAttribEnchant0
+                    CHAR     m_cAttribEnchant1
+                    CHAR     m_cAttribEnchant2
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                CHAR     m_cItemState
+                SHORT    m_sPeriod
+                WSTRING  m_wstrExpirationDate
+                UCHAR    m_byteExpandedSocketNum
+        INT      m_iPricePerOne
+        INT      m_iFeePerOne
+        CHAR     m_cPShopItemType
+        INT      m_iTotalSellEDIn
+        INT      m_iTotalSoldItemQuantity
+        INT64    m_iInventoryItemUID
+```
+
+#### `KEGS_JOIN_ROOM_ACK`
+event **`0x60`** (`EGS_JOIN_ROOM_ACK`) · direction **S2C** · PutInto `0x32A42F20` · GetFrom `0x32A42FA0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_RoomInfo: KRoomInfo
+    CHAR     m_RoomType
+    UINT     m_uiRoomListID
+    WSTRING  m_RoomName
+    CHAR     m_RoomState
+    BOOL     m_bPublic
+    BOOL     m_bTeamBalance
+    WSTRING  m_wstrPassword
+    CHAR     m_MaxSlot
+    CHAR     m_JoinSlot
+    WSTRING  m_wstrUDPRelayIP
+    USHORT   m_usUDPRelayPort
+    BOOL     m_bStartedByAutoParty
+    CHAR     m_PVPGameType
+    BOOL     m_bIsItemMode
+    INT      m_iPVPChannelClass
+    CHAR     m_WinKillNum
+    BOOL     m_bCanIntrude
+    FLOAT    m_fPlayTime
+    CHAR     m_DifficultyLevel
+    INT      m_iDungeonID
+    CHAR     m_cGetItemType
+    CHAR     m_cDungeonMode
+    INT      m_iBattleFieldID
+    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            SHORT
+        value:
+            INT
+    BOOL     m_bDefenceDungeonOpen
+m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
+    KRoomSlotInfo
+        CHAR     m_Index
+        CHAR     m_SlotState
+        BOOL     m_bHost
+        BOOL     m_bReady
+        BOOL     m_bPitIn
+        BOOL     m_bTrade
+        INT      m_TeamNum
+        m_kRoomUserInfo: KRoomUserInfo
+            INT64    m_iGSUID
+            INT64    m_iOwnerUserUID
+            SHORT    m_sServerGroupID
+            CHAR     m_cAuthLevel
+            BOOL     m_bMale
+            UCHAR    m_ucAge
+            INT64    m_nUnitUID
+            UINT     m_uiKNMSerialNum
+            CHAR     m_cUnitClass
+            WSTRING  m_wstrNickName
+            INT      m_iNumResurrectionStone
+            WSTRING  m_wstrIP
+            USHORT   m_usPort
+            WSTRING  m_wstrInternalIP
+            USHORT   m_usInternalPort
+            INT64    m_iPartyUID
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+                KGamePlayStatus
+                    INT      m_iMaxHP
+                    INT      m_iCurHP
+                    INT      m_iMaxMP
+                    INT      m_iCurMP
+                    INT      m_iCurHyperGage
+                    CHAR     m_cCurHyperCount
+                    CHAR     m_cCharAbilType
+                    INT      m_iCharAbilCount
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
+                        INT
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
+                KBuffInfo
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_BuffIdentity: KBuffIdentity
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
+                        FLOAT    m_fAccumulationMultiplier
+                        UCHAR    m_ucAccumulationCountNow
+                        BOOL     m_bIsMesGameUnitNpc
+                        INT      m_iFactorID
+                    INT64    m_iBuffStartTime
+                    INT64    m_iBuffEndTime
+            UCHAR    m_ucLevel
+            m_kGameStat: KStat
+                INT      m_iBaseHP
+                INT      m_iAtkPhysic
+                INT      m_iAtkMagic
+                INT      m_iDefPhysic
+                INT      m_iDefMagic
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KInventoryItemInfo
+                        INT64    m_iItemUID
+                        CHAR     m_cSlotCategory
+                        SHORT    m_sSlotID
+                        m_kItemInfo: KItemInfo
+                            INT      m_iItemID
+                            CHAR     m_cUsageType
+                            INT      m_iQuantity
+                            SHORT    m_sEndurance
+                            UCHAR    m_ucSealData
+                            CHAR     m_cEnchantLevel
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            CHAR     m_cItemState
+                            SHORT    m_sPeriod
+                            WSTRING  m_wstrExpirationDate
+                            UCHAR    m_byteExpandedSocketNum
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                WSTRING  m_wstrSkillSlotBEndDate
+                CHAR     m_cSkillSlotBExpirationState
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                UCHAR    m_nActiveSkillPagesNumber
+                UCHAR    m_nTheNumberOfSkillPagesAvailable
+            BOOL     m_bIsPvpNpc
+            INT      m_iOfficialMatchCnt
+            INT      m_iRating
+            INT      m_iMaxRating
+            BOOL     m_bIsWinBeforeMatch
+            CHAR     m_cRank
+            CHAR     m_cRankForServer
+            FLOAT    m_fKFactor
+            BOOL     m_bIsRedistributionUser
+            BOOL     m_bIsGameBang
+            INT      m_iPcBangType
+            BOOL     m_bIsObserver
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    CHAR
+                value:
+                    FLOAT
+            BOOL     m_bIsRingofpvprebirth
+            BOOL     m_bIsGuestUser
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KSubQuestInfo
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                            key:
+                                INT
+                            value:
+                                KSubQuestData
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
+            INT      m_iTitleID
+            INT      m_iGuildUID
+            WSTRING  m_wstrGuildName
+            UCHAR    m_ucMemberShipGrade
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
+                KPetInfo
+                    INT64    m_iPetUID
+                    INT      m_iPetID
+                    WSTRING  m_wstrPetName
+                    CHAR     m_cEvolutionStep
+                    SHORT    m_sSatiety
+                    INT      m_iIntimacy
+                    SHORT    m_sExtroversion
+                    SHORT    m_sEmotion
+                    BOOL     m_bAutoFeed
+                    WSTRING  m_wstrLastFeedDate
+                    WSTRING  m_wstrLastSummonDate
+                    WSTRING  m_wstrRegDate
+                    BOOL     m_bAutoLooting
+                    BOOL     m_bFreeAutoLooting
+                    WSTRING  m_wstrDestroyDate
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bUseItem
+            BOOL     m_bComeBackUser
+            BOOL     m_bHenirReward
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bEnterCashShop
+            INT64    m_iRidingPetUID
+            USHORT   m_usRidingPetID
+            CHAR     m_cWeddingStatus
+            INT64    m_iLoverUnitUID
+            INT      m_iEventQuestClearCount
+            INT      m_iExchangeCount
+m_vecObserverSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
+    KRoomSlotInfo
+        CHAR     m_Index
+        CHAR     m_SlotState
+        BOOL     m_bHost
+        BOOL     m_bReady
+        BOOL     m_bPitIn
+        BOOL     m_bTrade
+        INT      m_TeamNum
+        m_kRoomUserInfo: KRoomUserInfo
+            INT64    m_iGSUID
+            INT64    m_iOwnerUserUID
+            SHORT    m_sServerGroupID
+            CHAR     m_cAuthLevel
+            BOOL     m_bMale
+            UCHAR    m_ucAge
+            INT64    m_nUnitUID
+            UINT     m_uiKNMSerialNum
+            CHAR     m_cUnitClass
+            WSTRING  m_wstrNickName
+            INT      m_iNumResurrectionStone
+            WSTRING  m_wstrIP
+            USHORT   m_usPort
+            WSTRING  m_wstrInternalIP
+            USHORT   m_usInternalPort
+            INT64    m_iPartyUID
+            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
+                KGamePlayStatus
+                    INT      m_iMaxHP
+                    INT      m_iCurHP
+                    INT      m_iMaxMP
+                    INT      m_iCurMP
+                    INT      m_iCurHyperGage
+                    CHAR     m_cCurHyperCount
+                    CHAR     m_cCharAbilType
+                    INT      m_iCharAbilCount
+                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
+                        INT
+                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+                        key:
+                            INT
+                        value:
+                            INT
+            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
+                KBuffInfo
+                    m_kFactorInfo: KBuffFactor
+                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                            KBuffBehaviorFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                            KBuffFinalizerFactor
+                                UINT     m_uiType
+                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                    FLOAT
+                        m_BuffIdentity: KBuffIdentity
+                            INT      m_eBuffTempletID
+                            UINT     m_uiUniqueNum
+                        FLOAT    m_fAccumulationMultiplier
+                        UCHAR    m_ucAccumulationCountNow
+                        BOOL     m_bIsMesGameUnitNpc
+                        INT      m_iFactorID
+                    INT64    m_iBuffStartTime
+                    INT64    m_iBuffEndTime
+            UCHAR    m_ucLevel
+            m_kGameStat: KStat
+                INT      m_iBaseHP
+                INT      m_iAtkPhysic
+                INT      m_iAtkMagic
+                INT      m_iDefPhysic
+                INT      m_iDefMagic
+            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KInventoryItemInfo
+                        INT64    m_iItemUID
+                        CHAR     m_cSlotCategory
+                        SHORT    m_sSlotID
+                        m_kItemInfo: KItemInfo
+                            INT      m_iItemID
+                            CHAR     m_cUsageType
+                            INT      m_iQuantity
+                            SHORT    m_sEndurance
+                            UCHAR    m_ucSealData
+                            CHAR     m_cEnchantLevel
+                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                                CHAR     m_cAttribEnchant0
+                                CHAR     m_cAttribEnchant1
+                                CHAR     m_cAttribEnchant2
+                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                                INT
+                            CHAR     m_cItemState
+                            SHORT    m_sPeriod
+                            WSTRING  m_wstrExpirationDate
+                            UCHAR    m_byteExpandedSocketNum
+            m_UnitSkillData: KUnitSkillData
+                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+                WSTRING  m_wstrSkillSlotBEndDate
+                CHAR     m_cSkillSlotBExpirationState
+                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                    KSkillData
+                        SHORT    m_iSkillID
+                        UCHAR    m_cSkillLevel
+                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                UCHAR    m_nActiveSkillPagesNumber
+                UCHAR    m_nTheNumberOfSkillPagesAvailable
+            BOOL     m_bIsPvpNpc
+            INT      m_iOfficialMatchCnt
+            INT      m_iRating
+            INT      m_iMaxRating
+            BOOL     m_bIsWinBeforeMatch
+            CHAR     m_cRank
+            CHAR     m_cRankForServer
+            FLOAT    m_fKFactor
+            BOOL     m_bIsRedistributionUser
+            BOOL     m_bIsGameBang
+            INT      m_iPcBangType
+            BOOL     m_bIsObserver
+            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    CHAR
+                value:
+                    FLOAT
+            BOOL     m_bIsRingofpvprebirth
+            BOOL     m_bIsGuestUser
+            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
+                key:
+                    INT
+                value:
+                    KSubQuestInfo
+                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
+                            key:
+                                INT
+                            value:
+                                KSubQuestData
+                                    INT      m_iInInventoryItemCount
+                                    BOOL     m_bSussece
+            INT      m_iTitleID
+            INT      m_iGuildUID
+            WSTRING  m_wstrGuildName
+            UCHAR    m_ucMemberShipGrade
+            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
+                KPetInfo
+                    INT64    m_iPetUID
+                    INT      m_iPetID
+                    WSTRING  m_wstrPetName
+                    CHAR     m_cEvolutionStep
+                    SHORT    m_sSatiety
+                    INT      m_iIntimacy
+                    SHORT    m_sExtroversion
+                    SHORT    m_sEmotion
+                    BOOL     m_bAutoFeed
+                    WSTRING  m_wstrLastFeedDate
+                    WSTRING  m_wstrLastSummonDate
+                    WSTRING  m_wstrRegDate
+                    BOOL     m_bAutoLooting
+                    BOOL     m_bFreeAutoLooting
+                    WSTRING  m_wstrDestroyDate
+            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bUseItem
+            BOOL     m_bComeBackUser
+            BOOL     m_bHenirReward
+            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
+                INT
+            BOOL     m_bEnterCashShop
+            INT64    m_iRidingPetUID
+            USHORT   m_usRidingPetID
+            CHAR     m_cWeddingStatus
+            INT64    m_iLoverUnitUID
+            INT      m_iEventQuestClearCount
+            INT      m_iExchangeCount
+WSTRING  m_wstrCNIP
+```
+
 #### `KEGS_JOIN_ROOM_NOT`
 event **`0x61`** (`EGS_JOIN_ROOM_NOT`) · direction **S2C** · PutInto `0x32A43040` · GetFrom `0x32A43070`
 
@@ -8411,6 +11568,52 @@ m_JoinSlot: KRoomSlotInfo
         INT      m_iEventQuestClearCount
         INT      m_iExchangeCount
 INT      m_StartPosIndex
+```
+
+#### `KEGS_JOIN_SQUARE_ACK`
+event **`0x63`** (`EGS_JOIN_SQUARE_ACK`) · direction **S2C** · PutInto `0x32A480D0` · GetFrom `0x32A48150`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_kSquareInfo: KSquareInfo
+    CHAR     m_cSquareType
+    INT64    m_iSquareUID
+    WSTRING  m_wstrRoomName
+    CHAR     m_MaxSlot
+    CHAR     m_JoinSlot
+    WSTRING  m_RelayIP
+    INT      m_Port
+m_vecUserInfo  VECTOR<KSquareUserInfo>  ; i32 count, then count × element, in order
+    KSquareUserInfo
+        INT64    m_iGSUID
+        INT64    m_iUnitUID
+        WSTRING  m_wstrNickName
+        WSTRING  m_wstrIP
+        USHORT   m_usPort
+        CHAR     m_cUnitClass
+        UCHAR    m_ucLevel
+        CHAR     m_cRank
+        BOOL     m_bIsParty
+        CHAR     m_cPersonalShopState
+        CHAR     m_cPersonalShopType
+        WSTRING  m_wstrPersonalShopName
+        m_vecEquippedItem  VECTOR<KInventoryItemSimpleInfo>  ; i32 count, then count × element, in order
+            KInventoryItemSimpleInfo
+                INT64    m_iItemUID
+                INT      m_iItemID
+                CHAR     m_cSlotCategory
+                SHORT    m_sSlotID
+                CHAR     m_EnchantLevel
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                    CHAR     m_cAttribEnchant0
+                    CHAR     m_cAttribEnchant1
+                    CHAR     m_cAttribEnchant2
+        INT      m_iTitleID
+        WSTRING  m_wstrGuildName
+        INT      m_iED
+        INT      m_iEventQuestClearCount
+        INT      m_iExchangeCount
 ```
 
 #### `KEGS_JOIN_SQUARE_NOT`
@@ -9146,6 +12349,20 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
             INT      m_iExchangeCount
 ```
 
+#### `KEGS_LEAVE_PARTY_NOT`
+event **`0x147`** (`EGS_LEAVE_PARTY_NOT`) · direction **S2C** · PutInto `0x32A48E90` · GetFrom `0x32A48F10`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT64    m_iLeaveUnitUID
+INT64    m_iNewHostUID
+INT64    m_iPartyUID
+VECTOR<INT64>           ; i32 count, then count × element, in order
+    INT64
+BOOL     m_bExistComeBackUser
+INT      m_iReason
+```
+
 #### `KEGS_LEAVE_ROOM_ACK`
 event **`0x68`** (`EGS_LEAVE_ROOM_ACK`) · direction **S2C** · PutInto `0x32A43140` · GetFrom `0x32A431A0`
 
@@ -9809,6 +13026,18 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT64    m_iMatchUID
 ```
 
+#### `KEGS_MEGAPHONE_MESSAGE_NOT`
+event **`0x250`** (`EGS_MEGAPHONE_MESSAGE_NOT`) · direction **S2C** · PutInto `0x32A4F270`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
+INT      m_iSenderChannelID
+INT      m_iSenderLocation
+UCHAR    m_cMessageColor
+WSTRING  m_wstrMessage
+```
+
 #### `KEGS_MODIFY_WISH_LIST_ACK`
 event **`0x200`** (`EGS_MODIFY_WISH_LIST_ACK`) · direction **S2C** · PutInto `0x32A4D4A0` · GetFrom `0x32A4D4E0`
 
@@ -9828,6 +13057,196 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT      m_iOK
 INT64    m_iUnitUID
 CHAR     m_cTargetGroupID
+```
+
+#### `KEGS_MY_UNIT_AND_INVENTORY_INFO_LIST_ACK`
+event **`0x23`** (`EGS_MY_UNIT_AND_INVENTORY_INFO_LIST_ACK`) · direction **S2C** · PutInto `0x32A41750` · GetFrom `0x32A417A0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+INT      m_nUnitSlot
+m_vecUnitInfo  VECTOR<KUnitInfo>  ; i32 count, then count × element, in order
+    KUnitInfo
+        INT64    m_iOwnerUserUID
+        CHAR     m_cAuthLevel
+        INT64    m_nUnitUID
+        UINT     m_uiKNMSerialNum
+        CHAR     m_cUnitClass
+        WSTRING  m_wstrNickName
+        WSTRING  m_wstrIP
+        USHORT   m_usPort
+        INT      m_iED
+        UCHAR    m_ucLevel
+        INT      m_iEXP
+        INT      m_iOfficialMatchCnt
+        INT      m_iRating
+        INT      m_iMaxRating
+        INT      m_iRPoint
+        INT      m_iAPoint
+        BOOL     m_bIsWinBeforeMatch
+        CHAR     m_cRank
+        FLOAT    m_fKFactor
+        BOOL     m_bIsRedistributionUser
+        INT      m_iPastSeasonWin
+        INT      m_iSPoint
+        INT      m_iCSPoint
+        INT      m_iMaxCSPoint
+        WSTRING  m_wstrCSPointEndDate
+        INT      m_nNowBaseLevelEXP
+        INT      m_nNextBaseLevelEXP
+        INT      m_nStraightVictories
+        m_kStat: KStat
+            INT      m_iBaseHP
+            INT      m_iAtkPhysic
+            INT      m_iAtkMagic
+            INT      m_iDefPhysic
+            INT      m_iDefMagic
+        m_kGameStat: KStat
+            INT      m_iBaseHP
+            INT      m_iAtkPhysic
+            INT      m_iAtkMagic
+            INT      m_iDefPhysic
+            INT      m_iDefMagic
+        m_kLastPos: KLastPositionInfo
+            INT      m_iMapID
+            UCHAR    m_ucLastTouchLineIndex
+            USHORT   m_usLastPosValue
+            BOOL     m_bIgnoreLastTouch
+        m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
+            KBuffInfo
+                m_kFactorInfo: KBuffFactor
+                    m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                        KBuffBehaviorFactor
+                            UINT     m_uiType
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                FLOAT
+                    m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        KBuffFinalizerFactor
+                            UINT     m_uiType
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                FLOAT
+                    m_BuffIdentity: KBuffIdentity
+                        INT      m_eBuffTempletID
+                        UINT     m_uiUniqueNum
+                    FLOAT    m_fAccumulationMultiplier
+                    UCHAR    m_ucAccumulationCountNow
+                    BOOL     m_bIsMesGameUnitNpc
+                    INT      m_iFactorID
+                INT64    m_iBuffStartTime
+                INT64    m_iBuffEndTime
+        INT      m_iWin
+        INT      m_iLose
+        m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+            key:
+                INT
+            value:
+                KDungeonClearInfo
+                    INT      m_iDungeonID
+                    INT      m_iMaxScore
+                    CHAR     m_cMaxTotalRank
+                    WSTRING  m_wstrClearTime
+                    BOOL     m_bNew
+        m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
+            key:
+                INT
+            value:
+                KTCClearInfo
+                    INT      m_iTCID
+                    WSTRING  m_wstrClearTime
+                    BOOL     m_bNew
+        m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+            key:
+                INT
+            value:
+                KDungeonPlayInfo
+                    INT      m_iDungeonID
+                    INT      m_iPlayTimes
+                    INT      m_iClearTimes
+                    BOOL     m_bNew
+        m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            key:
+                INT
+            value:
+                KInventoryItemInfo
+                    INT64    m_iItemUID
+                    CHAR     m_cSlotCategory
+                    SHORT    m_sSlotID
+                    m_kItemInfo: KItemInfo
+                        INT      m_iItemID
+                        CHAR     m_cUsageType
+                        INT      m_iQuantity
+                        SHORT    m_sEndurance
+                        UCHAR    m_ucSealData
+                        CHAR     m_cEnchantLevel
+                        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                            CHAR     m_cAttribEnchant0
+                            CHAR     m_cAttribEnchant1
+                            CHAR     m_cAttribEnchant2
+                        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                            INT
+                        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                            INT
+                        CHAR     m_cItemState
+                        SHORT    m_sPeriod
+                        WSTRING  m_wstrExpirationDate
+                        UCHAR    m_byteExpandedSocketNum
+        m_UnitSkillData: KUnitSkillData
+            m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
+                SHORT    m_iSkillID
+                UCHAR    m_cSkillLevel
+            m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
+                SHORT    m_iSkillID
+                UCHAR    m_cSkillLevel
+            WSTRING  m_wstrSkillSlotBEndDate
+            CHAR     m_cSkillSlotBExpirationState
+            m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                KSkillData
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+            m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                KSkillData
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+            m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            UCHAR    m_nActiveSkillPagesNumber
+            UCHAR    m_nTheNumberOfSkillPagesAvailable
+        BOOL     m_bIsParty
+        INT      m_iSpiritMax
+        INT      m_iSpirit
+        BOOL     m_bIsGameBang
+        INT      m_iPcBangType
+        INT      m_iTitleID
+        m_kUserGuildInfo: KUserGuildInfo
+            INT      m_iGuildUID
+            WSTRING  m_wstrGuildName
+            UCHAR    m_ucMemberShipGrade
+            INT      m_iHonorPoint
+        WSTRING  m_wstrLastLoginTime
+        INT64    m_trWarpVipEndData
+        INT      m_iEventQuestClearCount
+        INT      m_iExchangeCount
+BOOL     m_bSharingBank
+```
+
+#### `KEGS_NEW_BLACKLIST_USER_ACK`
+event **`0x16A`** (`EGS_NEW_BLACKLIST_USER_ACK`) · direction **S2C** · PutInto `0x32A494E0` · GetFrom `0x32A49530`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_kChatBlackListUnit: KChatBlackListUnit
+    INT64    m_iUnitUID
+    WSTRING  m_wstrNickName
+```
+
+#### `KEGS_NEW_CHARACTER_TRADE_BLOCK_MSG_NOT`
+event **`0x4AF`** (`EGS_NEW_CHARACTER_TRADE_BLOCK_MSG_NOT`) · direction **S2C** · PutInto `0x32A59B90`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
 ```
 
 #### `KEGS_NEW_MISSION_NOT`
@@ -9876,6 +13295,45 @@ event **`0x209`** (`EGS_NEW_PRESENT_CASH_INVENTORY_NOT`) · direction **S2C** ·
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT      m_iPresentCount
+```
+
+#### `KEGS_NEW_QUEST_NOT`
+event **`0xF5`** (`EGS_NEW_QUEST_NOT`) · direction **S2C** · PutInto `0x32A46E80` · GetFrom `0x32A46EB0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+m_QuestInst: KQuestInstance
+    INT      m_iID
+    INT64    m_OwnorUnitUID
+    m_vecSubQuestInstance  VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
+        KSubQuestInstance
+            INT      m_iID
+            UCHAR    m_ucClearData
+            BOOL     m_bIsSuccess
+m_vecUpdatedInventorySlot  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    KInventoryItemInfo
+        INT64    m_iItemUID
+        CHAR     m_cSlotCategory
+        SHORT    m_sSlotID
+        m_kItemInfo: KItemInfo
+            INT      m_iItemID
+            CHAR     m_cUsageType
+            INT      m_iQuantity
+            SHORT    m_sEndurance
+            UCHAR    m_ucSealData
+            CHAR     m_cEnchantLevel
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                CHAR     m_cAttribEnchant0
+                CHAR     m_cAttribEnchant1
+                CHAR     m_cAttribEnchant2
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            CHAR     m_cItemState
+            SHORT    m_sPeriod
+            WSTRING  m_wstrExpirationDate
+            UCHAR    m_byteExpandedSocketNum
 ```
 
 #### `KEGS_NEW_USER_JOIN_ACK`
@@ -10030,6 +13488,61 @@ m_EXPList  MAP<INT64,KEXPData>  ; i32 count, then count × (key, value), ascendi
             INT      m_iPartyEXP
             INT      m_iSocketOptEXP
             INT      m_iEventBonusEXP
+```
+
+#### `KEGS_OPEN_PVP_ROOM_LIST_ACK`
+event **`0x4A`** (`EGS_OPEN_PVP_ROOM_LIST_ACK`) · direction **S2C** · PutInto `0x32A44F40` · GetFrom `0x32A45020`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+UINT     m_iConnectChannelID
+m_vecChannel  VECTOR<KPVPChannelInfo>  ; i32 count, then count × element, in order
+    KPVPChannelInfo
+        INT      m_iMinRating
+        INT      m_iMaxRating
+        UINT     m_iChannelID
+        CHAR     m_cPVPChannelClass
+```
+
+#### `KEGS_OPEN_RANDOM_ITEM_ACK`
+event **`0x19E`** (`EGS_OPEN_RANDOM_ITEM_ACK`) · direction **S2C** · PutInto `0x32A4A0D0` · GetFrom `0x32A4A140`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+INT      m_iRessurectionCount
+INT      m_iRestoreSpirit
+m_mapInsertedItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        INT
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    KInventoryItemInfo
+        INT64    m_iItemUID
+        CHAR     m_cSlotCategory
+        SHORT    m_sSlotID
+        m_kItemInfo: KItemInfo
+            INT      m_iItemID
+            CHAR     m_cUsageType
+            INT      m_iQuantity
+            SHORT    m_sEndurance
+            UCHAR    m_ucSealData
+            CHAR     m_cEnchantLevel
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                CHAR     m_cAttribEnchant0
+                CHAR     m_cAttribEnchant1
+                CHAR     m_cAttribEnchant2
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            CHAR     m_cItemState
+            SHORT    m_sPeriod
+            WSTRING  m_wstrExpirationDate
+            UCHAR    m_byteExpandedSocketNum
+INT      m_iED
 ```
 
 #### `KEGS_PARTY_CHANGE_HOST_NOT`
@@ -10524,6 +14037,15 @@ CHAR     m_cDifficultyLevel
 CHAR     m_cDungeonMode
 ```
 
+#### `KEGS_PC_BANG_AUTH_RESULT_NOT`
+event **`0x2D6`** (`EGS_PC_BANG_AUTH_RESULT_NOT`) · direction **S2C** · PutInto `0x32A51520` · GetFrom `0x32A51550`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+CHAR     m_cType
+UINT     m_uiData
+```
+
 #### `KEGS_PET_ACTION_NOT`
 event **`0x2F0`** (`EGS_PET_ACTION_NOT`) · direction **S2C** · PutInto `0x32A52090` · GetFrom `0x32A520D0`
 
@@ -10851,6 +14373,44 @@ VECTOR<KRoomSlotInfo>   ; i32 count, then count × element, in order
 INT      m_iDungeonID
 ```
 
+#### `KEGS_PRESENT_MESSAGE_TO_RECEIVER_NOT`
+event **`0x20B`** (`EGS_PRESENT_MESSAGE_TO_RECEIVER_NOT`) · direction **S2C** · PutInto `0x32A4D6B0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+WSTRING  m_wstrSenderNickName
+WSTRING  m_wstrReceiverUserID
+WSTRING  m_wstrMessage
+m_kBillProductInfo: KBillProductInfo
+    INT      m_iProductNo
+    INT      m_iProductID
+    BOOL     m_bSale
+    BOOL     m_bEvent
+    BOOL     m_bShow
+    BOOL     m_bIsCashInvenSkip
+    WSTRING  m_wstrProductName
+    CHAR     m_cCategoryNo
+    INT      m_iSalePrice
+    INT      m_iRealPrice
+    CHAR     m_cPeriod
+    CHAR     m_cQuantity
+    BOOL     m_bEnableGift
+    CHAR     m_cLimitLevel
+    WSTRING  m_wstrEndDate
+```
+
+#### `KEGS_PSHOP_AGENCY_MESSAGE_NOT`
+event **`0x320`** (`EGS_PSHOP_AGENCY_MESSAGE_NOT`) · direction **S2C** · PutInto `0x32A52AF0` · GetFrom `0x32A52B50`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+CHAR     m_cMessageType
+INT64    m_iHostUnitUID
+INT      m_iSellItemID
+INT      m_iSellQuantity
+INT      m_iSellED
+```
+
 #### `KEGS_PURCHASED_CASH_ITEM_LIST_ACK`
 event **`0x1AA`** (`EGS_PURCHASED_CASH_ITEM_LIST_ACK`) · direction **S2C** · PutInto `0x32A4A5D0` · GetFrom `0x32A4A690`
 
@@ -10912,6 +14472,209 @@ INT64    m_iUnitUID
 BOOL     m_bAcceptRematch
 ```
 
+#### `KEGS_QUEST_COMPLETE_ACK`
+event **`0xFA`** (`EGS_QUEST_COMPLETE_ACK`) · direction **S2C** · PutInto `0x32A47010` · GetFrom `0x32A470E0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_kCompleteQuestInfo: KCompleteQuestInfo
+    INT      m_iQuestID
+    INT      m_iCompleteCount
+    INT64    m_tCompleteDate
+m_kUpdateUnitInfo: KEGS_UPDATE_UNIT_INFO_NOT
+    m_kUnitInfo: KUnitInfo
+        INT64    m_iOwnerUserUID
+        CHAR     m_cAuthLevel
+        INT64    m_nUnitUID
+        UINT     m_uiKNMSerialNum
+        CHAR     m_cUnitClass
+        WSTRING  m_wstrNickName
+        WSTRING  m_wstrIP
+        USHORT   m_usPort
+        INT      m_iED
+        UCHAR    m_ucLevel
+        INT      m_iEXP
+        INT      m_iOfficialMatchCnt
+        INT      m_iRating
+        INT      m_iMaxRating
+        INT      m_iRPoint
+        INT      m_iAPoint
+        BOOL     m_bIsWinBeforeMatch
+        CHAR     m_cRank
+        FLOAT    m_fKFactor
+        BOOL     m_bIsRedistributionUser
+        INT      m_iPastSeasonWin
+        INT      m_iSPoint
+        INT      m_iCSPoint
+        INT      m_iMaxCSPoint
+        WSTRING  m_wstrCSPointEndDate
+        INT      m_nNowBaseLevelEXP
+        INT      m_nNextBaseLevelEXP
+        INT      m_nStraightVictories
+        m_kStat: KStat
+            INT      m_iBaseHP
+            INT      m_iAtkPhysic
+            INT      m_iAtkMagic
+            INT      m_iDefPhysic
+            INT      m_iDefMagic
+        m_kGameStat: KStat
+            INT      m_iBaseHP
+            INT      m_iAtkPhysic
+            INT      m_iAtkMagic
+            INT      m_iDefPhysic
+            INT      m_iDefMagic
+        m_kLastPos: KLastPositionInfo
+            INT      m_iMapID
+            UCHAR    m_ucLastTouchLineIndex
+            USHORT   m_usLastPosValue
+            BOOL     m_bIgnoreLastTouch
+        m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
+            KBuffInfo
+                m_kFactorInfo: KBuffFactor
+                    m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
+                        KBuffBehaviorFactor
+                            UINT     m_uiType
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                FLOAT
+                    m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
+                        KBuffFinalizerFactor
+                            UINT     m_uiType
+                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
+                                FLOAT
+                    m_BuffIdentity: KBuffIdentity
+                        INT      m_eBuffTempletID
+                        UINT     m_uiUniqueNum
+                    FLOAT    m_fAccumulationMultiplier
+                    UCHAR    m_ucAccumulationCountNow
+                    BOOL     m_bIsMesGameUnitNpc
+                    INT      m_iFactorID
+                INT64    m_iBuffStartTime
+                INT64    m_iBuffEndTime
+        INT      m_iWin
+        INT      m_iLose
+        m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
+            key:
+                INT
+            value:
+                KDungeonClearInfo
+                    INT      m_iDungeonID
+                    INT      m_iMaxScore
+                    CHAR     m_cMaxTotalRank
+                    WSTRING  m_wstrClearTime
+                    BOOL     m_bNew
+        m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
+            key:
+                INT
+            value:
+                KTCClearInfo
+                    INT      m_iTCID
+                    WSTRING  m_wstrClearTime
+                    BOOL     m_bNew
+        m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
+            key:
+                INT
+            value:
+                KDungeonPlayInfo
+                    INT      m_iDungeonID
+                    INT      m_iPlayTimes
+                    INT      m_iClearTimes
+                    BOOL     m_bNew
+        m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
+            key:
+                INT
+            value:
+                KInventoryItemInfo
+                    INT64    m_iItemUID
+                    CHAR     m_cSlotCategory
+                    SHORT    m_sSlotID
+                    m_kItemInfo: KItemInfo
+                        INT      m_iItemID
+                        CHAR     m_cUsageType
+                        INT      m_iQuantity
+                        SHORT    m_sEndurance
+                        UCHAR    m_ucSealData
+                        CHAR     m_cEnchantLevel
+                        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                            CHAR     m_cAttribEnchant0
+                            CHAR     m_cAttribEnchant1
+                            CHAR     m_cAttribEnchant2
+                        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                            INT
+                        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                            INT
+                        CHAR     m_cItemState
+                        SHORT    m_sPeriod
+                        WSTRING  m_wstrExpirationDate
+                        UCHAR    m_byteExpandedSocketNum
+        m_UnitSkillData: KUnitSkillData
+            m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
+                SHORT    m_iSkillID
+                UCHAR    m_cSkillLevel
+            m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
+                SHORT    m_iSkillID
+                UCHAR    m_cSkillLevel
+            WSTRING  m_wstrSkillSlotBEndDate
+            CHAR     m_cSkillSlotBExpirationState
+            m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                KSkillData
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+            m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
+                KSkillData
+                    SHORT    m_iSkillID
+                    UCHAR    m_cSkillLevel
+            m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            UCHAR    m_nActiveSkillPagesNumber
+            UCHAR    m_nTheNumberOfSkillPagesAvailable
+        BOOL     m_bIsParty
+        INT      m_iSpiritMax
+        INT      m_iSpirit
+        BOOL     m_bIsGameBang
+        INT      m_iPcBangType
+        INT      m_iTitleID
+        m_kUserGuildInfo: KUserGuildInfo
+            INT      m_iGuildUID
+            WSTRING  m_wstrGuildName
+            UCHAR    m_ucMemberShipGrade
+            INT      m_iHonorPoint
+        WSTRING  m_wstrLastLoginTime
+        INT64    m_trWarpVipEndData
+        INT      m_iEventQuestClearCount
+        INT      m_iExchangeCount
+    m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+        KInventoryItemInfo
+            INT64    m_iItemUID
+            CHAR     m_cSlotCategory
+            SHORT    m_sSlotID
+            m_kItemInfo: KItemInfo
+                INT      m_iItemID
+                CHAR     m_cUsageType
+                INT      m_iQuantity
+                SHORT    m_sEndurance
+                UCHAR    m_ucSealData
+                CHAR     m_cEnchantLevel
+                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                    CHAR     m_cAttribEnchant0
+                    CHAR     m_cAttribEnchant1
+                    CHAR     m_cAttribEnchant2
+                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                    INT
+                CHAR     m_cItemState
+                SHORT    m_sPeriod
+                WSTRING  m_wstrExpirationDate
+                UCHAR    m_byteExpandedSocketNum
+    m_mapItemObtained  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
+        key:
+            INT
+        value:
+            INT
+    BOOL     m_bGameEnd
+```
+
 #### `KEGS_QUICK_START_DUNGEON_GAME_ACK`
 event **`0x37D`** (`EGS_QUICK_START_DUNGEON_GAME_ACK`) · direction **S2C** · PutInto `0x32A54560` · GetFrom `0x32A545B0`
 
@@ -10952,6 +14715,27 @@ m_kLetter: KPostItemInfo
     WSTRING  m_wstrMessage
     BOOL     m_bRead
     UCHAR    m_byteExpandedSocketNum
+```
+
+#### `KEGS_RECOMMEND_USER_ACK`
+event **`0x1D4`** (`EGS_RECOMMEND_USER_ACK`) · direction **S2C** · PutInto `0x32A4BFA0` · GetFrom `0x32A4BFD0`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iOK
+INT      m_iRewardResurrectionStone
+```
+
+#### `KEGS_RECOMMEND_USER_RESULT_NOT`
+event **`0x1D5`** (`EGS_RECOMMEND_USER_RESULT_NOT`) · direction **S2C** · PutInto `0x32A4C000` · GetFrom `0x32A4C070`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT64    m_iRecommendedUnitUID
+INT64    m_iRecommendUnitUID
+WSTRING  m_wstrFromNickName
+UCHAR    m_ucLevel
+WSTRING  m_wstrRecommendDate
 ```
 
 #### `KEGS_REGISTRATION_GUILD_AD_ACK`
@@ -11014,6 +14798,18 @@ m_vecPartyUserInfo  VECTOR<KPartyUserInfo>  ; i32 count, then count × element, 
         UINT     m_dwPingScore
         WSTRING  m_wstrInternalIP
         USHORT   m_usInternalPort
+```
+
+#### `KEGS_REG_AUTO_PARTY_WAIT_LIST_SUCCESS_NOT`
+event **`0x381`** (`EGS_REG_AUTO_PARTY_WAIT_LIST_SUCCESS_NOT`) · direction **S2C** · PutInto `0x32A54650` · GetFrom `0x32A546B0`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT64    m_iWaitNumber
+INT      m_iEstimatedTime
+BOOL     m_bRemakingAutoParty
+BOOL     m_bAutoPartyBonus
+INT      m_iAutoPartyWaitUserCount
 ```
 
 #### `KEGS_REG_MATCH_WAIT_LIST_SUCCESS_NOT`
@@ -11277,6 +15073,15 @@ INT64    m_iUnitUID
 WSTRING  m_wstrNickName
 ```
 
+#### `KEGS_REQUEST_TRADE_DENY_NOT`
+event **`0x17E`** (`EGS_REQUEST_TRADE_DENY_NOT`) · direction **S2C** · PutInto `0x32A499D0` · GetFrom `0x32A49A00`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iOK
+INT64    m_iUnitUID
+```
+
 #### `KEGS_REQUEST_TRADE_NOT`
 event **`0x17C`** (`EGS_REQUEST_TRADE_NOT`) · direction **S2C** · PutInto `0x32A49900` · GetFrom `0x32A49930`
 
@@ -11316,6 +15121,16 @@ m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × e
             SHORT    m_sPeriod
             WSTRING  m_wstrExpirationDate
             UCHAR    m_byteExpandedSocketNum
+```
+
+#### `KEGS_RESET_GUILD_SKILL_NOT`
+event **`0x2AA`** (`EGS_RESET_GUILD_SKILL_NOT`) · direction **S2C** · PutInto `0x32A50670` · GetFrom `0x32A506B0`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT      m_iDelGuildSkillID
+INT      m_iRestoreGuildSPoint
+INT      m_iRestoreGuildCSPoint
 ```
 
 #### `KEGS_RESET_PERIOD_ITEM_NOT`
@@ -12516,6 +16331,38 @@ m_mapItem  MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value
                 UCHAR    m_byteExpandedSocketNum
 ```
 
+#### `KEGS_SELL_ED_ITEM_ACK`
+event **`0xF2`** (`EGS_SELL_ED_ITEM_ACK`) · direction **S2C** · PutInto `0x32A46DA0` · GetFrom `0x32A46DE0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+INT      m_iED
+m_kInventorySlotInfo: KInventoryItemInfo
+    INT64    m_iItemUID
+    CHAR     m_cSlotCategory
+    SHORT    m_sSlotID
+    m_kItemInfo: KItemInfo
+        INT      m_iItemID
+        CHAR     m_cUsageType
+        INT      m_iQuantity
+        SHORT    m_sEndurance
+        UCHAR    m_ucSealData
+        CHAR     m_cEnchantLevel
+        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+            CHAR     m_cAttribEnchant0
+            CHAR     m_cAttribEnchant1
+            CHAR     m_cAttribEnchant2
+        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+            INT
+        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+            INT
+        CHAR     m_cItemState
+        SHORT    m_sPeriod
+        WSTRING  m_wstrExpirationDate
+        UCHAR    m_byteExpandedSocketNum
+```
+
 #### `KEGS_SEND_LETTER_ACK`
 event **`0x1DC`** (`EGS_SEND_LETTER_ACK`) · direction **S2C** · PutInto `0x32A4C690` · GetFrom `0x32A4C6D0`
 
@@ -12549,6 +16396,14 @@ m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × 
             UCHAR    m_byteExpandedSocketNum
 ```
 
+#### `KEGS_SERVER_CHECK_HACK_USER_REQ`
+event **`0x391`** (`EGS_SERVER_CHECK_HACK_USER_REQ`) · direction **S2C** · PutInto `0x32A51CE0` · GetFrom `0x32A51D00`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+CHAR     m_cHackingCheckType
+```
+
 #### `KEGS_SET_AUTO_FEED_PETS_ACK`
 event **`0x2F8`** (`EGS_SET_AUTO_FEED_PETS_ACK`) · direction **S2C** · PutInto `0x32A523E0` · GetFrom `0x32A52410`
 
@@ -12567,6 +16422,15 @@ INT      m_iOK
 INT      m_iOpenType
 ```
 
+#### `KEGS_SKILL_SLOT_CHANGE_ITEM_NOT`
+event **`0x308`** (`EGS_SKILL_SLOT_CHANGE_ITEM_NOT`) · direction **S2C** · PutInto `0x32A52920` · GetFrom `0x32A52950`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+CHAR     m_cSkillSlotBExpirationState
+WSTRING  m_wstrSkillSlotBEndDate
+```
+
 #### `KEGS_SOCKET_EXPAND_ITEM_ACK`
 event **`0x46E`** (`EGS_SOCKET_EXPAND_ITEM_ACK`) · direction **S2C** · PutInto `0x32A588A0` · GetFrom `0x32A588D0`
 
@@ -12574,6 +16438,40 @@ _The serializer body writes some members through manual loops / inlined nested s
 ```text
 INT      m_iOK
 m_vecUpdatedInventorySlot  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    KInventoryItemInfo
+        INT64    m_iItemUID
+        CHAR     m_cSlotCategory
+        SHORT    m_sSlotID
+        m_kItemInfo: KItemInfo
+            INT      m_iItemID
+            CHAR     m_cUsageType
+            INT      m_iQuantity
+            SHORT    m_sEndurance
+            UCHAR    m_ucSealData
+            CHAR     m_cEnchantLevel
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                CHAR     m_cAttribEnchant0
+                CHAR     m_cAttribEnchant1
+                CHAR     m_cAttribEnchant2
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            CHAR     m_cItemState
+            SHORT    m_sPeriod
+            WSTRING  m_wstrExpirationDate
+            UCHAR    m_byteExpandedSocketNum
+```
+
+#### `KEGS_SOCKET_ITEM_ACK`
+event **`0x1D1`** (`EGS_SOCKET_ITEM_ACK`) · direction **S2C** · PutInto `0x32A4BD60` · GetFrom `0x32A4BDB0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+INT      m_iED
+INT64    m_iItemUID
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
     KInventoryItemInfo
         INT64    m_iItemUID
         CHAR     m_cSlotCategory
@@ -13399,6 +17297,31 @@ m_vecPetInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count �
             UCHAR    m_byteExpandedSocketNum
 ```
 
+#### `KEGS_SUMMON_PET_NOT`
+event **`0x2ED`** (`EGS_SUMMON_PET_NOT`) · direction **S2C** · PutInto `0x32A51FD0` · GetFrom `0x32A52000`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT64    m_iUnitUID
+VECTOR<KPetInfo>        ; i32 count, then count × element, in order
+    KPetInfo
+        INT64    m_iPetUID
+        INT      m_iPetID
+        WSTRING  m_wstrPetName
+        CHAR     m_cEvolutionStep
+        SHORT    m_sSatiety
+        INT      m_iIntimacy
+        SHORT    m_sExtroversion
+        SHORT    m_sEmotion
+        BOOL     m_bAutoFeed
+        WSTRING  m_wstrLastFeedDate
+        WSTRING  m_wstrLastSummonDate
+        WSTRING  m_wstrRegDate
+        BOOL     m_bAutoLooting
+        BOOL     m_bFreeAutoLooting
+        WSTRING  m_wstrDestroyDate
+```
+
 #### `KEGS_SUMMON_RIDING_PET_ACK`
 event **`0x429`** (`EGS_SUMMON_RIDING_PET_ACK`) · direction **S2C** · PutInto `0x32A57C50` · GetFrom `0x32A57C80`
 
@@ -13554,6 +17477,20 @@ m_vecTutorialStudentList  VECTOR<KTutorialUnitInfo>  ; i32 count, then count × 
         BOOL     m_bIsOnline
 ```
 
+#### `KEGS_TUTORIAL_UPDATE_UNIT_INFO_NOT`
+event **`0x1F3`** (`EGS_TUTORIAL_UPDATE_UNIT_INFO_NOT`) · direction **S2C** · PutInto `0x32A4CF60` · GetFrom `0x32A4CFB0`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+BOOL     m_bIsReply
+INT64    m_iReceiverUID
+m_kTutorialUnitInfo: KTutorialUnitInfo
+    INT64    m_iUnitUID
+    UCHAR    m_ucLevel
+    WSTRING  m_wstrNickName
+    BOOL     m_bIsOnline
+```
+
 #### `KEGS_UNBLOCK_FRIEND_ACK`
 event **`0x261`** (`EGS_UNBLOCK_FRIEND_ACK`) · direction **S2C** · PutInto `0x32A3AE90` · GetFrom `0x32A3AEC0`
 
@@ -13605,6 +17542,23 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT      m_iOK
 INT64    m_iRidingPetUID
 ```
+
+#### `KEGS_UPDATE_AUTO_PARTY_BONUS_INFO_NOT`
+event **`0x38A`** (`EGS_UPDATE_AUTO_PARTY_BONUS_INFO_NOT`) · direction **S2C**
+
+_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
+```text
+m_mapDungeonBonusList  MAP<INT,KAutoPartyDungeonBonusInfo>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        KAutoPartyDungeonBonusInfo
+            INT      m_iDungeonID
+            CHAR     m_cDungeonMode
+            BOOL     m_bActivatedBonus
+```
+
+> **Note:** Verified end-to-end: handler @`0x32BA0490` calls `SerializeHelper::GetFrom` @`0x32A54BA0` = `eTAG_MAP` + tree reset + `GetRange<pair<int,KAutoPartyDungeonBonusInfo>>` — `m_mapDungeonBonusList` (i32 count + count x (i32,KAutoPartyDungeonBonusInfo)).
 
 #### `KEGS_UPDATE_BUFF_INFO_IN_ROOM_NOT`
 event **`0x3A0`** (`EGS_UPDATE_BUFF_INFO_IN_ROOM_NOT`) · direction **S2C** · PutInto `0x32A54EF0` · GetFrom `0x32A54F40`
@@ -13694,6 +17648,20 @@ INT64    m_iCheckPowerTime
 UCHAR    m_ucCheckPowerScore
 ```
 
+#### `KEGS_UPDATE_CODE_EVENT_NOT`
+event **`0x4D9`** (`EGS_UPDATE_CODE_EVENT_NOT`) · direction **S2C**
+
+_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
+```text
+m_mapEnableCodeEnum  MAP<INT,BOOL>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        BOOL
+```
+
+> **Note:** Verified end-to-end: handler @`0x329DC690` calls `SerializeHelper::GetFrom` @`0x32A5A380` = `ReadAndCheckTag(eTAG_MAP)` + `GetFrom<int,bool,std::less<int>>` — `m_mapEnableCodeEnum` is a **map<int,bool>** (i32 count + count x (i32,bool)), not a set.
+
 #### `KEGS_UPDATE_COMMUNITY_OPTION_ACK`
 event **`0x16E`** (`EGS_UPDATE_COMMUNITY_OPTION_ACK`) · direction **S2C** · PutInto `0x32A495D0` · GetFrom `0x32A49600`
 
@@ -13708,6 +17676,20 @@ m_kDenyOptions: KDenyOptions
     CHAR     m_cDenyRequestCouple
     CHAR     m_cDenyInvitePracticePVP
 ```
+
+#### `KEGS_UPDATE_DUNGEON_STATUS_NOT`
+event **`0x4D8`** (`EGS_UPDATE_DUNGEON_STATUS_NOT`) · direction **S2C**
+
+_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
+```text
+m_mapEnableDungeon  MAP<INT,BOOL>  ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT
+    value:
+        BOOL
+```
+
+> **Note:** Verified end-to-end: handler @`0x32B9DE80` calls `SerializeHelper::GetFrom` @`0x32A5A340` = `ReadAndCheckTag(eTAG_MAP)` + `GetFrom<int,bool,std::less<int>>` — `m_mapEnableDungeon` is a **map<int,bool>** (i32 count + count x (i32,bool)), not a set as an earlier note guessed.
 
 #### `KEGS_UPDATE_INVENTORY_SLOT_INFO_NOT`
 event **`0x3F4`** (`EGS_UPDATE_INVENTORY_SLOT_INFO_NOT`) · direction **S2C** · PutInto `0x32A56240` · GetFrom `0x32A56250`
@@ -13844,6 +17826,22 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT      m_iOK
 ```
 
+#### `KEGS_UPDATE_QUEST_NOT`
+event **`0xF8`** (`EGS_UPDATE_QUEST_NOT`) · direction **S2C** · PutInto `0x32A46F20` · GetFrom `0x32A46F50`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+m_vecQuestInst  VECTOR<KQuestInstance>  ; i32 count, then count × element, in order
+    KQuestInstance
+        INT      m_iID
+        INT64    m_OwnorUnitUID
+        m_vecSubQuestInstance  VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
+            KSubQuestInstance
+                INT      m_iID
+                UCHAR    m_ucClearData
+                BOOL     m_bIsSuccess
+```
+
 #### `KEGS_UPDATE_SQUARE_PERSONAL_SHOP_INFO_NOT`
 event **`0x1C8`** (`EGS_UPDATE_SQUARE_PERSONAL_SHOP_INFO_NOT`) · direction **S2C** · PutInto `0x32A4B6F0` · GetFrom `0x32A4B750`
 
@@ -13863,6 +17861,40 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT64    m_iUnitUID
 INT      m_iED
 MAP<INT64,BOOL>         ; i32 count, then count × (key, value), ascending key order
+    key:
+        INT64
+    value:
+        BOOL
+```
+
+#### `KEGS_UPDATE_TRADE_ITEM_NOT`
+event **`0x187`** (`EGS_UPDATE_TRADE_ITEM_NOT`) · direction **S2C** · PutInto `0x32A49C90` · GetFrom `0x32A49D00`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT64    m_iUnitUID
+INT64    m_iItemUID
+BOOL     m_bDelete
+m_kItemInfo: KItemInfo
+    INT      m_iItemID
+    CHAR     m_cUsageType
+    INT      m_iQuantity
+    SHORT    m_sEndurance
+    UCHAR    m_ucSealData
+    CHAR     m_cEnchantLevel
+    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+        CHAR     m_cAttribEnchant0
+        CHAR     m_cAttribEnchant1
+        CHAR     m_cAttribEnchant2
+    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+        INT
+    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+        INT
+    CHAR     m_cItemState
+    SHORT    m_sPeriod
+    WSTRING  m_wstrExpirationDate
+    UCHAR    m_byteExpandedSocketNum
+m_mapOfferState  MAP<INT64,BOOL>  ; i32 count, then count × (key, value), ascending key order
     key:
         INT64
     value:
@@ -14192,6 +18224,39 @@ m_InventorySlotInfo: KInventoryItemInfo
 INT      m_ItemID
 ```
 
+#### `KEGS_USE_FINALITY_SKILL_ACK`
+event **`0x45E`** (`EGS_USE_FINALITY_SKILL_ACK`) · direction **S2C** · PutInto `0x32A58730` · GetFrom `0x32A58770`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT      m_iOK
+m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    KInventoryItemInfo
+        INT64    m_iItemUID
+        CHAR     m_cSlotCategory
+        SHORT    m_sSlotID
+        m_kItemInfo: KItemInfo
+            INT      m_iItemID
+            CHAR     m_cUsageType
+            INT      m_iQuantity
+            SHORT    m_sEndurance
+            UCHAR    m_ucSealData
+            CHAR     m_cEnchantLevel
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                CHAR     m_cAttribEnchant0
+                CHAR     m_cAttribEnchant1
+                CHAR     m_cAttribEnchant2
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            CHAR     m_cItemState
+            SHORT    m_sPeriod
+            WSTRING  m_wstrExpirationDate
+            UCHAR    m_byteExpandedSocketNum
+BOOL     m_bNoConsume
+```
+
 #### `KEGS_USE_ITEM_IN_INVENTORY_ACK`
 event **`0x226`** (`EGS_USE_ITEM_IN_INVENTORY_ACK`) · direction **S2C** · PutInto `0x32A4DE50` · GetFrom `0x32A4DEC0`
 
@@ -14290,6 +18355,16 @@ m_InventorySlotInfo: KInventoryItemInfo
         WSTRING  m_wstrExpirationDate
         UCHAR    m_byteExpandedSocketNum
 INT      m_ItemID
+```
+
+#### `KEGS_USE_QUICK_SLOT_NOT`
+event **`0x11B`** (`EGS_USE_QUICK_SLOT_NOT`) · direction **S2C** · PutInto `0x32A47B00` · GetFrom `0x32A47B50`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT64    m_UnitUID
+INT      m_ItemID
+BOOL     m_bUseItemNeedPayment
 ```
 
 #### `KEGS_VERIFY_ACCOUNT_ACK`
@@ -14425,9 +18500,47 @@ INT      m_iWorldMaxCrystalCount
 INT      m_iMissionStartRemainTime
 ```
 
-### 6.3 Direction `BOTH` (8 packets)
+#### `KEGS_ZERO_ENDURANCE_ITEM_IN_ROOM_NOT`
+event **`0x24C`** (`EGS_ZERO_ENDURANCE_ITEM_IN_ROOM_NOT`) · direction **S2C** · PutInto `0x32A4EC70` · GetFrom `0x32A4ECC0`
 
-BOTH — send and receive call sites found
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT64    m_UnitUID
+m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
+    KInventoryItemInfo
+        INT64    m_iItemUID
+        CHAR     m_cSlotCategory
+        SHORT    m_sSlotID
+        m_kItemInfo: KItemInfo
+            INT      m_iItemID
+            CHAR     m_cUsageType
+            INT      m_iQuantity
+            SHORT    m_sEndurance
+            UCHAR    m_ucSealData
+            CHAR     m_cEnchantLevel
+            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
+                CHAR     m_cAttribEnchant0
+                CHAR     m_cAttribEnchant1
+                CHAR     m_cAttribEnchant2
+            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
+                INT
+            CHAR     m_cItemState
+            SHORT    m_sPeriod
+            WSTRING  m_wstrExpirationDate
+            UCHAR    m_byteExpandedSocketNum
+m_kGameStat: KStat
+    INT      m_iBaseHP
+    INT      m_iAtkPhysic
+    INT      m_iAtkMagic
+    INT      m_iDefPhysic
+    INT      m_iDefMagic
+```
+
+### 6.3 Direction `BOTH` (14 packets)
+
+BOTH — send and receive call sites both found
 
 #### `KEGS_ADMIN_HERO_PVP_USER_ADD_REQ`
 event **`0x3E9`** (`EGS_ADMIN_HERO_PVP_USER_ADD_REQ`) · direction **BOTH** · PutInto `0x32A55750` · GetFrom `0x32A557E0`
@@ -14438,6 +18551,16 @@ m_vecUserList  VECTOR<pair<INT64,WSTRING>>  ; i32 count, then count × element, 
     pair
         INT64
         WSTRING
+```
+
+#### `KEGS_ADMIN_NOTIFY_HERO_PVP_USER_REQ`
+event **`0x3C3`** (`EGS_ADMIN_NOTIFY_HERO_PVP_USER_REQ`) · direction **BOTH** · PutInto `0x32A55830` · GetFrom `0x32A55880`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT64    m_iServerGroupID
+WSTRING  m_wstrNickName
+WSTRING  m_wstrMessage
 ```
 
 #### `KEGS_BATTLE_FIELD_NPC_DAMAGED_MAP_ACK`
@@ -14471,6 +18594,17 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT64    m_iTargetUnitUID
 ```
 
+#### `KEGS_NOTIFY_MSG_REQ`
+event **`0xE5`** (`EGS_NOTIFY_MSG_REQ`) · direction **BOTH** · PutInto `0x32A46840` · GetFrom `0x32A46890`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+CHAR     m_cNotifyType
+CHAR     m_Count
+WSTRING  m_wstrMSG
+INT      m_iRandomItem
+```
+
 #### `KEGS_PARTY_CHANGE_DUNGEON_REQ`
 event **`0x14B`** (`EGS_PARTY_CHANGE_DUNGEON_REQ`) · direction **BOTH** · PutInto `0x32A49020` · GetFrom `0x32A49070`
 
@@ -14487,6 +18621,53 @@ event **`0x33E`** (`EGS_PVP_PARTY_CHANGE_MATCH_INFO_REQ`) · direction **BOTH** 
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 CHAR     m_cPvpGameType
+```
+
+#### `KEGS_RECEIVE_LETTER_NOT`
+event **`0x1DD`** (`EGS_RECEIVE_LETTER_NOT`) · direction **BOTH** · PutInto `0x32A4C710`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
+CHAR     m_cScriptType
+WSTRING  m_wstrLetterTitle
+INT      m_iScriptIndex
+INT64    m_iFromUnitUID
+```
+
+> **Note:** The unnamed leading `WSTRING` is `m_wstrNickName`. Verified serializer deviation: PutInto @0x32A4C710 writes `m_cScriptType` **before** `m_wstrLetterTitle`, the reverse of the `x2.exe.h` declaration order — the payload order above follows the serializer body (authoritative).
+
+#### `KEGS_RELATIONSHIP_EFFECT_NOT`
+event **`0x3FF`** (`EGS_RELATIONSHIP_EFFECT_NOT`) · direction **BOTH** · PutInto `0x32A56870` · GetFrom `0x32A568D0`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+INT64    m_iManUID
+INT64    m_iGirlUID
+INT      m_iEffectIndex
+WSTRING  m_wstrLoveWord
+```
+
+#### `KEGS_REQUEST_TUTORIAL_REPLY_NOT`
+event **`0x1F7`** (`EGS_REQUEST_TUTORIAL_REPLY_NOT`) · direction **BOTH** · PutInto `0x32A4D020` · GetFrom `0x32A4D070`
+
+_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
+```text
+INT64    m_iReceiverUnitUID
+m_kTutorialUnitInfo: KTutorialUnitInfo
+    INT64    m_iUnitUID
+    UCHAR    m_ucLevel
+    WSTRING  m_wstrNickName
+    BOOL     m_bIsOnline
+BOOL     m_bAccept
+```
+
+#### `KEGS_START_WEDDING_ASK_ACK`
+event **`0x41E`** (`EGS_START_WEDDING_ASK_ACK`) · direction **BOTH** · PutInto `0x32A579B0` · GetFrom `0x32A579D0`
+
+Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
+```text
+BOOL     m_bAgree
 ```
 
 #### `KEGS_VISIT_CASH_SHOP_NOT`
@@ -14506,9 +18687,9 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT      m_iWorldTrigger
 ```
 
-### 6.4 Direction `?` (152 packets)
+### 6.4 Direction `?` (54 packets)
 
-? — direction not statically determined (no literal SendPacket<T> / recognized dispatch site; serializer helpers exist)
+? — no send/receive call-site evidence in the client binary; payload documented from `x2.exe.h`
 
 #### `KEGS_ADD_ON_STAT_REQ`
 event **`0x1A4`** (`EGS_ADD_ON_STAT_REQ`) · direction **?** · PutInto `0x32A4A370` · GetFrom `0x32A4A3E0`
@@ -14522,57 +18703,6 @@ FLOAT    m_fStatVal  (resolved)
 FLOAT    m_fTime  (resolved)
 ```
 
-#### `KEGS_ADMIN_HERO_PVP_USER_CONNECTION_NOT`
-event **`0x3ED`** (`EGS_ADMIN_HERO_PVP_USER_CONNECTION_NOT`) · direction **?** · PutInto `0x32A558C0` · GetFrom `0x32A55960`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-m_vecUserList  VECTOR<pair<BOOL,KHeroPvpUserInfo>>  ; i32 count, then count × element, in order
-    pair
-        BOOL
-        KHeroPvpUserInfo
-            INT64    m_iServerGroupID
-            WSTRING  m_wstrNickName
-            BOOL     m_bOn
-            BOOL     m_bConnect
-```
-
-#### `KEGS_ADMIN_SHOW_ED_CHEAT_ACK`
-event **`0x302`** (`EGS_ADMIN_SHOW_ED_CHEAT_ACK`) · direction **?** · PutInto `0x32A52730` · GetFrom `0x32A52770`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iOK
-WSTRING  m_wstrNickName
-INT      m_iED
-```
-
-#### `KEGS_ALL_COMPLETED_QUEST_COMPLETE_REQ`
-event **`0xFD`** (`EGS_ALL_COMPLETED_QUEST_COMPLETE_REQ`) · direction **?** · PutInto `0x32A471C0` · GetFrom `0x32A47280`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-m_vecQuestCompleteReq  VECTOR<KEGS_QUEST_COMPLETE_REQ>  ; i32 count, then count × element, in order
-    KEGS_QUEST_COMPLETE_REQ
-        INT      m_iQuestID
-        INT      m_iTalkNPCID
-        m_mapSelectItemID  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-            key:
-                INT
-            value:
-                INT
-        BOOL     m_bAutoComplete
-```
-
-#### `KEGS_AUTO_PARTY_CLOSE_NOT`
-event **`0x387`** (`EGS_AUTO_PARTY_CLOSE_NOT`) · direction **?** · PutInto `0x32A54800` · GetFrom `0x32A54830`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iReason
-INT64    m_iCancelUnitUID
-```
-
 #### `KEGS_AUTO_PAYMENT_RESURRECTION_STONE_NOT`
 event **`0x1EF`** (`EGS_AUTO_PAYMENT_RESURRECTION_STONE_NOT`) · direction **?** · PutInto `0x32A4CEB0` · GetFrom `0x32A4CEC0`
 
@@ -14581,111 +18711,12 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT      m_iNumAutoPaymentResStone
 ```
 
-#### `KEGS_BILL_INVENTORY_INQUIRY_ACK`
-event **`0x4A0`** (`EGS_BILL_INVENTORY_INQUIRY_ACK`) · direction **?** · PutInto `0x32A59640` · GetFrom `0x32A598B0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_vecOrderInfo  VECTOR<KBillOrderInfo>  ; i32 count, then count × element, in order
-    KBillOrderInfo
-        INT64    m_iTransNo
-        WSTRING  m_wstrOrderID
-        m_kBillProductInfo: KBillProductInfo
-            INT      m_iProductNo
-            INT      m_iProductID
-            BOOL     m_bSale
-            BOOL     m_bEvent
-            BOOL     m_bShow
-            BOOL     m_bIsCashInvenSkip
-            WSTRING  m_wstrProductName
-            CHAR     m_cCategoryNo
-            INT      m_iSalePrice
-            INT      m_iRealPrice
-            CHAR     m_cPeriod
-            CHAR     m_cQuantity
-            BOOL     m_bEnableGift
-            CHAR     m_cLimitLevel
-            WSTRING  m_wstrEndDate
-        m_vecSocketOption  VECTOR<INT>  ; i32 count, then count × element, in order
-            INT
-        UCHAR    m_byteType
-        WSTRING  m_wstrSenderNickName
-        WSTRING  m_wstrSenderPresentMessage
-        INT64    m_iFromUnitUID
-        UCHAR    m_byteProductKind
-m_vecPackageInfo  VECTOR<KBillPackageInfo>  ; i32 count, then count × element, in order
-    KBillPackageInfo
-        INT      m_iPackageNo
-        m_vecProductNo  VECTOR<INT>  ; i32 count, then count × element, in order
-            INT
-        UINT     m_ulProductNo
-        INT      m_iProductID
-        WSTRING  m_wstrProductID
-        SHORT    m_sProductExpire
-        USHORT   m_usProductPieces
-        m_vecSocketOption  VECTOR<INT>  ; i32 count, then count × element, in order
-            INT
-m_vecSubPackageTrans  VECTOR<INT>  ; i32 count, then count × element, in order
-    INT
-m_vecSubPackageInfo  VECTOR<INT>  ; i32 count, then count × element, in order
-    INT
-```
-
-#### `KEGS_BILL_PRODUCT_INFO_ACK`
-event **`0x49E`** (`EGS_BILL_PRODUCT_INFO_ACK`) · direction **?** · PutInto `0x32A593D0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-BOOL     m_bFinal
-m_vecProductInfo  VECTOR<KBillProductInfo>  ; i32 count, then count × element, in order
-    KBillProductInfo
-        INT      m_iProductNo
-        INT      m_iProductID
-        BOOL     m_bSale
-        BOOL     m_bEvent
-        BOOL     m_bShow
-        BOOL     m_bIsCashInvenSkip
-        WSTRING  m_wstrProductName
-        CHAR     m_cCategoryNo
-        INT      m_iSalePrice
-        INT      m_iRealPrice
-        CHAR     m_cPeriod
-        CHAR     m_cQuantity
-        BOOL     m_bEnableGift
-        CHAR     m_cLimitLevel
-        WSTRING  m_wstrEndDate
-m_mapKeepShowItem  MAP<INT,vector<INT>>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        VECTOR<INT>             ; i32 count, then count × element, in order
-            INT
-m_DisCountInfoMap  MAP<INT,kDisCountItemInfo>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        kDisCountItemInfo
-            INT      m_DisCountProNo
-            INT      m_BasicProNo
-            m_DisCountKeepItem  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-```
-
 #### `KEGS_BONUS_CASH_EVENT_NOT`
 event **`0x49C`** (`EGS_BONUS_CASH_EVENT_NOT`) · direction **?** · PutInto `0x32A59380` · GetFrom `0x32A593A0`
 
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 BOOL     m_bEventStart
-```
-
-#### `KEGS_BREAK_UP_NOT`
-event **`0x41A`** (`EGS_BREAK_UP_NOT`) · direction **?** · PutInto `0x32A57990` · GetFrom `0x32A579A0`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iCost
 ```
 
 #### `KEGS_BUFF_SKILL_INFO_CONVEY_NOT`
@@ -14722,19 +18753,6 @@ VECTOR<INT64>           ; i32 count, then count × element, in order
     INT64
 ```
 
-#### `KEGS_BUY_CASH_ITEM_ACK`
-event **`0x1EA`** (`EGS_BUY_CASH_ITEM_ACK`) · direction **?** · PutInto `0x32A4CBF0` · GetFrom `0x32A4CC30`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iOK
-VECTOR<KNXBTPurchaseReqInfo>  ; i32 count, then count × element, in order
-    KNXBTPurchaseReqInfo
-        UINT     m_ulProductNo
-        USHORT   m_usOrderQuantity
-BOOL     m_bIsWishList
-```
-
 #### `KEGS_BUY_CASH_ITEM_AUTOMATIC_PAYMENT_ACK`
 event **`0x1EE`** (`EGS_BUY_CASH_ITEM_AUTOMATIC_PAYMENT_ACK`) · direction **?** · PutInto `0x32A4CDB0` · GetFrom `0x32A4CE30`
 
@@ -14756,73 +18774,6 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 UINT     m_ulProductNo
 USHORT   m_usOrderQuantity
-```
-
-#### `KEGS_BUY_ED_ITEM_ACK`
-event **`0xF0`** (`EGS_BUY_ED_ITEM_ACK`) · direction **?** · PutInto `0x32A46CA0` · GetFrom `0x32A46CF0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-INT      m_iED
-INT      m_iAPoint
-m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-    KInventoryItemInfo
-        INT64    m_iItemUID
-        CHAR     m_cSlotCategory
-        SHORT    m_sSlotID
-        m_kItemInfo: KItemInfo
-            INT      m_iItemID
-            CHAR     m_cUsageType
-            INT      m_iQuantity
-            SHORT    m_sEndurance
-            UCHAR    m_ucSealData
-            CHAR     m_cEnchantLevel
-            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                CHAR     m_cAttribEnchant0
-                CHAR     m_cAttribEnchant1
-                CHAR     m_cAttribEnchant2
-            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            CHAR     m_cItemState
-            SHORT    m_sPeriod
-            WSTRING  m_wstrExpirationDate
-            UCHAR    m_byteExpandedSocketNum
-```
-
-#### `KEGS_CALL_MY_LOVER_ROOM_NOT`
-event **`0x409`** (`EGS_CALL_MY_LOVER_ROOM_NOT`) · direction **?** · PutInto `0x32A57030` · GetFrom `0x32A570C0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iBattleFieldID
-INT64    m_RoomUID
-m_vPos: VECTOR3
-    FLOAT    x
-    FLOAT    y
-    FLOAT    z
-UCHAR    m_LastTouchLineIndex
-INT64    m_iCalledUserUID
-INT64    m_iCalledGSUID
-CHAR     m_cCallType
-```
-
-#### `KEGS_CALL_MY_LOVER_VILLAGE_NOT`
-event **`0x408`** (`EGS_CALL_MY_LOVER_VILLAGE_NOT`) · direction **?** · PutInto `0x32A56CE0` · GetFrom `0x32A56DA0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iMapID
-m_vPos: VECTOR3
-    FLOAT    x
-    FLOAT    y
-    FLOAT    z
-UCHAR    m_LastTouchLineIndex
-INT64    m_iCalledUserUID
-INT64    m_iCalledGSUID
-CHAR     m_cCallType
 ```
 
 #### `KEGS_CASH_ITEM_REFUND_REQ`
@@ -14873,27 +18824,6 @@ event **`0x368`** (`EGS_CASH_SHOP_OPEN_NOT`) · direction **?** · PutInto `0x32
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 BOOL     m_bCashShopOpen
-```
-
-#### `KEGS_CHANGE_GUILD_MEMBER_GRADE_ACK`
-event **`0x290`** (`EGS_CHANGE_GUILD_MEMBER_GRADE_ACK`) · direction **?** · PutInto `0x32A50110` · GetFrom `0x32A50150`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iOK
-WSTRING  m_wstrTargetNickName
-UCHAR    m_ucMemberShipGrade
-```
-
-#### `KEGS_CHANGE_NICK_NAME_ACK`
-event **`0x1B0`** (`EGS_CHANGE_NICK_NAME_ACK`) · direction **?** · PutInto `0x32A4AE40` · GetFrom `0x32A4AEA0`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iOK
-INT64    m_iUnitUID
-WSTRING  m_wstrNickName
-BOOL     m_bCheckOnly
 ```
 
 #### `KEGS_CHANGE_PET_NAME_ACK`
@@ -14953,183 +18883,6 @@ INT64    m_iItemUID
 WSTRING  m_wstrPetName
 ```
 
-#### `KEGS_CHANGE_PSHOP_AGENCY_EXPIRATION_NOT`
-event **`0x319`** (`EGS_CHANGE_PSHOP_AGENCY_EXPIRATION_NOT`) · direction **?** · PutInto `0x32A52980` · GetFrom `0x32A529B0`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-CHAR     m_cShopType
-WSTRING  m_wstrAgencyExpirationDate
-```
-
-#### `KEGS_CHANGE_PVP_ROOM_NAME_ACK`
-event **`0x4A9`** (`EGS_CHANGE_PVP_ROOM_NAME_ACK`) · direction **?** · PutInto `0x32A40E10`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
-INT      m_iOK
-```
-
-#### `KEGS_CHANGE_PVP_ROOM_NAME_NOT`
-event **`0x4AA`** (`EGS_CHANGE_PVP_ROOM_NAME_NOT`) · direction **?** · PutInto `0x32A40E70`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
-```
-
-#### `KEGS_CHANGE_RANDOM_QUEST_NOT`
-event **`0x361`** (`EGS_CHANGE_RANDOM_QUEST_NOT`) · direction **?**
-
-_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
-```text
-m_mapRandomQuestList  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        INT
-```
-
-> **Note:** Verified end-to-end: handler `Handler_EGS_CHANGE_RANDOM_QUEST_NOT` @`0x329C6E40` calls `SerializeHelper::GetFrom` @`0x32A53A70` = `ReadAndCheckTag(eTAG_MAP)` + `GetFrom<int,int,std::less<int>>` — `m_mapRandomQuestList` (i32 count + count x (i32,i32)). IDA types the argument as `std::set<int> *`.
-
-#### `KEGS_CHAT_NOT`
-event **`0x8A`** (`EGS_CHAT_NOT`) · direction **?** · PutInto `0x32A43970` · GetFrom `0x32A43A00`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-CHAR     m_cChatPacketType
-INT64    m_SenderUnitUID
-WSTRING  m_wstrSenderUnitNickName
-WSTRING  m_wstrRecieverUnitNickName
-INT64    m_RecieverUnitUID
-CHAR     m_cRoomChatType
-WSTRING  m_wstrMsg
-```
-
-#### `KEGS_CHECK_BREAK_UP_ACK`
-event **`0x417`** (`EGS_CHECK_BREAK_UP_ACK`) · direction **?** · PutInto `0x32A578F0` · GetFrom `0x32A57940`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iOK
-INT      m_iCost
-CHAR     m_cRelationshipType
-WSTRING  m_wstrLoverNickName
-```
-
-#### `KEGS_CHECK_EXIST_MONSTER_UID_REQ`
-event **`0x3D0`** (`EGS_CHECK_EXIST_MONSTER_UID_REQ`) · direction **?** · PutInto `0x32A55BE0` · GetFrom `0x32A55BF0`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-VECTOR<INT>             ; i32 count, then count × element, in order
-    INT
-```
-
-#### `KEGS_CHECK_INVALID_ROOM_NOT`
-event **`0x115`** (`EGS_CHECK_INVALID_ROOM_NOT`) · direction **?** · PutInto `0x32A47850` · GetFrom `0x32A47880`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iOK
-INT      m_iMapID
-```
-
-#### `KEGS_CHECK_MACHINE_ID_ACK`
-event **`0x357`** (`EGS_CHECK_MACHINE_ID_ACK`) · direction **?** · PutInto `0x32A539C0` · GetFrom `0x32A539F0`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iOK
-STRING   m_strMachineID
-```
-
-#### `KEGS_CONNECT_CHANNEL_CHANGE_ACK`
-event **`0x3B`** (`EGS_CONNECT_CHANNEL_CHANGE_ACK`) · direction **?** · PutInto `0x32A42080` · GetFrom `0x32A421A0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_kConnectAck: KEGS_CONNECT_ACK
-    INT      m_iOK
-    INT      m_UDPPort
-    INT      m_iChannelID
-m_kVerifyAccountAck: KEGS_VERIFY_ACCOUNT_ACK
-    INT      m_iOK
-    m_kAccountInfo: KAccountInfo
-        INT64    m_nUserUID
-        WSTRING  m_wstrID
-        WSTRING  m_wstrName
-        INT      m_iAuthLevel
-        BOOL     m_bInternalUser
-        m_kAccountOption: KAccountOption
-            BOOL     m_bPlayGuide
-        m_kAccountBlockInfo: KAccountBlockInfo
-            WSTRING  m_wstrEndTime
-            WSTRING  m_wstrBlockReason
-        BOOL     m_bIsRecommend
-        BOOL     m_bIsGuestUser
-        WSTRING  m_wstrOTP
-        WSTRING  m_wstrRegDate
-        WSTRING  m_wstrLastLogin
-    CHAR     m_cHackingUserType
-    WSTRING  m_wstrAdURL
-    BOOL     m_bSex
-    UINT     m_uiAge
-    UINT     m_uiNexonSN
-    WSTRING  m_wstrClientIP
-    UCHAR    m_uChannelCode
-    WSTRING  m_wstrChannelUserID
-m_kChangeUserInfo: KChannelChangeInfo
-    m_mapEventDurationTime  MAP<INT,KUserConnectTimeEventInfo>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            INT
-        value:
-            KUserConnectTimeEventInfo
-                INT      m_iEventID
-                FLOAT    m_fEventTime
-                INT64    m_kCTime
-                WSTRING  m_wstrEventName
-                BOOL     m_bInit
-                BOOL     m_bGiveOnce
-                BOOL     m_bAccountEvent
-                DOUBLE   m_fBackUpTime
-                BOOL     m_bRepeatEvent
-                BOOL     m_bRepeatRewardEvent
-                INT      m_iBeforeEventID
-                INT      m_iEventItemID
-    INT      m_iEquippedTitleID
-    BOOL     m_bIsPcBang
-    INT      m_iPcBangType
-    m_vecPcBangItemInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-        KInventoryItemInfo
-            INT64    m_iItemUID
-            CHAR     m_cSlotCategory
-            SHORT    m_sSlotID
-            m_kItemInfo: KItemInfo
-                INT      m_iItemID
-                CHAR     m_cUsageType
-                INT      m_iQuantity
-                SHORT    m_sEndurance
-                UCHAR    m_ucSealData
-                CHAR     m_cEnchantLevel
-                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                    CHAR     m_cAttribEnchant0
-                    CHAR     m_cAttribEnchant1
-                    CHAR     m_cAttribEnchant2
-                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                CHAR     m_cItemState
-                SHORT    m_sPeriod
-                WSTRING  m_wstrExpirationDate
-                UCHAR    m_byteExpandedSocketNum
-    INT      m_nUnitSlot
-    INT64    m_iSummonedRidingPetUID
-```
-
 #### `KEGS_COUPLE_MAKING_SUCCESS_NOT`
 event **`0x3FC`** (`EGS_COUPLE_MAKING_SUCCESS_NOT`) · direction **?** · PutInto `0x32A56560`
 
@@ -15139,1091 +18892,6 @@ WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolve
 WSTRING  m_wstrAcceptUnitName
 ```
 
-#### `KEGS_COUPLE_PROPOSE_NOT`
-event **`0x3F9`** (`EGS_COUPLE_PROPOSE_NOT`) · direction **?** · PutInto `0x32A562E0`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
-INT64    m_iRequestUnitUID
-```
-
-#### `KEGS_COUPLE_PROPOSE_RESULT_NOT`
-event **`0x3FB`** (`EGS_COUPLE_PROPOSE_RESULT_NOT`) · direction **?** · PutInto `0x32A56470` · GetFrom `0x32A564F0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-CHAR     m_cResult
-INT64    m_iUnitUID
-WSTRING  m_wstrUnitName
-INT64    m_tDate
-m_vecUpdatedInventorySlot  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-    KInventoryItemInfo
-        INT64    m_iItemUID
-        CHAR     m_cSlotCategory
-        SHORT    m_sSlotID
-        m_kItemInfo: KItemInfo
-            INT      m_iItemID
-            CHAR     m_cUsageType
-            INT      m_iQuantity
-            SHORT    m_sEndurance
-            UCHAR    m_ucSealData
-            CHAR     m_cEnchantLevel
-            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                CHAR     m_cAttribEnchant0
-                CHAR     m_cAttribEnchant1
-                CHAR     m_cAttribEnchant2
-            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            CHAR     m_cItemState
-            SHORT    m_sPeriod
-            WSTRING  m_wstrExpirationDate
-            UCHAR    m_byteExpandedSocketNum
-```
-
-#### `KEGS_CREATE_ROOM_ACK`
-event **`0x5C`** (`EGS_CREATE_ROOM_ACK`) · direction **?** · PutInto `0x32A42930` · GetFrom `0x32A429B0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_RoomInfo: KRoomInfo
-    CHAR     m_RoomType
-    UINT     m_uiRoomListID
-    WSTRING  m_RoomName
-    CHAR     m_RoomState
-    BOOL     m_bPublic
-    BOOL     m_bTeamBalance
-    WSTRING  m_wstrPassword
-    CHAR     m_MaxSlot
-    CHAR     m_JoinSlot
-    WSTRING  m_wstrUDPRelayIP
-    USHORT   m_usUDPRelayPort
-    BOOL     m_bStartedByAutoParty
-    CHAR     m_PVPGameType
-    BOOL     m_bIsItemMode
-    INT      m_iPVPChannelClass
-    CHAR     m_WinKillNum
-    BOOL     m_bCanIntrude
-    FLOAT    m_fPlayTime
-    CHAR     m_DifficultyLevel
-    INT      m_iDungeonID
-    CHAR     m_cGetItemType
-    CHAR     m_cDungeonMode
-    INT      m_iBattleFieldID
-    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            SHORT
-        value:
-            INT
-    BOOL     m_bDefenceDungeonOpen
-m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
-    KRoomSlotInfo
-        CHAR     m_Index
-        CHAR     m_SlotState
-        BOOL     m_bHost
-        BOOL     m_bReady
-        BOOL     m_bPitIn
-        BOOL     m_bTrade
-        INT      m_TeamNum
-        m_kRoomUserInfo: KRoomUserInfo
-            INT64    m_iGSUID
-            INT64    m_iOwnerUserUID
-            SHORT    m_sServerGroupID
-            CHAR     m_cAuthLevel
-            BOOL     m_bMale
-            UCHAR    m_ucAge
-            INT64    m_nUnitUID
-            UINT     m_uiKNMSerialNum
-            CHAR     m_cUnitClass
-            WSTRING  m_wstrNickName
-            INT      m_iNumResurrectionStone
-            WSTRING  m_wstrIP
-            USHORT   m_usPort
-            WSTRING  m_wstrInternalIP
-            USHORT   m_usInternalPort
-            INT64    m_iPartyUID
-            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
-                KGamePlayStatus
-                    INT      m_iMaxHP
-                    INT      m_iCurHP
-                    INT      m_iMaxMP
-                    INT      m_iCurMP
-                    INT      m_iCurHyperGage
-                    CHAR     m_cCurHyperCount
-                    CHAR     m_cCharAbilType
-                    INT      m_iCharAbilCount
-                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
-                        INT
-                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
-                KBuffInfo
-                    m_kFactorInfo: KBuffFactor
-                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            KBuffBehaviorFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            KBuffFinalizerFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_BuffIdentity: KBuffIdentity
-                            INT      m_eBuffTempletID
-                            UINT     m_uiUniqueNum
-                        FLOAT    m_fAccumulationMultiplier
-                        UCHAR    m_ucAccumulationCountNow
-                        BOOL     m_bIsMesGameUnitNpc
-                        INT      m_iFactorID
-                    INT64    m_iBuffStartTime
-                    INT64    m_iBuffEndTime
-            UCHAR    m_ucLevel
-            m_kGameStat: KStat
-                INT      m_iBaseHP
-                INT      m_iAtkPhysic
-                INT      m_iAtkMagic
-                INT      m_iDefPhysic
-                INT      m_iDefMagic
-            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KInventoryItemInfo
-                        INT64    m_iItemUID
-                        CHAR     m_cSlotCategory
-                        SHORT    m_sSlotID
-                        m_kItemInfo: KItemInfo
-                            INT      m_iItemID
-                            CHAR     m_cUsageType
-                            INT      m_iQuantity
-                            SHORT    m_sEndurance
-                            UCHAR    m_ucSealData
-                            CHAR     m_cEnchantLevel
-                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                                CHAR     m_cAttribEnchant0
-                                CHAR     m_cAttribEnchant1
-                                CHAR     m_cAttribEnchant2
-                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            CHAR     m_cItemState
-                            SHORT    m_sPeriod
-                            WSTRING  m_wstrExpirationDate
-                            UCHAR    m_byteExpandedSocketNum
-            m_UnitSkillData: KUnitSkillData
-                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                WSTRING  m_wstrSkillSlotBEndDate
-                CHAR     m_cSkillSlotBExpirationState
-                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                UCHAR    m_nActiveSkillPagesNumber
-                UCHAR    m_nTheNumberOfSkillPagesAvailable
-            BOOL     m_bIsPvpNpc
-            INT      m_iOfficialMatchCnt
-            INT      m_iRating
-            INT      m_iMaxRating
-            BOOL     m_bIsWinBeforeMatch
-            CHAR     m_cRank
-            CHAR     m_cRankForServer
-            FLOAT    m_fKFactor
-            BOOL     m_bIsRedistributionUser
-            BOOL     m_bIsGameBang
-            INT      m_iPcBangType
-            BOOL     m_bIsObserver
-            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    CHAR
-                value:
-                    FLOAT
-            BOOL     m_bIsRingofpvprebirth
-            BOOL     m_bIsGuestUser
-            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KSubQuestInfo
-                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
-                            key:
-                                INT
-                            value:
-                                KSubQuestData
-                                    INT      m_iInInventoryItemCount
-                                    BOOL     m_bSussece
-            INT      m_iTitleID
-            INT      m_iGuildUID
-            WSTRING  m_wstrGuildName
-            UCHAR    m_ucMemberShipGrade
-            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
-                KPetInfo
-                    INT64    m_iPetUID
-                    INT      m_iPetID
-                    WSTRING  m_wstrPetName
-                    CHAR     m_cEvolutionStep
-                    SHORT    m_sSatiety
-                    INT      m_iIntimacy
-                    SHORT    m_sExtroversion
-                    SHORT    m_sEmotion
-                    BOOL     m_bAutoFeed
-                    WSTRING  m_wstrLastFeedDate
-                    WSTRING  m_wstrLastSummonDate
-                    WSTRING  m_wstrRegDate
-                    BOOL     m_bAutoLooting
-                    BOOL     m_bFreeAutoLooting
-                    WSTRING  m_wstrDestroyDate
-            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bUseItem
-            BOOL     m_bComeBackUser
-            BOOL     m_bHenirReward
-            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bEnterCashShop
-            INT64    m_iRidingPetUID
-            USHORT   m_usRidingPetID
-            CHAR     m_cWeddingStatus
-            INT64    m_iLoverUnitUID
-            INT      m_iEventQuestClearCount
-            INT      m_iExchangeCount
-m_vecObserverSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
-    KRoomSlotInfo
-        CHAR     m_Index
-        CHAR     m_SlotState
-        BOOL     m_bHost
-        BOOL     m_bReady
-        BOOL     m_bPitIn
-        BOOL     m_bTrade
-        INT      m_TeamNum
-        m_kRoomUserInfo: KRoomUserInfo
-            INT64    m_iGSUID
-            INT64    m_iOwnerUserUID
-            SHORT    m_sServerGroupID
-            CHAR     m_cAuthLevel
-            BOOL     m_bMale
-            UCHAR    m_ucAge
-            INT64    m_nUnitUID
-            UINT     m_uiKNMSerialNum
-            CHAR     m_cUnitClass
-            WSTRING  m_wstrNickName
-            INT      m_iNumResurrectionStone
-            WSTRING  m_wstrIP
-            USHORT   m_usPort
-            WSTRING  m_wstrInternalIP
-            USHORT   m_usInternalPort
-            INT64    m_iPartyUID
-            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
-                KGamePlayStatus
-                    INT      m_iMaxHP
-                    INT      m_iCurHP
-                    INT      m_iMaxMP
-                    INT      m_iCurMP
-                    INT      m_iCurHyperGage
-                    CHAR     m_cCurHyperCount
-                    CHAR     m_cCharAbilType
-                    INT      m_iCharAbilCount
-                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
-                        INT
-                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
-                KBuffInfo
-                    m_kFactorInfo: KBuffFactor
-                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            KBuffBehaviorFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            KBuffFinalizerFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_BuffIdentity: KBuffIdentity
-                            INT      m_eBuffTempletID
-                            UINT     m_uiUniqueNum
-                        FLOAT    m_fAccumulationMultiplier
-                        UCHAR    m_ucAccumulationCountNow
-                        BOOL     m_bIsMesGameUnitNpc
-                        INT      m_iFactorID
-                    INT64    m_iBuffStartTime
-                    INT64    m_iBuffEndTime
-            UCHAR    m_ucLevel
-            m_kGameStat: KStat
-                INT      m_iBaseHP
-                INT      m_iAtkPhysic
-                INT      m_iAtkMagic
-                INT      m_iDefPhysic
-                INT      m_iDefMagic
-            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KInventoryItemInfo
-                        INT64    m_iItemUID
-                        CHAR     m_cSlotCategory
-                        SHORT    m_sSlotID
-                        m_kItemInfo: KItemInfo
-                            INT      m_iItemID
-                            CHAR     m_cUsageType
-                            INT      m_iQuantity
-                            SHORT    m_sEndurance
-                            UCHAR    m_ucSealData
-                            CHAR     m_cEnchantLevel
-                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                                CHAR     m_cAttribEnchant0
-                                CHAR     m_cAttribEnchant1
-                                CHAR     m_cAttribEnchant2
-                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            CHAR     m_cItemState
-                            SHORT    m_sPeriod
-                            WSTRING  m_wstrExpirationDate
-                            UCHAR    m_byteExpandedSocketNum
-            m_UnitSkillData: KUnitSkillData
-                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                WSTRING  m_wstrSkillSlotBEndDate
-                CHAR     m_cSkillSlotBExpirationState
-                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                UCHAR    m_nActiveSkillPagesNumber
-                UCHAR    m_nTheNumberOfSkillPagesAvailable
-            BOOL     m_bIsPvpNpc
-            INT      m_iOfficialMatchCnt
-            INT      m_iRating
-            INT      m_iMaxRating
-            BOOL     m_bIsWinBeforeMatch
-            CHAR     m_cRank
-            CHAR     m_cRankForServer
-            FLOAT    m_fKFactor
-            BOOL     m_bIsRedistributionUser
-            BOOL     m_bIsGameBang
-            INT      m_iPcBangType
-            BOOL     m_bIsObserver
-            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    CHAR
-                value:
-                    FLOAT
-            BOOL     m_bIsRingofpvprebirth
-            BOOL     m_bIsGuestUser
-            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KSubQuestInfo
-                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
-                            key:
-                                INT
-                            value:
-                                KSubQuestData
-                                    INT      m_iInInventoryItemCount
-                                    BOOL     m_bSussece
-            INT      m_iTitleID
-            INT      m_iGuildUID
-            WSTRING  m_wstrGuildName
-            UCHAR    m_ucMemberShipGrade
-            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
-                KPetInfo
-                    INT64    m_iPetUID
-                    INT      m_iPetID
-                    WSTRING  m_wstrPetName
-                    CHAR     m_cEvolutionStep
-                    SHORT    m_sSatiety
-                    INT      m_iIntimacy
-                    SHORT    m_sExtroversion
-                    SHORT    m_sEmotion
-                    BOOL     m_bAutoFeed
-                    WSTRING  m_wstrLastFeedDate
-                    WSTRING  m_wstrLastSummonDate
-                    WSTRING  m_wstrRegDate
-                    BOOL     m_bAutoLooting
-                    BOOL     m_bFreeAutoLooting
-                    WSTRING  m_wstrDestroyDate
-            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bUseItem
-            BOOL     m_bComeBackUser
-            BOOL     m_bHenirReward
-            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bEnterCashShop
-            INT64    m_iRidingPetUID
-            USHORT   m_usRidingPetID
-            CHAR     m_cWeddingStatus
-            INT64    m_iLoverUnitUID
-            INT      m_iEventQuestClearCount
-            INT      m_iExchangeCount
-WSTRING  m_wstrCNIP
-```
-
-#### `KEGS_CREATE_TC_ROOM_ACK`
-event **`0x196`** (`EGS_CREATE_TC_ROOM_ACK`) · direction **?** · PutInto `0x32A42BC0` · GetFrom `0x32A42C90`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_kTCInfo: KTCInfo
-    INT      m_iTCID
-    INT      m_iDungeonID
-    INT64    m_RoomUID
-    CHAR     m_cRoomType
-    WSTRING  m_wstrUDPRelayIP
-    USHORT   m_usUDPRelayPort
-    FLOAT    m_fPlayTime
-m_kRoomUserInfo: KRoomUserInfo
-    INT64    m_iGSUID
-    INT64    m_iOwnerUserUID
-    SHORT    m_sServerGroupID
-    CHAR     m_cAuthLevel
-    BOOL     m_bMale
-    UCHAR    m_ucAge
-    INT64    m_nUnitUID
-    UINT     m_uiKNMSerialNum
-    CHAR     m_cUnitClass
-    WSTRING  m_wstrNickName
-    INT      m_iNumResurrectionStone
-    WSTRING  m_wstrIP
-    USHORT   m_usPort
-    WSTRING  m_wstrInternalIP
-    USHORT   m_usInternalPort
-    INT64    m_iPartyUID
-    m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
-        KGamePlayStatus
-            INT      m_iMaxHP
-            INT      m_iCurHP
-            INT      m_iMaxMP
-            INT      m_iCurMP
-            INT      m_iCurHyperGage
-            CHAR     m_cCurHyperCount
-            CHAR     m_cCharAbilType
-            INT      m_iCharAbilCount
-            m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    INT
-            m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    INT
-            m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
-                INT
-            m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    INT
-    m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
-        KBuffInfo
-            m_kFactorInfo: KBuffFactor
-                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                    KBuffBehaviorFactor
-                        UINT     m_uiType
-                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                            FLOAT
-                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                    KBuffFinalizerFactor
-                        UINT     m_uiType
-                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                            FLOAT
-                m_BuffIdentity: KBuffIdentity
-                    INT      m_eBuffTempletID
-                    UINT     m_uiUniqueNum
-                FLOAT    m_fAccumulationMultiplier
-                UCHAR    m_ucAccumulationCountNow
-                BOOL     m_bIsMesGameUnitNpc
-                INT      m_iFactorID
-            INT64    m_iBuffStartTime
-            INT64    m_iBuffEndTime
-    UCHAR    m_ucLevel
-    m_kGameStat: KStat
-        INT      m_iBaseHP
-        INT      m_iAtkPhysic
-        INT      m_iAtkMagic
-        INT      m_iDefPhysic
-        INT      m_iDefMagic
-    m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            INT
-        value:
-            KInventoryItemInfo
-                INT64    m_iItemUID
-                CHAR     m_cSlotCategory
-                SHORT    m_sSlotID
-                m_kItemInfo: KItemInfo
-                    INT      m_iItemID
-                    CHAR     m_cUsageType
-                    INT      m_iQuantity
-                    SHORT    m_sEndurance
-                    UCHAR    m_ucSealData
-                    CHAR     m_cEnchantLevel
-                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                        CHAR     m_cAttribEnchant0
-                        CHAR     m_cAttribEnchant1
-                        CHAR     m_cAttribEnchant2
-                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                        INT
-                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                        INT
-                    CHAR     m_cItemState
-                    SHORT    m_sPeriod
-                    WSTRING  m_wstrExpirationDate
-                    UCHAR    m_byteExpandedSocketNum
-    m_UnitSkillData: KUnitSkillData
-        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
-            SHORT    m_iSkillID
-            UCHAR    m_cSkillLevel
-        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
-            SHORT    m_iSkillID
-            UCHAR    m_cSkillLevel
-        WSTRING  m_wstrSkillSlotBEndDate
-        CHAR     m_cSkillSlotBExpirationState
-        m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-            KSkillData
-                SHORT    m_iSkillID
-                UCHAR    m_cSkillLevel
-        m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-            KSkillData
-                SHORT    m_iSkillID
-                UCHAR    m_cSkillLevel
-        m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
-            INT
-        UCHAR    m_nActiveSkillPagesNumber
-        UCHAR    m_nTheNumberOfSkillPagesAvailable
-    BOOL     m_bIsPvpNpc
-    INT      m_iOfficialMatchCnt
-    INT      m_iRating
-    INT      m_iMaxRating
-    BOOL     m_bIsWinBeforeMatch
-    CHAR     m_cRank
-    CHAR     m_cRankForServer
-    FLOAT    m_fKFactor
-    BOOL     m_bIsRedistributionUser
-    BOOL     m_bIsGameBang
-    INT      m_iPcBangType
-    BOOL     m_bIsObserver
-    m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            CHAR
-        value:
-            FLOAT
-    BOOL     m_bIsRingofpvprebirth
-    BOOL     m_bIsGuestUser
-    m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            INT
-        value:
-            KSubQuestInfo
-                m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
-                    key:
-                        INT
-                    value:
-                        KSubQuestData
-                            INT      m_iInInventoryItemCount
-                            BOOL     m_bSussece
-    INT      m_iTitleID
-    INT      m_iGuildUID
-    WSTRING  m_wstrGuildName
-    UCHAR    m_ucMemberShipGrade
-    m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
-        KPetInfo
-            INT64    m_iPetUID
-            INT      m_iPetID
-            WSTRING  m_wstrPetName
-            CHAR     m_cEvolutionStep
-            SHORT    m_sSatiety
-            INT      m_iIntimacy
-            SHORT    m_sExtroversion
-            SHORT    m_sEmotion
-            BOOL     m_bAutoFeed
-            WSTRING  m_wstrLastFeedDate
-            WSTRING  m_wstrLastSummonDate
-            WSTRING  m_wstrRegDate
-            BOOL     m_bAutoLooting
-            BOOL     m_bFreeAutoLooting
-            WSTRING  m_wstrDestroyDate
-    m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
-        INT
-    BOOL     m_bUseItem
-    BOOL     m_bComeBackUser
-    BOOL     m_bHenirReward
-    m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
-        INT
-    BOOL     m_bEnterCashShop
-    INT64    m_iRidingPetUID
-    USHORT   m_usRidingPetID
-    CHAR     m_cWeddingStatus
-    INT64    m_iLoverUnitUID
-    INT      m_iEventQuestClearCount
-    INT      m_iExchangeCount
-```
-
-#### `KEGS_CREATE_TUTORIAL_ROOM_ACK`
-event **`0x5E`** (`EGS_CREATE_TUTORIAL_ROOM_ACK`) · direction **?** · PutInto `0x32A42AB0` · GetFrom `0x32A42B20`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_RoomInfo: KRoomInfo
-    CHAR     m_RoomType
-    UINT     m_uiRoomListID
-    WSTRING  m_RoomName
-    CHAR     m_RoomState
-    BOOL     m_bPublic
-    BOOL     m_bTeamBalance
-    WSTRING  m_wstrPassword
-    CHAR     m_MaxSlot
-    CHAR     m_JoinSlot
-    WSTRING  m_wstrUDPRelayIP
-    USHORT   m_usUDPRelayPort
-    BOOL     m_bStartedByAutoParty
-    CHAR     m_PVPGameType
-    BOOL     m_bIsItemMode
-    INT      m_iPVPChannelClass
-    CHAR     m_WinKillNum
-    BOOL     m_bCanIntrude
-    FLOAT    m_fPlayTime
-    CHAR     m_DifficultyLevel
-    INT      m_iDungeonID
-    CHAR     m_cGetItemType
-    CHAR     m_cDungeonMode
-    INT      m_iBattleFieldID
-    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            SHORT
-        value:
-            INT
-    BOOL     m_bDefenceDungeonOpen
-m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
-    KRoomSlotInfo
-        CHAR     m_Index
-        CHAR     m_SlotState
-        BOOL     m_bHost
-        BOOL     m_bReady
-        BOOL     m_bPitIn
-        BOOL     m_bTrade
-        INT      m_TeamNum
-        m_kRoomUserInfo: KRoomUserInfo
-            INT64    m_iGSUID
-            INT64    m_iOwnerUserUID
-            SHORT    m_sServerGroupID
-            CHAR     m_cAuthLevel
-            BOOL     m_bMale
-            UCHAR    m_ucAge
-            INT64    m_nUnitUID
-            UINT     m_uiKNMSerialNum
-            CHAR     m_cUnitClass
-            WSTRING  m_wstrNickName
-            INT      m_iNumResurrectionStone
-            WSTRING  m_wstrIP
-            USHORT   m_usPort
-            WSTRING  m_wstrInternalIP
-            USHORT   m_usInternalPort
-            INT64    m_iPartyUID
-            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
-                KGamePlayStatus
-                    INT      m_iMaxHP
-                    INT      m_iCurHP
-                    INT      m_iMaxMP
-                    INT      m_iCurMP
-                    INT      m_iCurHyperGage
-                    CHAR     m_cCurHyperCount
-                    CHAR     m_cCharAbilType
-                    INT      m_iCharAbilCount
-                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
-                        INT
-                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
-                KBuffInfo
-                    m_kFactorInfo: KBuffFactor
-                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            KBuffBehaviorFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            KBuffFinalizerFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_BuffIdentity: KBuffIdentity
-                            INT      m_eBuffTempletID
-                            UINT     m_uiUniqueNum
-                        FLOAT    m_fAccumulationMultiplier
-                        UCHAR    m_ucAccumulationCountNow
-                        BOOL     m_bIsMesGameUnitNpc
-                        INT      m_iFactorID
-                    INT64    m_iBuffStartTime
-                    INT64    m_iBuffEndTime
-            UCHAR    m_ucLevel
-            m_kGameStat: KStat
-                INT      m_iBaseHP
-                INT      m_iAtkPhysic
-                INT      m_iAtkMagic
-                INT      m_iDefPhysic
-                INT      m_iDefMagic
-            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KInventoryItemInfo
-                        INT64    m_iItemUID
-                        CHAR     m_cSlotCategory
-                        SHORT    m_sSlotID
-                        m_kItemInfo: KItemInfo
-                            INT      m_iItemID
-                            CHAR     m_cUsageType
-                            INT      m_iQuantity
-                            SHORT    m_sEndurance
-                            UCHAR    m_ucSealData
-                            CHAR     m_cEnchantLevel
-                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                                CHAR     m_cAttribEnchant0
-                                CHAR     m_cAttribEnchant1
-                                CHAR     m_cAttribEnchant2
-                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            CHAR     m_cItemState
-                            SHORT    m_sPeriod
-                            WSTRING  m_wstrExpirationDate
-                            UCHAR    m_byteExpandedSocketNum
-            m_UnitSkillData: KUnitSkillData
-                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                WSTRING  m_wstrSkillSlotBEndDate
-                CHAR     m_cSkillSlotBExpirationState
-                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                UCHAR    m_nActiveSkillPagesNumber
-                UCHAR    m_nTheNumberOfSkillPagesAvailable
-            BOOL     m_bIsPvpNpc
-            INT      m_iOfficialMatchCnt
-            INT      m_iRating
-            INT      m_iMaxRating
-            BOOL     m_bIsWinBeforeMatch
-            CHAR     m_cRank
-            CHAR     m_cRankForServer
-            FLOAT    m_fKFactor
-            BOOL     m_bIsRedistributionUser
-            BOOL     m_bIsGameBang
-            INT      m_iPcBangType
-            BOOL     m_bIsObserver
-            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    CHAR
-                value:
-                    FLOAT
-            BOOL     m_bIsRingofpvprebirth
-            BOOL     m_bIsGuestUser
-            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KSubQuestInfo
-                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
-                            key:
-                                INT
-                            value:
-                                KSubQuestData
-                                    INT      m_iInInventoryItemCount
-                                    BOOL     m_bSussece
-            INT      m_iTitleID
-            INT      m_iGuildUID
-            WSTRING  m_wstrGuildName
-            UCHAR    m_ucMemberShipGrade
-            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
-                KPetInfo
-                    INT64    m_iPetUID
-                    INT      m_iPetID
-                    WSTRING  m_wstrPetName
-                    CHAR     m_cEvolutionStep
-                    SHORT    m_sSatiety
-                    INT      m_iIntimacy
-                    SHORT    m_sExtroversion
-                    SHORT    m_sEmotion
-                    BOOL     m_bAutoFeed
-                    WSTRING  m_wstrLastFeedDate
-                    WSTRING  m_wstrLastSummonDate
-                    WSTRING  m_wstrRegDate
-                    BOOL     m_bAutoLooting
-                    BOOL     m_bFreeAutoLooting
-                    WSTRING  m_wstrDestroyDate
-            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bUseItem
-            BOOL     m_bComeBackUser
-            BOOL     m_bHenirReward
-            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bEnterCashShop
-            INT64    m_iRidingPetUID
-            USHORT   m_usRidingPetID
-            CHAR     m_cWeddingStatus
-            INT64    m_iLoverUnitUID
-            INT      m_iEventQuestClearCount
-            INT      m_iExchangeCount
-WSTRING  m_wstrCNIP
-```
-
-#### `KEGS_CREATE_UNIT_ACK`
-event **`0x25`** (`EGS_CREATE_UNIT_ACK`) · direction **?** · PutInto `0x32A41860` · GetFrom `0x32A418D0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_kUnitInfo: KUnitInfo
-    INT64    m_iOwnerUserUID
-    CHAR     m_cAuthLevel
-    INT64    m_nUnitUID
-    UINT     m_uiKNMSerialNum
-    CHAR     m_cUnitClass
-    WSTRING  m_wstrNickName
-    WSTRING  m_wstrIP
-    USHORT   m_usPort
-    INT      m_iED
-    UCHAR    m_ucLevel
-    INT      m_iEXP
-    INT      m_iOfficialMatchCnt
-    INT      m_iRating
-    INT      m_iMaxRating
-    INT      m_iRPoint
-    INT      m_iAPoint
-    BOOL     m_bIsWinBeforeMatch
-    CHAR     m_cRank
-    FLOAT    m_fKFactor
-    BOOL     m_bIsRedistributionUser
-    INT      m_iPastSeasonWin
-    INT      m_iSPoint
-    INT      m_iCSPoint
-    INT      m_iMaxCSPoint
-    WSTRING  m_wstrCSPointEndDate
-    INT      m_nNowBaseLevelEXP
-    INT      m_nNextBaseLevelEXP
-    INT      m_nStraightVictories
-    m_kStat: KStat
-        INT      m_iBaseHP
-        INT      m_iAtkPhysic
-        INT      m_iAtkMagic
-        INT      m_iDefPhysic
-        INT      m_iDefMagic
-    m_kGameStat: KStat
-        INT      m_iBaseHP
-        INT      m_iAtkPhysic
-        INT      m_iAtkMagic
-        INT      m_iDefPhysic
-        INT      m_iDefMagic
-    m_kLastPos: KLastPositionInfo
-        INT      m_iMapID
-        UCHAR    m_ucLastTouchLineIndex
-        USHORT   m_usLastPosValue
-        BOOL     m_bIgnoreLastTouch
-    m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
-        KBuffInfo
-            m_kFactorInfo: KBuffFactor
-                m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                    KBuffBehaviorFactor
-                        UINT     m_uiType
-                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                            FLOAT
-                m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                    KBuffFinalizerFactor
-                        UINT     m_uiType
-                        m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                            FLOAT
-                m_BuffIdentity: KBuffIdentity
-                    INT      m_eBuffTempletID
-                    UINT     m_uiUniqueNum
-                FLOAT    m_fAccumulationMultiplier
-                UCHAR    m_ucAccumulationCountNow
-                BOOL     m_bIsMesGameUnitNpc
-                INT      m_iFactorID
-            INT64    m_iBuffStartTime
-            INT64    m_iBuffEndTime
-    INT      m_iWin
-    INT      m_iLose
-    m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            INT
-        value:
-            KDungeonClearInfo
-                INT      m_iDungeonID
-                INT      m_iMaxScore
-                CHAR     m_cMaxTotalRank
-                WSTRING  m_wstrClearTime
-                BOOL     m_bNew
-    m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            INT
-        value:
-            KTCClearInfo
-                INT      m_iTCID
-                WSTRING  m_wstrClearTime
-                BOOL     m_bNew
-    m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            INT
-        value:
-            KDungeonPlayInfo
-                INT      m_iDungeonID
-                INT      m_iPlayTimes
-                INT      m_iClearTimes
-                BOOL     m_bNew
-    m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            INT
-        value:
-            KInventoryItemInfo
-                INT64    m_iItemUID
-                CHAR     m_cSlotCategory
-                SHORT    m_sSlotID
-                m_kItemInfo: KItemInfo
-                    INT      m_iItemID
-                    CHAR     m_cUsageType
-                    INT      m_iQuantity
-                    SHORT    m_sEndurance
-                    UCHAR    m_ucSealData
-                    CHAR     m_cEnchantLevel
-                    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                        CHAR     m_cAttribEnchant0
-                        CHAR     m_cAttribEnchant1
-                        CHAR     m_cAttribEnchant2
-                    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                        INT
-                    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                        INT
-                    CHAR     m_cItemState
-                    SHORT    m_sPeriod
-                    WSTRING  m_wstrExpirationDate
-                    UCHAR    m_byteExpandedSocketNum
-    m_UnitSkillData: KUnitSkillData
-        m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
-            SHORT    m_iSkillID
-            UCHAR    m_cSkillLevel
-        m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
-            SHORT    m_iSkillID
-            UCHAR    m_cSkillLevel
-        WSTRING  m_wstrSkillSlotBEndDate
-        CHAR     m_cSkillSlotBExpirationState
-        m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-            KSkillData
-                SHORT    m_iSkillID
-                UCHAR    m_cSkillLevel
-        m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-            KSkillData
-                SHORT    m_iSkillID
-                UCHAR    m_cSkillLevel
-        m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
-            INT
-        UCHAR    m_nActiveSkillPagesNumber
-        UCHAR    m_nTheNumberOfSkillPagesAvailable
-    BOOL     m_bIsParty
-    INT      m_iSpiritMax
-    INT      m_iSpirit
-    BOOL     m_bIsGameBang
-    INT      m_iPcBangType
-    INT      m_iTitleID
-    m_kUserGuildInfo: KUserGuildInfo
-        INT      m_iGuildUID
-        WSTRING  m_wstrGuildName
-        UCHAR    m_ucMemberShipGrade
-        INT      m_iHonorPoint
-    WSTRING  m_wstrLastLoginTime
-    INT64    m_trWarpVipEndData
-    INT      m_iEventQuestClearCount
-    INT      m_iExchangeCount
-m_vecSkillSlot  VECTOR<INT>  ; i32 count, then count × element, in order
-    INT
-WSTRING  m_wstrEnableDate
-```
-
 #### `KEGS_CREATE_UNIT_REQ`
 event **`0x24`** (`EGS_CREATE_UNIT_REQ`) · direction **?** · PutInto `0x32A41800`
 
@@ -16231,79 +18899,6 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
 INT      m_iClass
-```
-
-#### `KEGS_CUBE_IN_ITEM_MAPPING_NOT`
-event **`0x4FB`** (`EGS_CUBE_IN_ITEM_MAPPING_NOT`) · direction **?**
-
-_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
-```text
-m_mapCubeInItemMapping  MAP<INT,map<INT,kRandomItemMappingToInfoClient>>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        MAP<INT,kRandomItemMappingToInfoClient>  ; i32 count, then count × (key, value), ascending key order
-            key:
-                INT
-            value:
-                kRandomItemMappingToInfoClient
-                    INT      m_iBeforeGroupID
-                    INT      m_iAfterGroupID
-                    BOOL     m_bCheckMapping
-                    WSTRING  m_tStartTime
-                    WSTRING  m_tEndTime
-```
-
-> **Note:** Verified end-to-end: handler @`0x32BFD610` calls `SerializeHelper::GetFrom` @`0x32A5A660` = `eTAG_MAP` + tree reset + `GetRange<pair<int,map<int,kRandomItemMappingToInfoClient>>>` — `m_mapCubeInItemMapping`, nested map path. IDA types the argument as `std::allocator<_Tree_node<...>> *`.
-
-#### `KEGS_CURRENT_KILL_SCORE_NOT`
-event **`0x9E`** (`EGS_CURRENT_KILL_SCORE_NOT`) · direction **?** · PutInto `0x32A43FB0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
-```text
-m_mapKillScore  MAP<INT64,pair<INT,INT>>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT64
-    value:
-        pair
-            INT
-            INT
-m_mapMDKillScore  MAP<INT64,INT>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT64
-    value:
-        INT
-```
-
-#### `KEGS_CURRENT_TIME_ACK`
-event **`0x1FC`** (`EGS_CURRENT_TIME_ACK`) · direction **?** · PutInto `0x32A4D380`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
-INT64    m_tCurrentTime
-```
-
-#### `KEGS_DECISION_ENTER_DEFENCE_DUNGEON_NOT`
-event **`0x3EE`** (`EGS_DECISION_ENTER_DEFENCE_DUNGEON_NOT`) · direction **?** · PutInto `0x32A55F30` · GetFrom `0x32A55FA0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
-```text
-m_DieBossPos: VECTOR3
-    FLOAT    x
-    FLOAT    y
-    FLOAT    z
-```
-
-#### `KEGS_DECREASE_ENDURANCE_NOT`
-event **`0x24B`** (`EGS_DECREASE_ENDURANCE_NOT`) · direction **?** · PutInto `0x32A4EAF0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-m_vecEnduranceUpdate  VECTOR<KDecreaseEnduranceInfo>  ; i32 count, then count × element, in order
-    KDecreaseEnduranceInfo
-        INT64    m_iItemUID
-        INT      m_iEndurance
 ```
 
 #### `KEGS_DEFENCE_DUNGEON_GAME_START_NOT`
@@ -16761,37 +19356,6 @@ m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × e
             UCHAR    m_byteExpandedSocketNum
 ```
 
-#### `KEGS_DELETE_ITEM_ACK`
-event **`0x110`** (`EGS_DELETE_ITEM_ACK`) · direction **?** · PutInto `0x32A47700` · GetFrom `0x32A47730`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_kInventoryItemInfo: KInventoryItemInfo
-    INT64    m_iItemUID
-    CHAR     m_cSlotCategory
-    SHORT    m_sSlotID
-    m_kItemInfo: KItemInfo
-        INT      m_iItemID
-        CHAR     m_cUsageType
-        INT      m_iQuantity
-        SHORT    m_sEndurance
-        UCHAR    m_ucSealData
-        CHAR     m_cEnchantLevel
-        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-            CHAR     m_cAttribEnchant0
-            CHAR     m_cAttribEnchant1
-            CHAR     m_cAttribEnchant2
-        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-            INT
-        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-            INT
-        CHAR     m_cItemState
-        SHORT    m_sPeriod
-        WSTRING  m_wstrExpirationDate
-        UCHAR    m_byteExpandedSocketNum
-```
-
 #### `KEGS_DELETE_UNIT_REQ`
 event **`0x26`** (`EGS_DELETE_UNIT_REQ`) · direction **?** · PutInto `0x32A41950` · GetFrom `0x32A41990`
 
@@ -16801,17 +19365,6 @@ INT64    m_iUnitUID
 INT64    m_iUserUID
 ```
 
-#### `KEGS_EAT_SPECIAL_FEED_NOT`
-event **`0x338`** (`EGS_EAT_SPECIAL_FEED_NOT`) · direction **?** · PutInto `0x32A53210` · GetFrom `0x32A53270`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT64    m_iUnitUID
-INT64    m_iPetUID
-SHORT    m_sPercent
-INT      m_iCurrentIntimacy
-```
-
 #### `KEGS_ENTER_NPC_HOUSE_REQ`
 event **`0x47`** (`EGS_ENTER_NPC_HOUSE_REQ`) · direction **?** · PutInto `0x32A423C0` · GetFrom `0x32A423D0`
 
@@ -16819,67 +19372,6 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT      m_iNPCID
 ```
-
-#### `KEGS_ENTRY_POINT_GET_CHANNEL_LIST_ACK`
-event **`0x48F`** (`EGS_ENTRY_POINT_GET_CHANNEL_LIST_ACK`) · direction **?**
-
-_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
-```text
-m_mapSolesChannelList  MAP<INT,KChannelInfo>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        KChannelInfo
-            INT      m_iServerUID
-            INT      m_iChannelID
-            WSTRING  m_wstrChannelName
-            INT      m_iServerGroupID
-            WSTRING  m_wstrIP
-            USHORT   m_usMasterPort
-            USHORT   m_usNCUDPPort
-            INT      m_iMaxUser
-            INT      m_iCurrentUser
-            INT      m_iCurPartyCount
-            INT      m_iPlayGamePartyCount
-m_mapGaiaChannelList  MAP<INT,KChannelInfo>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        KChannelInfo
-            INT      m_iServerUID
-            INT      m_iChannelID
-            WSTRING  m_wstrChannelName
-            INT      m_iServerGroupID
-            WSTRING  m_wstrIP
-            USHORT   m_usMasterPort
-            USHORT   m_usNCUDPPort
-            INT      m_iMaxUser
-            INT      m_iCurrentUser
-            INT      m_iCurPartyCount
-            INT      m_iPlayGamePartyCount
-m_mapSolesChannelBonusList  MAP<INT,KChannelBonusInfo>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        KChannelBonusInfo
-            BOOL     m_bEnable
-            INT      m_iBeginLv
-            INT      m_iEndLv
-            INT      m_iPerExp
-            INT      m_iPerED
-m_mapGaiaChannelBonusList  MAP<INT,KChannelBonusInfo>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        KChannelBonusInfo
-            BOOL     m_bEnable
-            INT      m_iBeginLv
-            INT      m_iEndLv
-            INT      m_iPerExp
-            INT      m_iPerED
-```
-
-> **Note:** Verified end-to-end: handler @`0x32DB1AA0` calls `SerializeHelper::GetFrom` @`0x32A425C0`, which reads all four declared maps in declaration order at obj+0/+8/+16/+24 — `GetRange<pair<int,KChannelInfo>>` twice (Soles, Gaia) then `KSerializer::Get<map<int,KChannelBonusInfo>>` twice.
 
 #### `KEGS_EXCHANGE_CASH_ACK`
 event **`0x49B`** (`EGS_EXCHANGE_CASH_ACK`) · direction **?** · PutInto `0x32A59300` · GetFrom `0x32A59340`
@@ -16914,94 +19406,6 @@ MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key o
         INT
 ```
 
-#### `KEGS_EXPAND_BANK_SLOT_NOT`
-event **`0x278`** (`EGS_EXPAND_BANK_SLOT_NOT`) · direction **?**
-
-_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
-```text
-m_mapExpandedCategorySlot  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        INT
-INT      m_iOK
-INT      m_iED
-```
-
-> **Note:** Verified end-to-end: handler @`0x32BDC250` calls `SerializeHelper::GetFrom` @`0x32A4F5E0` = `eTAG_MAP` + `map<int,int>` at obj+0, then `KSerializer::Get<int>` at obj+8 (`m_iOK`) and obj+12 (`m_iED`) — all three declared members in declaration order. The +8/+12 anchors show the map object is 8 bytes in this build (head pointer + inline size), which is what the handler `._Mypair._Myval2._Myval2._Myhead/_Mysize` accesses imply.
-
-#### `KEGS_EXPIRE_CASH_SKILL_POINT_NOT`
-event **`0x134`** (`EGS_EXPIRE_CASH_SKILL_POINT_NOT`) · direction **?** · PutInto `0x32A4EE40` · GetFrom `0x32A4EF70`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 50% of serializer member names occur in this layout._
-```text
-INT64    m_iUnitUID
-m_vecRetrievedSPoint  VECTOR<INT>  ; i32 count, then count × element, in order
-    INT
-m_vecMapHaveSKill  VECTOR<map<INT,INT>>  ; i32 count, then count × element, in order
-    MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key order
-        key:
-            INT
-        value:
-            INT
-```
-
-#### `KEGS_FEED_PETS_ACK`
-event **`0x2F5`** (`EGS_FEED_PETS_ACK`) · direction **?** · PutInto `0x32A52300` · GetFrom `0x32A52340`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-SHORT    m_sSatiety
-m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-    KInventoryItemInfo
-        INT64    m_iItemUID
-        CHAR     m_cSlotCategory
-        SHORT    m_sSlotID
-        m_kItemInfo: KItemInfo
-            INT      m_iItemID
-            CHAR     m_cUsageType
-            INT      m_iQuantity
-            SHORT    m_sEndurance
-            UCHAR    m_ucSealData
-            CHAR     m_cEnchantLevel
-            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                CHAR     m_cAttribEnchant0
-                CHAR     m_cAttribEnchant1
-                CHAR     m_cAttribEnchant2
-            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            CHAR     m_cItemState
-            SHORT    m_sPeriod
-            WSTRING  m_wstrExpirationDate
-            UCHAR    m_byteExpandedSocketNum
-```
-
-#### `KEGS_FORCED_EXIT_VOTE_ACK`
-event **`0x3C9`** (`EGS_FORCED_EXIT_VOTE_ACK`) · direction **?** · PutInto `0x32A55AF0` · GetFrom `0x32A55B20`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT64    m_iUserUID
-INT      m_iOK
-```
-
-#### `KEGS_FRIEND_POSITION_UPDATE_NOT`
-event **`0x26E`** (`EGS_FRIEND_POSITION_UPDATE_NOT`) · direction **?**
-
-_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
-```text
-m_mapFriendPosition  MAP<INT64,CHAR>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT64
-    value:
-        CHAR
-```
-
-> **Note:** Verified end-to-end: handler @`0x32BB9E80` calls `SerializeHelper::GetFrom` @`0x32A4F450` = `eTAG_MAP` + `GetFrom<__int64,char,std::less<__int64>>` — `m_mapFriendPosition` (i32 count + count x (i64,char)). IDA types the same object as `_Tree_val<pair<int,D3DXVECTOR3>>`, which is stale.
-
 #### `KEGS_GAME_P2P_CONNECT_RESULT_ACK`
 event **`0x99`** (`EGS_GAME_P2P_CONNECT_RESULT_ACK`) · direction **?** · PutInto `0x32A43E10` · GetFrom `0x32A43E20`
 
@@ -17017,590 +19421,6 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 BOOL     m_bConnectSuccess
 INT64    m_UnitUID
-```
-
-#### `KEGS_GAME_START_PVP_MATCH_NOT`
-event **`0x34A`** (`EGS_GAME_START_PVP_MATCH_NOT`) · direction **?** · PutInto `0x32A53760` · GetFrom `0x32A53860`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
-```text
-m_RoomInfo: KRoomInfo
-    CHAR     m_RoomType
-    UINT     m_uiRoomListID
-    WSTRING  m_RoomName
-    CHAR     m_RoomState
-    BOOL     m_bPublic
-    BOOL     m_bTeamBalance
-    WSTRING  m_wstrPassword
-    CHAR     m_MaxSlot
-    CHAR     m_JoinSlot
-    WSTRING  m_wstrUDPRelayIP
-    USHORT   m_usUDPRelayPort
-    BOOL     m_bStartedByAutoParty
-    CHAR     m_PVPGameType
-    BOOL     m_bIsItemMode
-    INT      m_iPVPChannelClass
-    CHAR     m_WinKillNum
-    BOOL     m_bCanIntrude
-    FLOAT    m_fPlayTime
-    CHAR     m_DifficultyLevel
-    INT      m_iDungeonID
-    CHAR     m_cGetItemType
-    CHAR     m_cDungeonMode
-    INT      m_iBattleFieldID
-    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            SHORT
-        value:
-            INT
-    BOOL     m_bDefenceDungeonOpen
-m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
-    KRoomSlotInfo
-        CHAR     m_Index
-        CHAR     m_SlotState
-        BOOL     m_bHost
-        BOOL     m_bReady
-        BOOL     m_bPitIn
-        BOOL     m_bTrade
-        INT      m_TeamNum
-        m_kRoomUserInfo: KRoomUserInfo
-            INT64    m_iGSUID
-            INT64    m_iOwnerUserUID
-            SHORT    m_sServerGroupID
-            CHAR     m_cAuthLevel
-            BOOL     m_bMale
-            UCHAR    m_ucAge
-            INT64    m_nUnitUID
-            UINT     m_uiKNMSerialNum
-            CHAR     m_cUnitClass
-            WSTRING  m_wstrNickName
-            INT      m_iNumResurrectionStone
-            WSTRING  m_wstrIP
-            USHORT   m_usPort
-            WSTRING  m_wstrInternalIP
-            USHORT   m_usInternalPort
-            INT64    m_iPartyUID
-            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
-                KGamePlayStatus
-                    INT      m_iMaxHP
-                    INT      m_iCurHP
-                    INT      m_iMaxMP
-                    INT      m_iCurMP
-                    INT      m_iCurHyperGage
-                    CHAR     m_cCurHyperCount
-                    CHAR     m_cCharAbilType
-                    INT      m_iCharAbilCount
-                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
-                        INT
-                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
-                KBuffInfo
-                    m_kFactorInfo: KBuffFactor
-                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            KBuffBehaviorFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            KBuffFinalizerFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_BuffIdentity: KBuffIdentity
-                            INT      m_eBuffTempletID
-                            UINT     m_uiUniqueNum
-                        FLOAT    m_fAccumulationMultiplier
-                        UCHAR    m_ucAccumulationCountNow
-                        BOOL     m_bIsMesGameUnitNpc
-                        INT      m_iFactorID
-                    INT64    m_iBuffStartTime
-                    INT64    m_iBuffEndTime
-            UCHAR    m_ucLevel
-            m_kGameStat: KStat
-                INT      m_iBaseHP
-                INT      m_iAtkPhysic
-                INT      m_iAtkMagic
-                INT      m_iDefPhysic
-                INT      m_iDefMagic
-            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KInventoryItemInfo
-                        INT64    m_iItemUID
-                        CHAR     m_cSlotCategory
-                        SHORT    m_sSlotID
-                        m_kItemInfo: KItemInfo
-                            INT      m_iItemID
-                            CHAR     m_cUsageType
-                            INT      m_iQuantity
-                            SHORT    m_sEndurance
-                            UCHAR    m_ucSealData
-                            CHAR     m_cEnchantLevel
-                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                                CHAR     m_cAttribEnchant0
-                                CHAR     m_cAttribEnchant1
-                                CHAR     m_cAttribEnchant2
-                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            CHAR     m_cItemState
-                            SHORT    m_sPeriod
-                            WSTRING  m_wstrExpirationDate
-                            UCHAR    m_byteExpandedSocketNum
-            m_UnitSkillData: KUnitSkillData
-                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                WSTRING  m_wstrSkillSlotBEndDate
-                CHAR     m_cSkillSlotBExpirationState
-                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                UCHAR    m_nActiveSkillPagesNumber
-                UCHAR    m_nTheNumberOfSkillPagesAvailable
-            BOOL     m_bIsPvpNpc
-            INT      m_iOfficialMatchCnt
-            INT      m_iRating
-            INT      m_iMaxRating
-            BOOL     m_bIsWinBeforeMatch
-            CHAR     m_cRank
-            CHAR     m_cRankForServer
-            FLOAT    m_fKFactor
-            BOOL     m_bIsRedistributionUser
-            BOOL     m_bIsGameBang
-            INT      m_iPcBangType
-            BOOL     m_bIsObserver
-            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    CHAR
-                value:
-                    FLOAT
-            BOOL     m_bIsRingofpvprebirth
-            BOOL     m_bIsGuestUser
-            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KSubQuestInfo
-                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
-                            key:
-                                INT
-                            value:
-                                KSubQuestData
-                                    INT      m_iInInventoryItemCount
-                                    BOOL     m_bSussece
-            INT      m_iTitleID
-            INT      m_iGuildUID
-            WSTRING  m_wstrGuildName
-            UCHAR    m_ucMemberShipGrade
-            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
-                KPetInfo
-                    INT64    m_iPetUID
-                    INT      m_iPetID
-                    WSTRING  m_wstrPetName
-                    CHAR     m_cEvolutionStep
-                    SHORT    m_sSatiety
-                    INT      m_iIntimacy
-                    SHORT    m_sExtroversion
-                    SHORT    m_sEmotion
-                    BOOL     m_bAutoFeed
-                    WSTRING  m_wstrLastFeedDate
-                    WSTRING  m_wstrLastSummonDate
-                    WSTRING  m_wstrRegDate
-                    BOOL     m_bAutoLooting
-                    BOOL     m_bFreeAutoLooting
-                    WSTRING  m_wstrDestroyDate
-            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bUseItem
-            BOOL     m_bComeBackUser
-            BOOL     m_bHenirReward
-            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bEnterCashShop
-            INT64    m_iRidingPetUID
-            USHORT   m_usRidingPetID
-            CHAR     m_cWeddingStatus
-            INT64    m_iLoverUnitUID
-            INT      m_iEventQuestClearCount
-            INT      m_iExchangeCount
-m_vecObserverSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
-    KRoomSlotInfo
-        CHAR     m_Index
-        CHAR     m_SlotState
-        BOOL     m_bHost
-        BOOL     m_bReady
-        BOOL     m_bPitIn
-        BOOL     m_bTrade
-        INT      m_TeamNum
-        m_kRoomUserInfo: KRoomUserInfo
-            INT64    m_iGSUID
-            INT64    m_iOwnerUserUID
-            SHORT    m_sServerGroupID
-            CHAR     m_cAuthLevel
-            BOOL     m_bMale
-            UCHAR    m_ucAge
-            INT64    m_nUnitUID
-            UINT     m_uiKNMSerialNum
-            CHAR     m_cUnitClass
-            WSTRING  m_wstrNickName
-            INT      m_iNumResurrectionStone
-            WSTRING  m_wstrIP
-            USHORT   m_usPort
-            WSTRING  m_wstrInternalIP
-            USHORT   m_usInternalPort
-            INT64    m_iPartyUID
-            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
-                KGamePlayStatus
-                    INT      m_iMaxHP
-                    INT      m_iCurHP
-                    INT      m_iMaxMP
-                    INT      m_iCurMP
-                    INT      m_iCurHyperGage
-                    CHAR     m_cCurHyperCount
-                    CHAR     m_cCharAbilType
-                    INT      m_iCharAbilCount
-                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
-                        INT
-                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
-                KBuffInfo
-                    m_kFactorInfo: KBuffFactor
-                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            KBuffBehaviorFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            KBuffFinalizerFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_BuffIdentity: KBuffIdentity
-                            INT      m_eBuffTempletID
-                            UINT     m_uiUniqueNum
-                        FLOAT    m_fAccumulationMultiplier
-                        UCHAR    m_ucAccumulationCountNow
-                        BOOL     m_bIsMesGameUnitNpc
-                        INT      m_iFactorID
-                    INT64    m_iBuffStartTime
-                    INT64    m_iBuffEndTime
-            UCHAR    m_ucLevel
-            m_kGameStat: KStat
-                INT      m_iBaseHP
-                INT      m_iAtkPhysic
-                INT      m_iAtkMagic
-                INT      m_iDefPhysic
-                INT      m_iDefMagic
-            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KInventoryItemInfo
-                        INT64    m_iItemUID
-                        CHAR     m_cSlotCategory
-                        SHORT    m_sSlotID
-                        m_kItemInfo: KItemInfo
-                            INT      m_iItemID
-                            CHAR     m_cUsageType
-                            INT      m_iQuantity
-                            SHORT    m_sEndurance
-                            UCHAR    m_ucSealData
-                            CHAR     m_cEnchantLevel
-                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                                CHAR     m_cAttribEnchant0
-                                CHAR     m_cAttribEnchant1
-                                CHAR     m_cAttribEnchant2
-                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            CHAR     m_cItemState
-                            SHORT    m_sPeriod
-                            WSTRING  m_wstrExpirationDate
-                            UCHAR    m_byteExpandedSocketNum
-            m_UnitSkillData: KUnitSkillData
-                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                WSTRING  m_wstrSkillSlotBEndDate
-                CHAR     m_cSkillSlotBExpirationState
-                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                UCHAR    m_nActiveSkillPagesNumber
-                UCHAR    m_nTheNumberOfSkillPagesAvailable
-            BOOL     m_bIsPvpNpc
-            INT      m_iOfficialMatchCnt
-            INT      m_iRating
-            INT      m_iMaxRating
-            BOOL     m_bIsWinBeforeMatch
-            CHAR     m_cRank
-            CHAR     m_cRankForServer
-            FLOAT    m_fKFactor
-            BOOL     m_bIsRedistributionUser
-            BOOL     m_bIsGameBang
-            INT      m_iPcBangType
-            BOOL     m_bIsObserver
-            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    CHAR
-                value:
-                    FLOAT
-            BOOL     m_bIsRingofpvprebirth
-            BOOL     m_bIsGuestUser
-            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KSubQuestInfo
-                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
-                            key:
-                                INT
-                            value:
-                                KSubQuestData
-                                    INT      m_iInInventoryItemCount
-                                    BOOL     m_bSussece
-            INT      m_iTitleID
-            INT      m_iGuildUID
-            WSTRING  m_wstrGuildName
-            UCHAR    m_ucMemberShipGrade
-            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
-                KPetInfo
-                    INT64    m_iPetUID
-                    INT      m_iPetID
-                    WSTRING  m_wstrPetName
-                    CHAR     m_cEvolutionStep
-                    SHORT    m_sSatiety
-                    INT      m_iIntimacy
-                    SHORT    m_sExtroversion
-                    SHORT    m_sEmotion
-                    BOOL     m_bAutoFeed
-                    WSTRING  m_wstrLastFeedDate
-                    WSTRING  m_wstrLastSummonDate
-                    WSTRING  m_wstrRegDate
-                    BOOL     m_bAutoLooting
-                    BOOL     m_bFreeAutoLooting
-                    WSTRING  m_wstrDestroyDate
-            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bUseItem
-            BOOL     m_bComeBackUser
-            BOOL     m_bHenirReward
-            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bEnterCashShop
-            INT64    m_iRidingPetUID
-            USHORT   m_usRidingPetID
-            CHAR     m_cWeddingStatus
-            INT64    m_iLoverUnitUID
-            INT      m_iEventQuestClearCount
-            INT      m_iExchangeCount
-m_mapPvpNpcInfo  MAP<INT64,KPvpNpcInfo>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT64
-    value:
-        KPvpNpcInfo
-            INT      m_iNpcID
-```
-
-#### `KEGS_GET_ADVERTISEMENT_EVENT_ACK`
-event **`0x4D4`** (`EGS_GET_ADVERTISEMENT_EVENT_ACK`) · direction **?** · PutInto `0x32A5A210` · GetFrom `0x32A5A220`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-VECTOR<WSTRING>         ; i32 count, then count × element, in order
-    WSTRING
-```
-
-#### `KEGS_GET_APPLY_JOIN_GUILD_LIST_ACK`
-event **`0x2CE`** (`EGS_GET_APPLY_JOIN_GUILD_LIST_ACK`) · direction **?** · PutInto `0x32A51030` · GetFrom `0x32A51190`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-WSTRING  m_wstrGuildName
-UINT     m_uiTotalPage
-UINT     m_uiViewPage
-m_vecApplyJoinGuildList  VECTOR<KApplyJoinGuildInfo>  ; i32 count, then count × element, in order
-    KApplyJoinGuildInfo
-        INT      m_iApplyJoinGuildUID
-        INT64    m_iUnitUID
-        WSTRING  m_wstrNickName
-        CHAR     m_cUnitClass
-        UCHAR    m_ucLevel
-        WSTRING  m_wstrMessage
-        WSTRING  m_wstrRegDate
-        INT64    m_tRegDate
-```
-
-#### `KEGS_GET_GUILD_AD_LIST_ACK`
-event **`0x2C4`** (`EGS_GET_GUILD_AD_LIST_ACK`) · direction **?** · PutInto `0x32A50CF0` · GetFrom `0x32A50D70`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-CHAR     m_cSortType
-UINT     m_uiTotalPage
-UINT     m_uiViewPage
-m_vecGuildAdList  VECTOR<KGuildAdInfo>  ; i32 count, then count × element, in order
-    KGuildAdInfo
-        INT      m_iGuildUID
-        WSTRING  m_wstrGuildName
-        UCHAR    m_ucGuildLevel
-        INT      m_iGuildEXP
-        WSTRING  m_wstrMasterNickName
-        USHORT   m_usCurNumMember
-        WSTRING  m_wstrAdMessage
-        WSTRING  m_wstrFoundingDay
-        WSTRING  m_wstrAdRegDate
-        WSTRING  m_wstrAdEndDate
-BOOL     m_bCanShowApplyList
-BOOL     m_bRegMyGuildAd
-```
-
-#### `KEGS_GET_ITEM_FROM_LETTER_ACK`
-event **`0x1E1`** (`EGS_GET_ITEM_FROM_LETTER_ACK`) · direction **?** · PutInto `0x32A4C880` · GetFrom `0x32A4C8F0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-INT64    m_iPostNo
-CHAR     m_cLetterType
-m_mapResultItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        INT
-m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-    KInventoryItemInfo
-        INT64    m_iItemUID
-        CHAR     m_cSlotCategory
-        SHORT    m_sSlotID
-        m_kItemInfo: KItemInfo
-            INT      m_iItemID
-            CHAR     m_cUsageType
-            INT      m_iQuantity
-            SHORT    m_sEndurance
-            UCHAR    m_ucSealData
-            CHAR     m_cEnchantLevel
-            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                CHAR     m_cAttribEnchant0
-                CHAR     m_cAttribEnchant1
-                CHAR     m_cAttribEnchant2
-            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            CHAR     m_cItemState
-            SHORT    m_sPeriod
-            WSTRING  m_wstrExpirationDate
-            UCHAR    m_byteExpandedSocketNum
-INT      m_iED
-```
-
-#### `KEGS_GET_MY_BANK_INFO_ACK`
-event **`0x277`** (`EGS_GET_MY_BANK_INFO_ACK`) · direction **?**
-
-_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
-```text
-m_mapItem  MAP<INT64,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT64
-    value:
-        KInventoryItemInfo
-            INT64    m_iItemUID
-            CHAR     m_cSlotCategory
-            SHORT    m_sSlotID
-            m_kItemInfo: KItemInfo
-                INT      m_iItemID
-                CHAR     m_cUsageType
-                INT      m_iQuantity
-                SHORT    m_sEndurance
-                UCHAR    m_ucSealData
-                CHAR     m_cEnchantLevel
-                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                    CHAR     m_cAttribEnchant0
-                    CHAR     m_cAttribEnchant1
-                    CHAR     m_cAttribEnchant2
-                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                CHAR     m_cItemState
-                SHORT    m_sPeriod
-                WSTRING  m_wstrExpirationDate
-                UCHAR    m_byteExpandedSocketNum
-```
-
-> **Note:** Verified end-to-end: handler @`0x3321DD60` calls `SerializeHelper::GetFrom` @`0x32A4F550` = `eTAG_MAP` + tree reset + `GetRange<pair<__int64,KInventoryItemInfo>>` — `m_mapItem` (i32 count + count x (i64,KInventoryItemInfo)).
-
-#### `KEGS_GET_POST_LETTER_LIST_ACK`
-event **`0x1D9`** (`EGS_GET_POST_LETTER_LIST_ACK`) · direction **?** · PutInto `0x32A4C270` · GetFrom `0x32A4C3A0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-INT      m_iTotalLetterCount
-m_vecPostItemTitle  VECTOR<KPostItemTitleInfo>  ; i32 count, then count × element, in order
-    KPostItemTitleInfo
-        INT64    m_iPostNo
-        CHAR     m_cScriptType
-        INT      m_iScriptIndex
-        CHAR     m_cEnchantLevel
-        WSTRING  m_wstrRegDate
-        WSTRING  m_wstrFromNickName
-        WSTRING  m_wstrTitle
-        BOOL     m_bRead
 ```
 
 #### `KEGS_GET_RECOMMEND_USER_LIST_ACK`
@@ -17641,102 +19461,6 @@ m_ServerSetList  VECTOR<KServerSetData>  ; i32 count, then count × element, in 
         CHAR     userCountLevel
 ```
 
-#### `KEGS_GET_TEMP_ITEM_ACK`
-event **`0xDF`** (`EGS_GET_TEMP_ITEM_ACK`) · direction **?** · PutInto `0x32A46590` · GetFrom `0x32A465E0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-INT      m_iItemID
-INT      m_iTempItemUID
-m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-    KInventoryItemInfo
-        INT64    m_iItemUID
-        CHAR     m_cSlotCategory
-        SHORT    m_sSlotID
-        m_kItemInfo: KItemInfo
-            INT      m_iItemID
-            CHAR     m_cUsageType
-            INT      m_iQuantity
-            SHORT    m_sEndurance
-            UCHAR    m_ucSealData
-            CHAR     m_cEnchantLevel
-            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                CHAR     m_cAttribEnchant0
-                CHAR     m_cAttribEnchant1
-                CHAR     m_cAttribEnchant2
-            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            CHAR     m_cItemState
-            SHORT    m_sPeriod
-            WSTRING  m_wstrExpirationDate
-            UCHAR    m_byteExpandedSocketNum
-```
-
-#### `KEGS_GET_WISH_LIST_ACK`
-event **`0x1FE`** (`EGS_GET_WISH_LIST_ACK`) · direction **?**
-
-_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
-```text
-m_mapWishList  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        INT
-```
-
-> **Note:** Verified end-to-end: handler @`0x32C97440` calls `SerializeHelper::GetFrom` @`0x32A4D3F0` = `ReadAndCheckTag(eTAG_MAP)` + `GetFrom<int,int,std::less<int>>` — `m_mapWishList` (i32 count + count x (i32,i32)). IDA types the argument as `std::set<int> *`.
-
-#### `KEGS_GLOBAL_MISSION_UPDATE_NOT`
-event **`0x509`** (`EGS_GLOBAL_MISSION_UPDATE_NOT`) · direction **?** · PutInto `0x32A5A760`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
-```text
-m_mapGlobalMissionInfo  MAP<WSTRING,KGlobalMissionInfo>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        WSTRING
-    value:
-        KGlobalMissionInfo
-            BOOL     m_bActive
-            WSTRING  m_wstrMissionStartTime
-            INT      m_iDurationMinute
-            INT      m_iRemainSecond
-            INT      m_iMissionType
-            INT      m_iClearCondition
-            INT      m_iClearCount
-            INT      m_iNowCount
-```
-
-#### `KEGS_GUILD_INFO_NOT`
-event **`0x283`** (`EGS_GUILD_INFO_NOT`) · direction **?** · PutInto `0x32A3B7D0` · GetFrom `0x32A3B820`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-m_kGuildInfo: KGuildInfo
-    INT      m_iGuildUID
-    WSTRING  m_wstrGuildName
-    USHORT   m_usMaxNumMember
-    UCHAR    m_ucGuildLevel
-    INT      m_iGuildEXP
-    WSTRING  m_wstrGuildMessage
-    WSTRING  m_wstrFoundingDay
-WSTRING  m_wstrGuildMasterName
-m_vecMemberUnitUID  VECTOR<INT64>  ; i32 count, then count × element, in order
-    INT64
-m_kGuildSkillInfo: KGuildSkillInfo
-    m_vecGuildSkill  VECTOR<KGuildSkillData>  ; i32 count, then count × element, in order
-        KGuildSkillData
-            SHORT    m_iSkillID
-            UCHAR    m_cSkillLevel
-            UCHAR    m_cSkillCSPoint
-    INT      m_iGuildSPoint
-    INT      m_iGuildCSPoint
-    INT      m_iMaxGuildCSPoint
-    WSTRING  m_wstrGuildCSPointEndDate
-```
-
 #### `KEGS_GUILD_MEMBER_INFO_NOT`
 event **`0x286`** (`EGS_GUILD_MEMBER_INFO_NOT`) · direction **?** · PutInto `0x32A4FD80` · GetFrom `0x32A4FD90`
 
@@ -17757,208 +19481,6 @@ m_kMemberInfo: KGuildMemberInfo
     WSTRING  m_wstrMessage
 ```
 
-#### `KEGS_GUILD_MESSAGE_NOT`
-event **`0x287`** (`EGS_GUILD_MESSAGE_NOT`) · direction **?** · PutInto `0x32A4FDA0` · GetFrom `0x32A4FE10`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-CHAR     m_cMessageType
-INT64    m_iUnitUID
-WSTRING  m_wstrNickName
-WSTRING  m_wstrMessage
-INT      m_iMessageData
-INT      m_iMessageData2
-```
-
-#### `KEGS_INVITE_GUILD_REPLY_DENY_NOT`
-event **`0x28D`** (`EGS_INVITE_GUILD_REPLY_DENY_NOT`) · direction **?** · PutInto `0x32A50040`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
-INT      m_iReason
-```
-
-#### `KEGS_INVITE_PARTY_ACK`
-event **`0x13D`** (`EGS_INVITE_PARTY_ACK`) · direction **?** · PutInto `0x32A488D0` · GetFrom `0x32A48930`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iOK
-INT64    m_iReceiverUID
-WSTRING  m_wstrUDPRelayIP
-USHORT   m_usUDPRelayPort
-```
-
-#### `KEGS_INVITE_PARTY_NOT`
-event **`0x13E`** (`EGS_INVITE_PARTY_NOT`) · direction **?** · PutInto `0x32A48980` · GetFrom `0x32A48A00`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT64    m_iPartyUID
-INT64    m_iHostUnitUID
-WSTRING  m_wstrHostNickName
-CHAR     m_cPartyType
-WSTRING  m_wstrUDPRelayIP
-USHORT   m_usUDPRelayPort
-```
-
-#### `KEGS_INVITE_PVP_ROOM_NOT`
-event **`0x4F`** (`EGS_INVITE_PVP_ROOM_NOT`) · direction **?** · PutInto `0x32A451F0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order._
-```text
-WSTRING  m_wstrNickName
-m_kRoomInfo: KRoomInfo
-    CHAR     m_RoomType
-    UINT     m_uiRoomListID
-    WSTRING  m_RoomName
-    CHAR     m_RoomState
-    BOOL     m_bPublic
-    BOOL     m_bTeamBalance
-    WSTRING  m_wstrPassword
-    CHAR     m_MaxSlot
-    CHAR     m_JoinSlot
-    WSTRING  m_wstrUDPRelayIP
-    USHORT   m_usUDPRelayPort
-    BOOL     m_bStartedByAutoParty
-    CHAR     m_PVPGameType
-    BOOL     m_bIsItemMode
-    INT      m_iPVPChannelClass
-    CHAR     m_WinKillNum
-    BOOL     m_bCanIntrude
-    FLOAT    m_fPlayTime
-    CHAR     m_DifficultyLevel
-    INT      m_iDungeonID
-    CHAR     m_cGetItemType
-    CHAR     m_cDungeonMode
-    INT      m_iBattleFieldID
-    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            SHORT
-        value:
-            INT
-    BOOL     m_bDefenceDungeonOpen
-```
-
-#### `KEGS_ITEM_EXCHANGE_ACK`
-event **`0x230`** (`EGS_ITEM_EXCHANGE_ACK`) · direction **?** · PutInto `0x32A3FB80` · GetFrom `0x32A3FBD0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-    KInventoryItemInfo
-        INT64    m_iItemUID
-        CHAR     m_cSlotCategory
-        SHORT    m_sSlotID
-        m_kItemInfo: KItemInfo
-            INT      m_iItemID
-            CHAR     m_cUsageType
-            INT      m_iQuantity
-            SHORT    m_sEndurance
-            UCHAR    m_ucSealData
-            CHAR     m_cEnchantLevel
-            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                CHAR     m_cAttribEnchant0
-                CHAR     m_cAttribEnchant1
-                CHAR     m_cAttribEnchant2
-            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            CHAR     m_cItemState
-            SHORT    m_sPeriod
-            WSTRING  m_wstrExpirationDate
-            UCHAR    m_byteExpandedSocketNum
-m_mapResultItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        INT
-INT      m_iExchangeCount
-```
-
-#### `KEGS_ITEM_EXTRACT_ACK`
-event **`0x45C`** (`EGS_ITEM_EXTRACT_ACK`) · direction **?** · PutInto `0x32A58630` · GetFrom `0x32A58670`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-    KInventoryItemInfo
-        INT64    m_iItemUID
-        CHAR     m_cSlotCategory
-        SHORT    m_sSlotID
-        m_kItemInfo: KItemInfo
-            INT      m_iItemID
-            CHAR     m_cUsageType
-            INT      m_iQuantity
-            SHORT    m_sEndurance
-            UCHAR    m_ucSealData
-            CHAR     m_cEnchantLevel
-            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                CHAR     m_cAttribEnchant0
-                CHAR     m_cAttribEnchant1
-                CHAR     m_cAttribEnchant2
-            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            CHAR     m_cItemState
-            SHORT    m_sPeriod
-            WSTRING  m_wstrExpirationDate
-            UCHAR    m_byteExpandedSocketNum
-m_mapInsertedItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        INT
-```
-
-#### `KEGS_JOIN_MY_PSHOP_AGENCY_ACK`
-event **`0x31D`** (`EGS_JOIN_MY_PSHOP_AGENCY_ACK`) · direction **?** · PutInto `0x32A52A10` · GetFrom `0x32A52A80`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-CHAR     m_cJoinType
-WSTRING  m_wstrPersonalShopName
-WSTRING  m_wstrNickName
-m_vecSellItemInfo  VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
-    KSellPersonalShopItemInfo
-        m_kInventoryItemInfo: KInventoryItemInfo
-            INT64    m_iItemUID
-            CHAR     m_cSlotCategory
-            SHORT    m_sSlotID
-            m_kItemInfo: KItemInfo
-                INT      m_iItemID
-                CHAR     m_cUsageType
-                INT      m_iQuantity
-                SHORT    m_sEndurance
-                UCHAR    m_ucSealData
-                CHAR     m_cEnchantLevel
-                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                    CHAR     m_cAttribEnchant0
-                    CHAR     m_cAttribEnchant1
-                    CHAR     m_cAttribEnchant2
-                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                CHAR     m_cItemState
-                SHORT    m_sPeriod
-                WSTRING  m_wstrExpirationDate
-                UCHAR    m_byteExpandedSocketNum
-        INT      m_iPricePerOne
-        INT      m_iFeePerOne
-        CHAR     m_cPShopItemType
-        INT      m_iTotalSellEDIn
-        INT      m_iTotalSoldItemQuantity
-        INT64    m_iInventoryItemUID
-INT      m_iUsedItemID
-```
-
 #### `KEGS_JOIN_PARTY_INVITE_DENY_NOT`
 event **id not resolved** · direction **?**
 
@@ -17969,581 +19491,6 @@ INT64    m_iUnitUID
 ```
 
 > **Note:** Dead entry: the name occurs nowhere in `data/x2.exe.c` and there is no SERVER_EVENT_ID for it — only the `x2.exe.h` struct declaration exists. No serializer, handler or sender was compiled in, so the layout below cannot be confirmed against the binary.
-
-#### `KEGS_JOIN_PARTY_NOT`
-event **`0x141`** (`EGS_JOIN_PARTY_NOT`) · direction **?** · PutInto `0x32A48B60` · GetFrom `0x32A48C10`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_vecPartyInfo  VECTOR<KPartyInfo>  ; i32 count, then count × element, in order
-    KPartyInfo
-        INT64    m_iPartyUID
-        CHAR     m_cPartyType
-        WSTRING  m_wstrPartyName
-        CHAR     m_JoinSlot
-        CHAR     m_MaxSlot
-        BOOL     m_bPublic
-        INT      m_iDungeonID
-        CHAR     m_DifficultyLevel
-        CHAR     m_cGetItemType
-        CHAR     m_cDungeonMode
-        SHORT    m_sPartyFever
-        BOOL     m_bCheckLowLevel
-        CHAR     m_cPVPGameType
-        BOOL     m_bComeBackBuff
-        WSTRING  m_wsrtComeBackBuffEnd
-m_vecPartyUserInfo  VECTOR<KPartyUserInfo>  ; i32 count, then count × element, in order
-    KPartyUserInfo
-        INT64    m_iGSUID
-        INT      m_iChannelID
-        INT64    m_iFieldUID
-        INT64    m_iUnitUID
-        CHAR     m_cUnitClass
-        WSTRING  m_wstrNickName
-        UCHAR    m_ucLevel
-        BOOL     m_bIsGuestUser
-        UCHAR    m_cState
-        INT      m_iStateCode
-        BOOL     m_bReady
-        BOOL     m_bHost
-        BOOL     m_bComeBack
-        WSTRING  m_wsrtComeBackEnd
-        CHAR     m_cRank
-        INT      m_iOfficialMatchCnt
-        INT      m_iRating
-        INT      m_iRPoint
-        m_kGamePlayStatus: KPartyMemberStatus
-            FLOAT    m_fHpPercent
-            FLOAT    m_fMpPercent
-        WSTRING  m_wstrIP
-        USHORT   m_usPort
-        UINT     m_dwPingScore
-        WSTRING  m_wstrInternalIP
-        USHORT   m_usInternalPort
-m_vecCurPartyUnitUIDList  VECTOR<INT64>  ; i32 count, then count × element, in order
-    INT64
-WSTRING  m_wstrUDPRelayIP
-USHORT   m_usUDPRelayPort
-```
-
-#### `KEGS_JOIN_PERSONAL_SHOP_ACK`
-event **`0x1C5`** (`EGS_JOIN_PERSONAL_SHOP_ACK`) · direction **?** · PutInto `0x32A4B650` · GetFrom `0x32A4B6A0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-WSTRING  m_wstrPersonalShopName
-WSTRING  m_wstrNickName
-m_vecSellItemInfo  VECTOR<KSellPersonalShopItemInfo>  ; i32 count, then count × element, in order
-    KSellPersonalShopItemInfo
-        m_kInventoryItemInfo: KInventoryItemInfo
-            INT64    m_iItemUID
-            CHAR     m_cSlotCategory
-            SHORT    m_sSlotID
-            m_kItemInfo: KItemInfo
-                INT      m_iItemID
-                CHAR     m_cUsageType
-                INT      m_iQuantity
-                SHORT    m_sEndurance
-                UCHAR    m_ucSealData
-                CHAR     m_cEnchantLevel
-                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                    CHAR     m_cAttribEnchant0
-                    CHAR     m_cAttribEnchant1
-                    CHAR     m_cAttribEnchant2
-                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                CHAR     m_cItemState
-                SHORT    m_sPeriod
-                WSTRING  m_wstrExpirationDate
-                UCHAR    m_byteExpandedSocketNum
-        INT      m_iPricePerOne
-        INT      m_iFeePerOne
-        CHAR     m_cPShopItemType
-        INT      m_iTotalSellEDIn
-        INT      m_iTotalSoldItemQuantity
-        INT64    m_iInventoryItemUID
-```
-
-#### `KEGS_JOIN_ROOM_ACK`
-event **`0x60`** (`EGS_JOIN_ROOM_ACK`) · direction **?** · PutInto `0x32A42F20` · GetFrom `0x32A42FA0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_RoomInfo: KRoomInfo
-    CHAR     m_RoomType
-    UINT     m_uiRoomListID
-    WSTRING  m_RoomName
-    CHAR     m_RoomState
-    BOOL     m_bPublic
-    BOOL     m_bTeamBalance
-    WSTRING  m_wstrPassword
-    CHAR     m_MaxSlot
-    CHAR     m_JoinSlot
-    WSTRING  m_wstrUDPRelayIP
-    USHORT   m_usUDPRelayPort
-    BOOL     m_bStartedByAutoParty
-    CHAR     m_PVPGameType
-    BOOL     m_bIsItemMode
-    INT      m_iPVPChannelClass
-    CHAR     m_WinKillNum
-    BOOL     m_bCanIntrude
-    FLOAT    m_fPlayTime
-    CHAR     m_DifficultyLevel
-    INT      m_iDungeonID
-    CHAR     m_cGetItemType
-    CHAR     m_cDungeonMode
-    INT      m_iBattleFieldID
-    m_mapAllPlayersSelectedMap  MAP<SHORT,INT>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            SHORT
-        value:
-            INT
-    BOOL     m_bDefenceDungeonOpen
-m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
-    KRoomSlotInfo
-        CHAR     m_Index
-        CHAR     m_SlotState
-        BOOL     m_bHost
-        BOOL     m_bReady
-        BOOL     m_bPitIn
-        BOOL     m_bTrade
-        INT      m_TeamNum
-        m_kRoomUserInfo: KRoomUserInfo
-            INT64    m_iGSUID
-            INT64    m_iOwnerUserUID
-            SHORT    m_sServerGroupID
-            CHAR     m_cAuthLevel
-            BOOL     m_bMale
-            UCHAR    m_ucAge
-            INT64    m_nUnitUID
-            UINT     m_uiKNMSerialNum
-            CHAR     m_cUnitClass
-            WSTRING  m_wstrNickName
-            INT      m_iNumResurrectionStone
-            WSTRING  m_wstrIP
-            USHORT   m_usPort
-            WSTRING  m_wstrInternalIP
-            USHORT   m_usInternalPort
-            INT64    m_iPartyUID
-            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
-                KGamePlayStatus
-                    INT      m_iMaxHP
-                    INT      m_iCurHP
-                    INT      m_iMaxMP
-                    INT      m_iCurMP
-                    INT      m_iCurHyperGage
-                    CHAR     m_cCurHyperCount
-                    CHAR     m_cCharAbilType
-                    INT      m_iCharAbilCount
-                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
-                        INT
-                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
-                KBuffInfo
-                    m_kFactorInfo: KBuffFactor
-                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            KBuffBehaviorFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            KBuffFinalizerFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_BuffIdentity: KBuffIdentity
-                            INT      m_eBuffTempletID
-                            UINT     m_uiUniqueNum
-                        FLOAT    m_fAccumulationMultiplier
-                        UCHAR    m_ucAccumulationCountNow
-                        BOOL     m_bIsMesGameUnitNpc
-                        INT      m_iFactorID
-                    INT64    m_iBuffStartTime
-                    INT64    m_iBuffEndTime
-            UCHAR    m_ucLevel
-            m_kGameStat: KStat
-                INT      m_iBaseHP
-                INT      m_iAtkPhysic
-                INT      m_iAtkMagic
-                INT      m_iDefPhysic
-                INT      m_iDefMagic
-            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KInventoryItemInfo
-                        INT64    m_iItemUID
-                        CHAR     m_cSlotCategory
-                        SHORT    m_sSlotID
-                        m_kItemInfo: KItemInfo
-                            INT      m_iItemID
-                            CHAR     m_cUsageType
-                            INT      m_iQuantity
-                            SHORT    m_sEndurance
-                            UCHAR    m_ucSealData
-                            CHAR     m_cEnchantLevel
-                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                                CHAR     m_cAttribEnchant0
-                                CHAR     m_cAttribEnchant1
-                                CHAR     m_cAttribEnchant2
-                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            CHAR     m_cItemState
-                            SHORT    m_sPeriod
-                            WSTRING  m_wstrExpirationDate
-                            UCHAR    m_byteExpandedSocketNum
-            m_UnitSkillData: KUnitSkillData
-                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                WSTRING  m_wstrSkillSlotBEndDate
-                CHAR     m_cSkillSlotBExpirationState
-                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                UCHAR    m_nActiveSkillPagesNumber
-                UCHAR    m_nTheNumberOfSkillPagesAvailable
-            BOOL     m_bIsPvpNpc
-            INT      m_iOfficialMatchCnt
-            INT      m_iRating
-            INT      m_iMaxRating
-            BOOL     m_bIsWinBeforeMatch
-            CHAR     m_cRank
-            CHAR     m_cRankForServer
-            FLOAT    m_fKFactor
-            BOOL     m_bIsRedistributionUser
-            BOOL     m_bIsGameBang
-            INT      m_iPcBangType
-            BOOL     m_bIsObserver
-            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    CHAR
-                value:
-                    FLOAT
-            BOOL     m_bIsRingofpvprebirth
-            BOOL     m_bIsGuestUser
-            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KSubQuestInfo
-                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
-                            key:
-                                INT
-                            value:
-                                KSubQuestData
-                                    INT      m_iInInventoryItemCount
-                                    BOOL     m_bSussece
-            INT      m_iTitleID
-            INT      m_iGuildUID
-            WSTRING  m_wstrGuildName
-            UCHAR    m_ucMemberShipGrade
-            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
-                KPetInfo
-                    INT64    m_iPetUID
-                    INT      m_iPetID
-                    WSTRING  m_wstrPetName
-                    CHAR     m_cEvolutionStep
-                    SHORT    m_sSatiety
-                    INT      m_iIntimacy
-                    SHORT    m_sExtroversion
-                    SHORT    m_sEmotion
-                    BOOL     m_bAutoFeed
-                    WSTRING  m_wstrLastFeedDate
-                    WSTRING  m_wstrLastSummonDate
-                    WSTRING  m_wstrRegDate
-                    BOOL     m_bAutoLooting
-                    BOOL     m_bFreeAutoLooting
-                    WSTRING  m_wstrDestroyDate
-            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bUseItem
-            BOOL     m_bComeBackUser
-            BOOL     m_bHenirReward
-            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bEnterCashShop
-            INT64    m_iRidingPetUID
-            USHORT   m_usRidingPetID
-            CHAR     m_cWeddingStatus
-            INT64    m_iLoverUnitUID
-            INT      m_iEventQuestClearCount
-            INT      m_iExchangeCount
-m_vecObserverSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
-    KRoomSlotInfo
-        CHAR     m_Index
-        CHAR     m_SlotState
-        BOOL     m_bHost
-        BOOL     m_bReady
-        BOOL     m_bPitIn
-        BOOL     m_bTrade
-        INT      m_TeamNum
-        m_kRoomUserInfo: KRoomUserInfo
-            INT64    m_iGSUID
-            INT64    m_iOwnerUserUID
-            SHORT    m_sServerGroupID
-            CHAR     m_cAuthLevel
-            BOOL     m_bMale
-            UCHAR    m_ucAge
-            INT64    m_nUnitUID
-            UINT     m_uiKNMSerialNum
-            CHAR     m_cUnitClass
-            WSTRING  m_wstrNickName
-            INT      m_iNumResurrectionStone
-            WSTRING  m_wstrIP
-            USHORT   m_usPort
-            WSTRING  m_wstrInternalIP
-            USHORT   m_usInternalPort
-            INT64    m_iPartyUID
-            m_vecGamePlayStatus  VECTOR<KGamePlayStatus>  ; i32 count, then count × element, in order
-                KGamePlayStatus
-                    INT      m_iMaxHP
-                    INT      m_iCurHP
-                    INT      m_iMaxMP
-                    INT      m_iCurMP
-                    INT      m_iCurHyperGage
-                    CHAR     m_cCurHyperCount
-                    CHAR     m_cCharAbilType
-                    INT      m_iCharAbilCount
-                    m_mapSkillCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapQuickSlotCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-                    m_mapPetMP  SET<INT>    ; i32 count, then count × element (ascending key order)
-                        INT
-                    m_mapRidingPetCoolTime  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-                        key:
-                            INT
-                        value:
-                            INT
-            m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
-                KBuffInfo
-                    m_kFactorInfo: KBuffFactor
-                        m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                            KBuffBehaviorFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                            KBuffFinalizerFactor
-                                UINT     m_uiType
-                                m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                    FLOAT
-                        m_BuffIdentity: KBuffIdentity
-                            INT      m_eBuffTempletID
-                            UINT     m_uiUniqueNum
-                        FLOAT    m_fAccumulationMultiplier
-                        UCHAR    m_ucAccumulationCountNow
-                        BOOL     m_bIsMesGameUnitNpc
-                        INT      m_iFactorID
-                    INT64    m_iBuffStartTime
-                    INT64    m_iBuffEndTime
-            UCHAR    m_ucLevel
-            m_kGameStat: KStat
-                INT      m_iBaseHP
-                INT      m_iAtkPhysic
-                INT      m_iAtkMagic
-                INT      m_iDefPhysic
-                INT      m_iDefMagic
-            m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KInventoryItemInfo
-                        INT64    m_iItemUID
-                        CHAR     m_cSlotCategory
-                        SHORT    m_sSlotID
-                        m_kItemInfo: KItemInfo
-                            INT      m_iItemID
-                            CHAR     m_cUsageType
-                            INT      m_iQuantity
-                            SHORT    m_sEndurance
-                            UCHAR    m_ucSealData
-                            CHAR     m_cEnchantLevel
-                            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                                CHAR     m_cAttribEnchant0
-                                CHAR     m_cAttribEnchant1
-                                CHAR     m_cAttribEnchant2
-                            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                                INT
-                            CHAR     m_cItemState
-                            SHORT    m_sPeriod
-                            WSTRING  m_wstrExpirationDate
-                            UCHAR    m_byteExpandedSocketNum
-            m_UnitSkillData: KUnitSkillData
-                m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-                WSTRING  m_wstrSkillSlotBEndDate
-                CHAR     m_cSkillSlotBExpirationState
-                m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                    KSkillData
-                        SHORT    m_iSkillID
-                        UCHAR    m_cSkillLevel
-                m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                UCHAR    m_nActiveSkillPagesNumber
-                UCHAR    m_nTheNumberOfSkillPagesAvailable
-            BOOL     m_bIsPvpNpc
-            INT      m_iOfficialMatchCnt
-            INT      m_iRating
-            INT      m_iMaxRating
-            BOOL     m_bIsWinBeforeMatch
-            CHAR     m_cRank
-            CHAR     m_cRankForServer
-            FLOAT    m_fKFactor
-            BOOL     m_bIsRedistributionUser
-            BOOL     m_bIsGameBang
-            INT      m_iPcBangType
-            BOOL     m_bIsObserver
-            m_mapBonusRate  MAP<CHAR,FLOAT>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    CHAR
-                value:
-                    FLOAT
-            BOOL     m_bIsRingofpvprebirth
-            BOOL     m_bIsGuestUser
-            m_mapOngoingQuest  MAP<INT,KSubQuestInfo>  ; i32 count, then count × (key, value), ascending key order
-                key:
-                    INT
-                value:
-                    KSubQuestInfo
-                        m_mapSubQuestInfo  MAP<INT,KSubQuestData>  ; i32 count, then count × (key, value), ascending key order
-                            key:
-                                INT
-                            value:
-                                KSubQuestData
-                                    INT      m_iInInventoryItemCount
-                                    BOOL     m_bSussece
-            INT      m_iTitleID
-            INT      m_iGuildUID
-            WSTRING  m_wstrGuildName
-            UCHAR    m_ucMemberShipGrade
-            m_vecPet  VECTOR<KPetInfo>  ; i32 count, then count × element, in order
-                KPetInfo
-                    INT64    m_iPetUID
-                    INT      m_iPetID
-                    WSTRING  m_wstrPetName
-                    CHAR     m_cEvolutionStep
-                    SHORT    m_sSatiety
-                    INT      m_iIntimacy
-                    SHORT    m_sExtroversion
-                    SHORT    m_sEmotion
-                    BOOL     m_bAutoFeed
-                    WSTRING  m_wstrLastFeedDate
-                    WSTRING  m_wstrLastSummonDate
-                    WSTRING  m_wstrRegDate
-                    BOOL     m_bAutoLooting
-                    BOOL     m_bFreeAutoLooting
-                    WSTRING  m_wstrDestroyDate
-            m_setQuestInfo  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bUseItem
-            BOOL     m_bComeBackUser
-            BOOL     m_bHenirReward
-            m_setUseSkillBuffInPlay  SET<INT>  ; i32 count, then count × element (ascending key order)
-                INT
-            BOOL     m_bEnterCashShop
-            INT64    m_iRidingPetUID
-            USHORT   m_usRidingPetID
-            CHAR     m_cWeddingStatus
-            INT64    m_iLoverUnitUID
-            INT      m_iEventQuestClearCount
-            INT      m_iExchangeCount
-WSTRING  m_wstrCNIP
-```
-
-#### `KEGS_JOIN_SQUARE_ACK`
-event **`0x63`** (`EGS_JOIN_SQUARE_ACK`) · direction **?** · PutInto `0x32A480D0` · GetFrom `0x32A48150`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_kSquareInfo: KSquareInfo
-    CHAR     m_cSquareType
-    INT64    m_iSquareUID
-    WSTRING  m_wstrRoomName
-    CHAR     m_MaxSlot
-    CHAR     m_JoinSlot
-    WSTRING  m_RelayIP
-    INT      m_Port
-m_vecUserInfo  VECTOR<KSquareUserInfo>  ; i32 count, then count × element, in order
-    KSquareUserInfo
-        INT64    m_iGSUID
-        INT64    m_iUnitUID
-        WSTRING  m_wstrNickName
-        WSTRING  m_wstrIP
-        USHORT   m_usPort
-        CHAR     m_cUnitClass
-        UCHAR    m_ucLevel
-        CHAR     m_cRank
-        BOOL     m_bIsParty
-        CHAR     m_cPersonalShopState
-        CHAR     m_cPersonalShopType
-        WSTRING  m_wstrPersonalShopName
-        m_vecEquippedItem  VECTOR<KInventoryItemSimpleInfo>  ; i32 count, then count × element, in order
-            KInventoryItemSimpleInfo
-                INT64    m_iItemUID
-                INT      m_iItemID
-                CHAR     m_cSlotCategory
-                SHORT    m_sSlotID
-                CHAR     m_EnchantLevel
-                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                    CHAR     m_cAttribEnchant0
-                    CHAR     m_cAttribEnchant1
-                    CHAR     m_cAttribEnchant2
-        INT      m_iTitleID
-        WSTRING  m_wstrGuildName
-        INT      m_iED
-        INT      m_iEventQuestClearCount
-        INT      m_iExchangeCount
-```
 
 #### `KEGS_KNM_INVITE_NOT`
 event **`0x176`** (`EGS_KNM_INVITE_NOT`) · direction **?** · PutInto `0x32A4AB80`
@@ -18607,345 +19554,12 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
 ```
 
-#### `KEGS_LEAVE_PARTY_NOT`
-event **`0x147`** (`EGS_LEAVE_PARTY_NOT`) · direction **?** · PutInto `0x32A48E90` · GetFrom `0x32A48F10`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT64    m_iLeaveUnitUID
-INT64    m_iNewHostUID
-INT64    m_iPartyUID
-VECTOR<INT64>           ; i32 count, then count × element, in order
-    INT64
-BOOL     m_bExistComeBackUser
-INT      m_iReason
-```
-
-#### `KEGS_MEGAPHONE_MESSAGE_NOT`
-event **`0x250`** (`EGS_MEGAPHONE_MESSAGE_NOT`) · direction **?** · PutInto `0x32A4F270`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
-INT      m_iSenderChannelID
-INT      m_iSenderLocation
-UCHAR    m_cMessageColor
-WSTRING  m_wstrMessage
-```
-
-#### `KEGS_MY_UNIT_AND_INVENTORY_INFO_LIST_ACK`
-event **`0x23`** (`EGS_MY_UNIT_AND_INVENTORY_INFO_LIST_ACK`) · direction **?** · PutInto `0x32A41750` · GetFrom `0x32A417A0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-INT      m_nUnitSlot
-m_vecUnitInfo  VECTOR<KUnitInfo>  ; i32 count, then count × element, in order
-    KUnitInfo
-        INT64    m_iOwnerUserUID
-        CHAR     m_cAuthLevel
-        INT64    m_nUnitUID
-        UINT     m_uiKNMSerialNum
-        CHAR     m_cUnitClass
-        WSTRING  m_wstrNickName
-        WSTRING  m_wstrIP
-        USHORT   m_usPort
-        INT      m_iED
-        UCHAR    m_ucLevel
-        INT      m_iEXP
-        INT      m_iOfficialMatchCnt
-        INT      m_iRating
-        INT      m_iMaxRating
-        INT      m_iRPoint
-        INT      m_iAPoint
-        BOOL     m_bIsWinBeforeMatch
-        CHAR     m_cRank
-        FLOAT    m_fKFactor
-        BOOL     m_bIsRedistributionUser
-        INT      m_iPastSeasonWin
-        INT      m_iSPoint
-        INT      m_iCSPoint
-        INT      m_iMaxCSPoint
-        WSTRING  m_wstrCSPointEndDate
-        INT      m_nNowBaseLevelEXP
-        INT      m_nNextBaseLevelEXP
-        INT      m_nStraightVictories
-        m_kStat: KStat
-            INT      m_iBaseHP
-            INT      m_iAtkPhysic
-            INT      m_iAtkMagic
-            INT      m_iDefPhysic
-            INT      m_iDefMagic
-        m_kGameStat: KStat
-            INT      m_iBaseHP
-            INT      m_iAtkPhysic
-            INT      m_iAtkMagic
-            INT      m_iDefPhysic
-            INT      m_iDefMagic
-        m_kLastPos: KLastPositionInfo
-            INT      m_iMapID
-            UCHAR    m_ucLastTouchLineIndex
-            USHORT   m_usLastPosValue
-            BOOL     m_bIgnoreLastTouch
-        m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
-            KBuffInfo
-                m_kFactorInfo: KBuffFactor
-                    m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                        KBuffBehaviorFactor
-                            UINT     m_uiType
-                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                FLOAT
-                    m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                        KBuffFinalizerFactor
-                            UINT     m_uiType
-                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                FLOAT
-                    m_BuffIdentity: KBuffIdentity
-                        INT      m_eBuffTempletID
-                        UINT     m_uiUniqueNum
-                    FLOAT    m_fAccumulationMultiplier
-                    UCHAR    m_ucAccumulationCountNow
-                    BOOL     m_bIsMesGameUnitNpc
-                    INT      m_iFactorID
-                INT64    m_iBuffStartTime
-                INT64    m_iBuffEndTime
-        INT      m_iWin
-        INT      m_iLose
-        m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
-            key:
-                INT
-            value:
-                KDungeonClearInfo
-                    INT      m_iDungeonID
-                    INT      m_iMaxScore
-                    CHAR     m_cMaxTotalRank
-                    WSTRING  m_wstrClearTime
-                    BOOL     m_bNew
-        m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
-            key:
-                INT
-            value:
-                KTCClearInfo
-                    INT      m_iTCID
-                    WSTRING  m_wstrClearTime
-                    BOOL     m_bNew
-        m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
-            key:
-                INT
-            value:
-                KDungeonPlayInfo
-                    INT      m_iDungeonID
-                    INT      m_iPlayTimes
-                    INT      m_iClearTimes
-                    BOOL     m_bNew
-        m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
-            key:
-                INT
-            value:
-                KInventoryItemInfo
-                    INT64    m_iItemUID
-                    CHAR     m_cSlotCategory
-                    SHORT    m_sSlotID
-                    m_kItemInfo: KItemInfo
-                        INT      m_iItemID
-                        CHAR     m_cUsageType
-                        INT      m_iQuantity
-                        SHORT    m_sEndurance
-                        UCHAR    m_ucSealData
-                        CHAR     m_cEnchantLevel
-                        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                            CHAR     m_cAttribEnchant0
-                            CHAR     m_cAttribEnchant1
-                            CHAR     m_cAttribEnchant2
-                        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                            INT
-                        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                            INT
-                        CHAR     m_cItemState
-                        SHORT    m_sPeriod
-                        WSTRING  m_wstrExpirationDate
-                        UCHAR    m_byteExpandedSocketNum
-        m_UnitSkillData: KUnitSkillData
-            m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
-                SHORT    m_iSkillID
-                UCHAR    m_cSkillLevel
-            m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
-                SHORT    m_iSkillID
-                UCHAR    m_cSkillLevel
-            WSTRING  m_wstrSkillSlotBEndDate
-            CHAR     m_cSkillSlotBExpirationState
-            m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                KSkillData
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-            m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                KSkillData
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-            m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            UCHAR    m_nActiveSkillPagesNumber
-            UCHAR    m_nTheNumberOfSkillPagesAvailable
-        BOOL     m_bIsParty
-        INT      m_iSpiritMax
-        INT      m_iSpirit
-        BOOL     m_bIsGameBang
-        INT      m_iPcBangType
-        INT      m_iTitleID
-        m_kUserGuildInfo: KUserGuildInfo
-            INT      m_iGuildUID
-            WSTRING  m_wstrGuildName
-            UCHAR    m_ucMemberShipGrade
-            INT      m_iHonorPoint
-        WSTRING  m_wstrLastLoginTime
-        INT64    m_trWarpVipEndData
-        INT      m_iEventQuestClearCount
-        INT      m_iExchangeCount
-BOOL     m_bSharingBank
-```
-
-#### `KEGS_NEW_BLACKLIST_USER_ACK`
-event **`0x16A`** (`EGS_NEW_BLACKLIST_USER_ACK`) · direction **?** · PutInto `0x32A494E0` · GetFrom `0x32A49530`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_kChatBlackListUnit: KChatBlackListUnit
-    INT64    m_iUnitUID
-    WSTRING  m_wstrNickName
-```
-
-#### `KEGS_NEW_CHARACTER_TRADE_BLOCK_MSG_NOT`
-event **`0x4AF`** (`EGS_NEW_CHARACTER_TRADE_BLOCK_MSG_NOT`) · direction **?** · PutInto `0x32A59B90`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
-```
-
-#### `KEGS_NEW_QUEST_NOT`
-event **`0xF5`** (`EGS_NEW_QUEST_NOT`) · direction **?** · PutInto `0x32A46E80` · GetFrom `0x32A46EB0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-m_QuestInst: KQuestInstance
-    INT      m_iID
-    INT64    m_OwnorUnitUID
-    m_vecSubQuestInstance  VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
-        KSubQuestInstance
-            INT      m_iID
-            UCHAR    m_ucClearData
-            BOOL     m_bIsSuccess
-m_vecUpdatedInventorySlot  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-    KInventoryItemInfo
-        INT64    m_iItemUID
-        CHAR     m_cSlotCategory
-        SHORT    m_sSlotID
-        m_kItemInfo: KItemInfo
-            INT      m_iItemID
-            CHAR     m_cUsageType
-            INT      m_iQuantity
-            SHORT    m_sEndurance
-            UCHAR    m_ucSealData
-            CHAR     m_cEnchantLevel
-            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                CHAR     m_cAttribEnchant0
-                CHAR     m_cAttribEnchant1
-                CHAR     m_cAttribEnchant2
-            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            CHAR     m_cItemState
-            SHORT    m_sPeriod
-            WSTRING  m_wstrExpirationDate
-            UCHAR    m_byteExpandedSocketNum
-```
-
 #### `KEGS_NPC_UNIT_DIE_ACK`
 event **`0xB5`** (`EGS_NPC_UNIT_DIE_ACK`) · direction **?** · PutInto `0x32A458C0` · GetFrom `0x32A458D0`
 
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT      m_iOK
-```
-
-#### `KEGS_NPC_UNIT_DIE_REQ`
-event **`0xB4`** (`EGS_NPC_UNIT_DIE_REQ`) · direction **?** · PutInto `0x32A45770` · GetFrom `0x32A45820`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_nDieNPCUID
-CHAR     m_cAttUnitType
-INT64    m_uiAttUnit
-INT64    m_uiMDAttUnit
-m_DiePos: VECTOR3
-    FLOAT    x
-    FLOAT    y
-    FLOAT    z
-CHAR     m_cNpcDieState
-INT      m_iNpcMaxHP
-m_mapDamageByUser  MAP<INT64,FLOAT>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT64
-    value:
-        FLOAT
-INT64    m_iFinisherUID
-```
-
-#### `KEGS_OPEN_PVP_ROOM_LIST_ACK`
-event **`0x4A`** (`EGS_OPEN_PVP_ROOM_LIST_ACK`) · direction **?** · PutInto `0x32A44F40` · GetFrom `0x32A45020`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-UINT     m_iConnectChannelID
-m_vecChannel  VECTOR<KPVPChannelInfo>  ; i32 count, then count × element, in order
-    KPVPChannelInfo
-        INT      m_iMinRating
-        INT      m_iMaxRating
-        UINT     m_iChannelID
-        CHAR     m_cPVPChannelClass
-```
-
-#### `KEGS_OPEN_RANDOM_ITEM_ACK`
-event **`0x19E`** (`EGS_OPEN_RANDOM_ITEM_ACK`) · direction **?** · PutInto `0x32A4A0D0` · GetFrom `0x32A4A140`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-INT      m_iRessurectionCount
-INT      m_iRestoreSpirit
-m_mapInsertedItem  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        INT
-m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-    KInventoryItemInfo
-        INT64    m_iItemUID
-        CHAR     m_cSlotCategory
-        SHORT    m_sSlotID
-        m_kItemInfo: KItemInfo
-            INT      m_iItemID
-            CHAR     m_cUsageType
-            INT      m_iQuantity
-            SHORT    m_sEndurance
-            UCHAR    m_ucSealData
-            CHAR     m_cEnchantLevel
-            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                CHAR     m_cAttribEnchant0
-                CHAR     m_cAttribEnchant1
-                CHAR     m_cAttribEnchant2
-            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            CHAR     m_cItemState
-            SHORT    m_sPeriod
-            WSTRING  m_wstrExpirationDate
-            UCHAR    m_byteExpandedSocketNum
-INT      m_iED
 ```
 
 #### `KEGS_PARTY_CHANGE_READY_NOT`
@@ -18965,53 +19579,6 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 BOOL     m_bReady
 ```
 
-#### `KEGS_PC_BANG_AUTH_RESULT_NOT`
-event **`0x2D6`** (`EGS_PC_BANG_AUTH_RESULT_NOT`) · direction **?** · PutInto `0x32A51520` · GetFrom `0x32A51550`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-CHAR     m_cType
-UINT     m_uiData
-```
-
-#### `KEGS_PRESENT_MESSAGE_TO_RECEIVER_NOT`
-event **`0x20B`** (`EGS_PRESENT_MESSAGE_TO_RECEIVER_NOT`) · direction **?** · PutInto `0x32A4D6B0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-WSTRING  m_wstrSenderNickName
-WSTRING  m_wstrReceiverUserID
-WSTRING  m_wstrMessage
-m_kBillProductInfo: KBillProductInfo
-    INT      m_iProductNo
-    INT      m_iProductID
-    BOOL     m_bSale
-    BOOL     m_bEvent
-    BOOL     m_bShow
-    BOOL     m_bIsCashInvenSkip
-    WSTRING  m_wstrProductName
-    CHAR     m_cCategoryNo
-    INT      m_iSalePrice
-    INT      m_iRealPrice
-    CHAR     m_cPeriod
-    CHAR     m_cQuantity
-    BOOL     m_bEnableGift
-    CHAR     m_cLimitLevel
-    WSTRING  m_wstrEndDate
-```
-
-#### `KEGS_PSHOP_AGENCY_MESSAGE_NOT`
-event **`0x320`** (`EGS_PSHOP_AGENCY_MESSAGE_NOT`) · direction **?** · PutInto `0x32A52AF0` · GetFrom `0x32A52B50`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-CHAR     m_cMessageType
-INT64    m_iHostUnitUID
-INT      m_iSellItemID
-INT      m_iSellQuantity
-INT      m_iSellED
-```
-
 #### `KEGS_PVP_KILL_DIE_INFO_NOT`
 event **id not resolved** · direction **?** · PutInto `0x32A4F630` · GetFrom `0x32A4F670`
 
@@ -19023,209 +19590,6 @@ INT      m_iDieCount
 ```
 
 > **Note:** No SERVER_EVENT_ID match found for this struct (send site may use a variable event id).
-
-#### `KEGS_QUEST_COMPLETE_ACK`
-event **`0xFA`** (`EGS_QUEST_COMPLETE_ACK`) · direction **?** · PutInto `0x32A47010` · GetFrom `0x32A470E0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_kCompleteQuestInfo: KCompleteQuestInfo
-    INT      m_iQuestID
-    INT      m_iCompleteCount
-    INT64    m_tCompleteDate
-m_kUpdateUnitInfo: KEGS_UPDATE_UNIT_INFO_NOT
-    m_kUnitInfo: KUnitInfo
-        INT64    m_iOwnerUserUID
-        CHAR     m_cAuthLevel
-        INT64    m_nUnitUID
-        UINT     m_uiKNMSerialNum
-        CHAR     m_cUnitClass
-        WSTRING  m_wstrNickName
-        WSTRING  m_wstrIP
-        USHORT   m_usPort
-        INT      m_iED
-        UCHAR    m_ucLevel
-        INT      m_iEXP
-        INT      m_iOfficialMatchCnt
-        INT      m_iRating
-        INT      m_iMaxRating
-        INT      m_iRPoint
-        INT      m_iAPoint
-        BOOL     m_bIsWinBeforeMatch
-        CHAR     m_cRank
-        FLOAT    m_fKFactor
-        BOOL     m_bIsRedistributionUser
-        INT      m_iPastSeasonWin
-        INT      m_iSPoint
-        INT      m_iCSPoint
-        INT      m_iMaxCSPoint
-        WSTRING  m_wstrCSPointEndDate
-        INT      m_nNowBaseLevelEXP
-        INT      m_nNextBaseLevelEXP
-        INT      m_nStraightVictories
-        m_kStat: KStat
-            INT      m_iBaseHP
-            INT      m_iAtkPhysic
-            INT      m_iAtkMagic
-            INT      m_iDefPhysic
-            INT      m_iDefMagic
-        m_kGameStat: KStat
-            INT      m_iBaseHP
-            INT      m_iAtkPhysic
-            INT      m_iAtkMagic
-            INT      m_iDefPhysic
-            INT      m_iDefMagic
-        m_kLastPos: KLastPositionInfo
-            INT      m_iMapID
-            UCHAR    m_ucLastTouchLineIndex
-            USHORT   m_usLastPosValue
-            BOOL     m_bIgnoreLastTouch
-        m_vecBuffInfo  VECTOR<KBuffInfo>  ; i32 count, then count × element, in order
-            KBuffInfo
-                m_kFactorInfo: KBuffFactor
-                    m_vecBuffBehaviorFactors  VECTOR<KBuffBehaviorFactor>  ; i32 count, then count × element, in order
-                        KBuffBehaviorFactor
-                            UINT     m_uiType
-                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                FLOAT
-                    m_vecBuffFinalizerFactors  VECTOR<KBuffFinalizerFactor>  ; i32 count, then count × element, in order
-                        KBuffFinalizerFactor
-                            UINT     m_uiType
-                            m_vecValues  VECTOR<FLOAT>  ; i32 count, then count × element, in order
-                                FLOAT
-                    m_BuffIdentity: KBuffIdentity
-                        INT      m_eBuffTempletID
-                        UINT     m_uiUniqueNum
-                    FLOAT    m_fAccumulationMultiplier
-                    UCHAR    m_ucAccumulationCountNow
-                    BOOL     m_bIsMesGameUnitNpc
-                    INT      m_iFactorID
-                INT64    m_iBuffStartTime
-                INT64    m_iBuffEndTime
-        INT      m_iWin
-        INT      m_iLose
-        m_mapDungeonClear  MAP<INT,KDungeonClearInfo>  ; i32 count, then count × (key, value), ascending key order
-            key:
-                INT
-            value:
-                KDungeonClearInfo
-                    INT      m_iDungeonID
-                    INT      m_iMaxScore
-                    CHAR     m_cMaxTotalRank
-                    WSTRING  m_wstrClearTime
-                    BOOL     m_bNew
-        m_mapTCClear  MAP<INT,KTCClearInfo>  ; i32 count, then count × (key, value), ascending key order
-            key:
-                INT
-            value:
-                KTCClearInfo
-                    INT      m_iTCID
-                    WSTRING  m_wstrClearTime
-                    BOOL     m_bNew
-        m_mapDungeonPlay  MAP<INT,KDungeonPlayInfo>  ; i32 count, then count × (key, value), ascending key order
-            key:
-                INT
-            value:
-                KDungeonPlayInfo
-                    INT      m_iDungeonID
-                    INT      m_iPlayTimes
-                    INT      m_iClearTimes
-                    BOOL     m_bNew
-        m_mapEquippedItem  MAP<INT,KInventoryItemInfo>  ; i32 count, then count × (key, value), ascending key order
-            key:
-                INT
-            value:
-                KInventoryItemInfo
-                    INT64    m_iItemUID
-                    CHAR     m_cSlotCategory
-                    SHORT    m_sSlotID
-                    m_kItemInfo: KItemInfo
-                        INT      m_iItemID
-                        CHAR     m_cUsageType
-                        INT      m_iQuantity
-                        SHORT    m_sEndurance
-                        UCHAR    m_ucSealData
-                        CHAR     m_cEnchantLevel
-                        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                            CHAR     m_cAttribEnchant0
-                            CHAR     m_cAttribEnchant1
-                            CHAR     m_cAttribEnchant2
-                        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                            INT
-                        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                            INT
-                        CHAR     m_cItemState
-                        SHORT    m_sPeriod
-                        WSTRING  m_wstrExpirationDate
-                        UCHAR    m_byteExpandedSocketNum
-        m_UnitSkillData: KUnitSkillData
-            m_aEquippedSkill: KSkillData  ; 4 consecutive elements, no count prefix
-                SHORT    m_iSkillID
-                UCHAR    m_cSkillLevel
-            m_aEquippedSkillSlotB: KSkillData  ; 4 consecutive elements, no count prefix
-                SHORT    m_iSkillID
-                UCHAR    m_cSkillLevel
-            WSTRING  m_wstrSkillSlotBEndDate
-            CHAR     m_cSkillSlotBExpirationState
-            m_vecPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                KSkillData
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-            m_vecGuildPassiveSkill  VECTOR<KSkillData>  ; i32 count, then count × element, in order
-                KSkillData
-                    SHORT    m_iSkillID
-                    UCHAR    m_cSkillLevel
-            m_vecSkillNote  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            UCHAR    m_nActiveSkillPagesNumber
-            UCHAR    m_nTheNumberOfSkillPagesAvailable
-        BOOL     m_bIsParty
-        INT      m_iSpiritMax
-        INT      m_iSpirit
-        BOOL     m_bIsGameBang
-        INT      m_iPcBangType
-        INT      m_iTitleID
-        m_kUserGuildInfo: KUserGuildInfo
-            INT      m_iGuildUID
-            WSTRING  m_wstrGuildName
-            UCHAR    m_ucMemberShipGrade
-            INT      m_iHonorPoint
-        WSTRING  m_wstrLastLoginTime
-        INT64    m_trWarpVipEndData
-        INT      m_iEventQuestClearCount
-        INT      m_iExchangeCount
-    m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-        KInventoryItemInfo
-            INT64    m_iItemUID
-            CHAR     m_cSlotCategory
-            SHORT    m_sSlotID
-            m_kItemInfo: KItemInfo
-                INT      m_iItemID
-                CHAR     m_cUsageType
-                INT      m_iQuantity
-                SHORT    m_sEndurance
-                UCHAR    m_ucSealData
-                CHAR     m_cEnchantLevel
-                m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                    CHAR     m_cAttribEnchant0
-                    CHAR     m_cAttribEnchant1
-                    CHAR     m_cAttribEnchant2
-                m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                    INT
-                CHAR     m_cItemState
-                SHORT    m_sPeriod
-                WSTRING  m_wstrExpirationDate
-                UCHAR    m_byteExpandedSocketNum
-    m_mapItemObtained  MAP<INT,INT>  ; i32 count, then count × (key, value), ascending key order
-        key:
-            INT
-        value:
-            INT
-    BOOL     m_bGameEnd
-```
 
 #### `KEGS_QUICK_JOIN_ACK`
 event **`0x66`** (`EGS_QUICK_JOIN_ACK`) · direction **?** · PutInto `0x32A42DB0` · GetFrom `0x32A42E10`
@@ -19461,29 +19825,6 @@ m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
             INT      m_iExchangeCount
 ```
 
-#### `KEGS_RECEIVE_LETTER_NOT`
-event **`0x1DD`** (`EGS_RECEIVE_LETTER_NOT`) · direction **?** · PutInto `0x32A4C710`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-WSTRING  ?  ; (const struct std::basic_string<wchar_t, struct std::cha  (resolved)
-CHAR     m_cScriptType
-WSTRING  m_wstrLetterTitle
-INT      m_iScriptIndex
-INT64    m_iFromUnitUID
-```
-
-> **Note:** The unnamed leading `WSTRING` is `m_wstrNickName`. Verified serializer deviation: PutInto @0x32A4C710 writes `m_cScriptType` **before** `m_wstrLetterTitle`, the reverse of the `x2.exe.h` declaration order — the payload order above follows the serializer body (authoritative).
-
-#### `KEGS_RECOMMEND_USER_ACK`
-event **`0x1D4`** (`EGS_RECOMMEND_USER_ACK`) · direction **?** · PutInto `0x32A4BFA0` · GetFrom `0x32A4BFD0`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iOK
-INT      m_iRewardResurrectionStone
-```
-
 #### `KEGS_RECOMMEND_USER_INFO_NOT`
 event **`0x2D5`** (`EGS_RECOMMEND_USER_INFO_NOT`) · direction **?** · PutInto `0x32A51490` · GetFrom `0x32A514E0`
 
@@ -19492,18 +19833,6 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 INT64    m_iRecommendUnitUID
 CHAR     m_cType
 INT      m_iData
-```
-
-#### `KEGS_RECOMMEND_USER_RESULT_NOT`
-event **`0x1D5`** (`EGS_RECOMMEND_USER_RESULT_NOT`) · direction **?** · PutInto `0x32A4C000` · GetFrom `0x32A4C070`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT64    m_iRecommendedUnitUID
-INT64    m_iRecommendUnitUID
-WSTRING  m_wstrFromNickName
-UCHAR    m_ucLevel
-WSTRING  m_wstrRecommendDate
 ```
 
 #### `KEGS_REFRESH_ROOM_ACK`
@@ -19740,18 +20069,6 @@ m_vecSlot  VECTOR<KRoomSlotInfo>  ; i32 count, then count × element, in order
             INT      m_iExchangeCount
 ```
 
-#### `KEGS_REG_AUTO_PARTY_WAIT_LIST_SUCCESS_NOT`
-event **`0x381`** (`EGS_REG_AUTO_PARTY_WAIT_LIST_SUCCESS_NOT`) · direction **?** · PutInto `0x32A54650` · GetFrom `0x32A546B0`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT64    m_iWaitNumber
-INT      m_iEstimatedTime
-BOOL     m_bRemakingAutoParty
-BOOL     m_bAutoPartyBonus
-INT      m_iAutoPartyWaitUserCount
-```
-
 #### `KEGS_RELEASE_PET_ACK`
 event **`0x4F8`** (`EGS_RELEASE_PET_ACK`) · direction **?** · PutInto `0x32A5A510` · GetFrom `0x32A5A550`
 
@@ -19770,25 +20087,6 @@ INT64    m_iPetUID
 ```
 
 > **Note:** No SERVER_EVENT_ID match found for this struct (send site may use a variable event id).
-
-#### `KEGS_REQUEST_TRADE_DENY_NOT`
-event **`0x17E`** (`EGS_REQUEST_TRADE_DENY_NOT`) · direction **?** · PutInto `0x32A499D0` · GetFrom `0x32A49A00`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iOK
-INT64    m_iUnitUID
-```
-
-#### `KEGS_RESET_GUILD_SKILL_NOT`
-event **`0x2AA`** (`EGS_RESET_GUILD_SKILL_NOT`) · direction **?** · PutInto `0x32A50670` · GetFrom `0x32A506B0`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT      m_iDelGuildSkillID
-INT      m_iRestoreGuildSPoint
-INT      m_iRestoreGuildCSPoint
-```
 
 #### `KEGS_REWARD_TO_RECOMMEND_USER_NOT`
 event **`0x1D6`** (`EGS_REWARD_TO_RECOMMEND_USER_NOT`) · direction **?** · PutInto `0x32A4C0D0`
@@ -19819,128 +20117,6 @@ MAP<INT,INT>            ; i32 count, then count × (key, value), ascending key o
 BOOL     m_bGraduation
 ```
 
-#### `KEGS_SELL_ED_ITEM_ACK`
-event **`0xF2`** (`EGS_SELL_ED_ITEM_ACK`) · direction **?** · PutInto `0x32A46DA0` · GetFrom `0x32A46DE0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-INT      m_iED
-m_kInventorySlotInfo: KInventoryItemInfo
-    INT64    m_iItemUID
-    CHAR     m_cSlotCategory
-    SHORT    m_sSlotID
-    m_kItemInfo: KItemInfo
-        INT      m_iItemID
-        CHAR     m_cUsageType
-        INT      m_iQuantity
-        SHORT    m_sEndurance
-        UCHAR    m_ucSealData
-        CHAR     m_cEnchantLevel
-        m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-            CHAR     m_cAttribEnchant0
-            CHAR     m_cAttribEnchant1
-            CHAR     m_cAttribEnchant2
-        m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-            INT
-        m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-            INT
-        CHAR     m_cItemState
-        SHORT    m_sPeriod
-        WSTRING  m_wstrExpirationDate
-        UCHAR    m_byteExpandedSocketNum
-```
-
-#### `KEGS_SERVER_CHECK_HACK_USER_REQ`
-event **`0x391`** (`EGS_SERVER_CHECK_HACK_USER_REQ`) · direction **?** · PutInto `0x32A51CE0` · GetFrom `0x32A51D00`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-CHAR     m_cHackingCheckType
-```
-
-#### `KEGS_SKILL_SLOT_CHANGE_ITEM_NOT`
-event **`0x308`** (`EGS_SKILL_SLOT_CHANGE_ITEM_NOT`) · direction **?** · PutInto `0x32A52920` · GetFrom `0x32A52950`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-CHAR     m_cSkillSlotBExpirationState
-WSTRING  m_wstrSkillSlotBEndDate
-```
-
-#### `KEGS_SOCKET_ITEM_ACK`
-event **`0x1D1`** (`EGS_SOCKET_ITEM_ACK`) · direction **?** · PutInto `0x32A4BD60` · GetFrom `0x32A4BDB0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-INT      m_iED
-INT64    m_iItemUID
-m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-    KInventoryItemInfo
-        INT64    m_iItemUID
-        CHAR     m_cSlotCategory
-        SHORT    m_sSlotID
-        m_kItemInfo: KItemInfo
-            INT      m_iItemID
-            CHAR     m_cUsageType
-            INT      m_iQuantity
-            SHORT    m_sEndurance
-            UCHAR    m_ucSealData
-            CHAR     m_cEnchantLevel
-            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                CHAR     m_cAttribEnchant0
-                CHAR     m_cAttribEnchant1
-                CHAR     m_cAttribEnchant2
-            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            CHAR     m_cItemState
-            SHORT    m_sPeriod
-            WSTRING  m_wstrExpirationDate
-            UCHAR    m_byteExpandedSocketNum
-```
-
-#### `KEGS_SUMMON_PET_NOT`
-event **`0x2ED`** (`EGS_SUMMON_PET_NOT`) · direction **?** · PutInto `0x32A51FD0` · GetFrom `0x32A52000`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT64    m_iUnitUID
-VECTOR<KPetInfo>        ; i32 count, then count × element, in order
-    KPetInfo
-        INT64    m_iPetUID
-        INT      m_iPetID
-        WSTRING  m_wstrPetName
-        CHAR     m_cEvolutionStep
-        SHORT    m_sSatiety
-        INT      m_iIntimacy
-        SHORT    m_sExtroversion
-        SHORT    m_sEmotion
-        BOOL     m_bAutoFeed
-        WSTRING  m_wstrLastFeedDate
-        WSTRING  m_wstrLastSummonDate
-        WSTRING  m_wstrRegDate
-        BOOL     m_bAutoLooting
-        BOOL     m_bFreeAutoLooting
-        WSTRING  m_wstrDestroyDate
-```
-
-#### `KEGS_TUTORIAL_UPDATE_UNIT_INFO_NOT`
-event **`0x1F3`** (`EGS_TUTORIAL_UPDATE_UNIT_INFO_NOT`) · direction **?** · PutInto `0x32A4CF60` · GetFrom `0x32A4CFB0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-BOOL     m_bIsReply
-INT64    m_iReceiverUID
-m_kTutorialUnitInfo: KTutorialUnitInfo
-    INT64    m_iUnitUID
-    UCHAR    m_ucLevel
-    WSTRING  m_wstrNickName
-    BOOL     m_bIsOnline
-```
-
 #### `KEGS_UNSUMMON_RIDING_PET_NOT`
 event **`0x42D`** (`EGS_UNSUMMON_RIDING_PET_NOT`) · direction **?** · PutInto `0x32A57E10` · GetFrom `0x32A57E30`
 
@@ -19948,51 +20124,6 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 INT64    m_iUnitUID
 ```
-
-#### `KEGS_UPDATE_AUTO_PARTY_BONUS_INFO_NOT`
-event **`0x38A`** (`EGS_UPDATE_AUTO_PARTY_BONUS_INFO_NOT`) · direction **?**
-
-_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
-```text
-m_mapDungeonBonusList  MAP<INT,KAutoPartyDungeonBonusInfo>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        KAutoPartyDungeonBonusInfo
-            INT      m_iDungeonID
-            CHAR     m_cDungeonMode
-            BOOL     m_bActivatedBonus
-```
-
-> **Note:** Verified end-to-end: handler @`0x32BA0490` calls `SerializeHelper::GetFrom` @`0x32A54BA0` = `eTAG_MAP` + tree reset + `GetRange<pair<int,KAutoPartyDungeonBonusInfo>>` — `m_mapDungeonBonusList` (i32 count + count x (i32,KAutoPartyDungeonBonusInfo)).
-
-#### `KEGS_UPDATE_CODE_EVENT_NOT`
-event **`0x4D9`** (`EGS_UPDATE_CODE_EVENT_NOT`) · direction **?**
-
-_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
-```text
-m_mapEnableCodeEnum  MAP<INT,BOOL>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        BOOL
-```
-
-> **Note:** Verified end-to-end: handler @`0x329DC690` calls `SerializeHelper::GetFrom` @`0x32A5A380` = `ReadAndCheckTag(eTAG_MAP)` + `GetFrom<int,bool,std::less<int>>` — `m_mapEnableCodeEnum` is a **map<int,bool>** (i32 count + count x (i32,bool)), not a set.
-
-#### `KEGS_UPDATE_DUNGEON_STATUS_NOT`
-event **`0x4D8`** (`EGS_UPDATE_DUNGEON_STATUS_NOT`) · direction **?**
-
-_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout below is inferred from the struct definition in `x2.exe.h` (field order = wire order, §5) — see the note below for where the payload is actually read or written, if anywhere:_
-```text
-m_mapEnableDungeon  MAP<INT,BOOL>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT
-    value:
-        BOOL
-```
-
-> **Note:** Verified end-to-end: handler @`0x32B9DE80` calls `SerializeHelper::GetFrom` @`0x32A5A340` = `ReadAndCheckTag(eTAG_MAP)` + `GetFrom<int,bool,std::less<int>>` — `m_mapEnableDungeon` is a **map<int,bool>** (i32 count + count x (i32,bool)), not a set as an earlier note guessed.
 
 #### `KEGS_UPDATE_FRIEND_INFO_ACK`
 event **`0x246`** (`EGS_UPDATE_FRIEND_INFO_ACK`) · direction **?** · PutInto `0x32A4E940` · GetFrom `0x32A4E990`
@@ -20022,22 +20153,6 @@ Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 BOOL     m_bIsOn
 ```
 
-#### `KEGS_UPDATE_QUEST_NOT`
-event **`0xF8`** (`EGS_UPDATE_QUEST_NOT`) · direction **?** · PutInto `0x32A46F20` · GetFrom `0x32A46F50`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-m_vecQuestInst  VECTOR<KQuestInstance>  ; i32 count, then count × element, in order
-    KQuestInstance
-        INT      m_iID
-        INT64    m_OwnorUnitUID
-        m_vecSubQuestInstance  VECTOR<KSubQuestInstance>  ; i32 count, then count × element, in order
-            KSubQuestInstance
-                INT      m_iID
-                UCHAR    m_ucClearData
-                BOOL     m_bIsSuccess
-```
-
 #### `KEGS_UPDATE_RIDING_PET_NOT`
 event **`0x433`** (`EGS_UPDATE_RIDING_PET_NOT`) · direction **?** · PutInto `0x32A57FF0` · GetFrom `0x32A58030`
 
@@ -20047,89 +20162,12 @@ INT64    m_iRidingPetUID
 FLOAT    m_fStamina  (resolved)
 ```
 
-#### `KEGS_UPDATE_TRADE_ITEM_NOT`
-event **`0x187`** (`EGS_UPDATE_TRADE_ITEM_NOT`) · direction **?** · PutInto `0x32A49C90` · GetFrom `0x32A49D00`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT64    m_iUnitUID
-INT64    m_iItemUID
-BOOL     m_bDelete
-m_kItemInfo: KItemInfo
-    INT      m_iItemID
-    CHAR     m_cUsageType
-    INT      m_iQuantity
-    SHORT    m_sEndurance
-    UCHAR    m_ucSealData
-    CHAR     m_cEnchantLevel
-    m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-        CHAR     m_cAttribEnchant0
-        CHAR     m_cAttribEnchant1
-        CHAR     m_cAttribEnchant2
-    m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-        INT
-    m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-        INT
-    CHAR     m_cItemState
-    SHORT    m_sPeriod
-    WSTRING  m_wstrExpirationDate
-    UCHAR    m_byteExpandedSocketNum
-m_mapOfferState  MAP<INT64,BOOL>  ; i32 count, then count × (key, value), ascending key order
-    key:
-        INT64
-    value:
-        BOOL
-```
-
 #### `KEGS_USE_DEFENCE_DUNGEON_QUICK_SLOT_REQ`
 event **`0x3F1`** (`EGS_USE_DEFENCE_DUNGEON_QUICK_SLOT_REQ`) · direction **?** · PutInto `0x32A56190` · GetFrom `0x32A561B0`
 
 Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
 ```text
 SHORT    m_sSlotID
-```
-
-#### `KEGS_USE_FINALITY_SKILL_ACK`
-event **`0x45E`** (`EGS_USE_FINALITY_SKILL_ACK`) · direction **?** · PutInto `0x32A58730` · GetFrom `0x32A58770`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT      m_iOK
-m_vecKInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-    KInventoryItemInfo
-        INT64    m_iItemUID
-        CHAR     m_cSlotCategory
-        SHORT    m_sSlotID
-        m_kItemInfo: KItemInfo
-            INT      m_iItemID
-            CHAR     m_cUsageType
-            INT      m_iQuantity
-            SHORT    m_sEndurance
-            UCHAR    m_ucSealData
-            CHAR     m_cEnchantLevel
-            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                CHAR     m_cAttribEnchant0
-                CHAR     m_cAttribEnchant1
-                CHAR     m_cAttribEnchant2
-            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            CHAR     m_cItemState
-            SHORT    m_sPeriod
-            WSTRING  m_wstrExpirationDate
-            UCHAR    m_byteExpandedSocketNum
-BOOL     m_bNoConsume
-```
-
-#### `KEGS_USE_QUICK_SLOT_NOT`
-event **`0x11B`** (`EGS_USE_QUICK_SLOT_NOT`) · direction **?** · PutInto `0x32A47B00` · GetFrom `0x32A47B50`
-
-Payload (inside `KEvent.m_kbuff`, after the envelope — §4):
-```text
-INT64    m_UnitUID
-INT      m_ItemID
-BOOL     m_bUseItemNeedPayment
 ```
 
 #### `KEGS_USE_SKILL_BUFF_IN_PLAY_BROAD_NOT`
@@ -20160,50 +20198,12 @@ VECTOR<INT64>           ; i32 count, then count × element, in order
     INT64
 ```
 
-#### `KEGS_ZERO_ENDURANCE_ITEM_IN_ROOM_NOT`
-event **`0x24C`** (`EGS_ZERO_ENDURANCE_ITEM_IN_ROOM_NOT`) · direction **?** · PutInto `0x32A4EC70` · GetFrom `0x32A4ECC0`
-
-_The serializer body writes some members through manual loops / inlined nested structs (extraction artifacts); layout below is the struct definition from `x2.exe.h`, field order = wire order. Member cross-check: 100% of serializer member names occur in this layout._
-```text
-INT64    m_UnitUID
-m_vecInventorySlotInfo  VECTOR<KInventoryItemInfo>  ; i32 count, then count × element, in order
-    KInventoryItemInfo
-        INT64    m_iItemUID
-        CHAR     m_cSlotCategory
-        SHORT    m_sSlotID
-        m_kItemInfo: KItemInfo
-            INT      m_iItemID
-            CHAR     m_cUsageType
-            INT      m_iQuantity
-            SHORT    m_sEndurance
-            UCHAR    m_ucSealData
-            CHAR     m_cEnchantLevel
-            m_kAttribEnchantInfo: KItemAttributeEnchantInfo
-                CHAR     m_cAttribEnchant0
-                CHAR     m_cAttribEnchant1
-                CHAR     m_cAttribEnchant2
-            m_vecItemSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            m_vecRandomSocket  VECTOR<INT>  ; i32 count, then count × element, in order
-                INT
-            CHAR     m_cItemState
-            SHORT    m_sPeriod
-            WSTRING  m_wstrExpirationDate
-            UCHAR    m_byteExpandedSocketNum
-m_kGameStat: KStat
-    INT      m_iBaseHP
-    INT      m_iAtkPhysic
-    INT      m_iAtkMagic
-    INT      m_iDefPhysic
-    INT      m_iDefMagic
-```
-
 ---
 
 ## 7. Caveats and known gaps
 
-1. **Direction `?` (152 packets).** No literal `KSession::SendPacket<KEGS_X>` call site and no recognizable receive-dispatch site was found; these are sent/received through indirect paths (event-id variables, wrapper functions, relay between internal sessions). Their serializer helpers exist, so payloads are still fully documented. 8 packets marked `BOTH` appear on both sides (internal relay/GM tooling).
-2. **14 packets without a `SerializeHelper::PutInto` body** (map/set/string-heavy; written inline via `KSerializer::Put<container>` or raw member writes): `KEGS_BOSS_FIELD_LOG_NOT`, `KEGS_BUFF_SKILL_INFO_CONVEY_NOT`, `KEGS_CHANGE_RANDOM_QUEST_NOT`, `KEGS_CUBE_IN_ITEM_MAPPING_NOT`, `KEGS_ENTRY_POINT_GET_CHANNEL_LIST_ACK`, `KEGS_EXPAND_BANK_SLOT_NOT`, `KEGS_FRIEND_POSITION_UPDATE_NOT`, `KEGS_GET_MY_BANK_INFO_ACK`, `KEGS_GET_WISH_LIST_ACK`, `KEGS_JOIN_PARTY_INVITE_DENY_NOT`, `KEGS_PVP_NPC_UNIT_INFO_TO_SERVER_REQ`, `KEGS_UPDATE_AUTO_PARTY_BONUS_INFO_NOT`, `KEGS_UPDATE_CODE_EVENT_NOT`, `KEGS_UPDATE_DUNGEON_STATUS_NOT`. Layouts are documented from `x2.exe.h` where available; per-packet notes give the container shape. `KEGS_BOSS_FIELD_LOG_NOT` is written as two consecutive `Put<std::map<i64,i64>>` blocks (verified at its send site).
+1. **Direction `?` (54 packets).** No send or receive call-site evidence exists for these. Most are named in `data/x2.exe.c` only inside their own `SerializeHelper` definitions — the client compiles the serializer but never builds nor parses the packet, so they are server-side payloads kept in the binary for symmetry; one (`KEGS_ADD_ON_STAT_REQ`) is referenced only through its nested enum `KEGS_ADD_ON_STAT_REQ::ADD_ON_STAT` and log printers; and two — `KEGS_BUFF_SKILL_INFO_CONVEY_NOT`, `KEGS_JOIN_PARTY_INVITE_DENY_NOT` — are named nowhere at all, i.e. dead struct/enum entries (`DEAD_PACKETS` in `analysis/audit_wire_order.py`). Layouts are still fully documented from `x2.exe.h`. Direction is inferred from call sites alone (§6): a `SendPacket<KEGS_X …>(...)` invocation (the template argument may carry `const` or nest a container) or a `SerializeHelper::PutInto` on a declared packet local counts as C2S evidence; a `SerializeHelper::GetFrom` on a declared packet local counts as S2C evidence. A function that *is* the packet serializer body is never counted as evidence for it, so IDA type confusion at the call site (`(std::set<int> *)&kEvent`, `(KSerializer *)&g`, …) no longer hides the packet. 14 packets are marked `BOTH` — the client both builds and parses them (internal relay, GM tooling, or a shared request/notify struct).
+2. **14 packets without a `SerializeHelper::PutInto` body** (map/set/string-heavy; written inline via `KSerializer::Put<container>` or raw member writes): `KEGS_BOSS_FIELD_LOG_NOT`, `KEGS_BUFF_SKILL_INFO_CONVEY_NOT`, `KEGS_CHANGE_RANDOM_QUEST_NOT`, `KEGS_CUBE_IN_ITEM_MAPPING_NOT`, `KEGS_ENTRY_POINT_GET_CHANNEL_LIST_ACK`, `KEGS_EXPAND_BANK_SLOT_NOT`, `KEGS_FRIEND_POSITION_UPDATE_NOT`, `KEGS_GET_MY_BANK_INFO_ACK`, `KEGS_GET_WISH_LIST_ACK`, `KEGS_JOIN_PARTY_INVITE_DENY_NOT`, `KEGS_PVP_NPC_UNIT_INFO_TO_SERVER_REQ`, `KEGS_UPDATE_AUTO_PARTY_BONUS_INFO_NOT`, `KEGS_UPDATE_CODE_EVENT_NOT`, `KEGS_UPDATE_DUNGEON_STATUS_NOT`. Layouts are documented from `x2.exe.h` where available; per-packet notes give the container shape. `KEGS_BOSS_FIELD_LOG_NOT` is written by `SerializeHelper::PutInto` @`0x32A40440` as two consecutive `KSerializer::Put<std::map<__int64,__int64>>` calls (verified at its send site @`0x32E50F00`).
 3. **67 packets without a located `GetFrom` body** — the send-side layout is authoritative; the receive path deserializes identically (the serializer is symmetric). Names include the GM `KEGS_ADMIN_*_REQ` family and several `*_NOT` packets.
 4. **3 packets without a resolved event id:** `KEGS_JOIN_PARTY_INVITE_DENY_NOT`, `KEGS_PVP_KILL_DIE_INFO_NOT`, `KEGS_RELEASE_PET_REQ` — no `SERVER_EVENT_ID` enumerator maps to their struct name; their send sites likely pass a variable event id.
 5. **Field typing.** 229 packets whose serializer bodies write members through manual loops or inlined nested structs are rendered from their `x2.exe.h` struct layout instead (member cross-check noted per packet). In the extractor-clean payloads every field slot resolves to a known wire type after expression/member-based re-typing (e.g. `LODWORD(...)` → FLOAT, `basic_string<wchar_t>` → WSTRING, member-name index). Fields that could not be tied to a declaration remain positional and ordered, so a byte-level parser can still walk them given the struct layouts.
@@ -20211,7 +20211,7 @@ m_kGameStat: KStat
 7. **IDA artifacts.** Some decompiled functions are mislabeled or merged (e.g. calls into `0x33363xxx` appear under `CxImageJPG::CxExifInfo`); several `KncSecurity` parameter types are wrong (e.g. `KSADatabase::GetSA` typed with a `_Tree_node<pair<u16,LanguageInfo>*>`). Offsets and usage were trusted over type names throughout. Opcode-level spot checks were done against `objdump -D -b binary -m i386` output (`file_offset = VA − 0x32830C00`).
 8. **No dynamic verification.** Everything here is static. The crypto constants (default SA keys, IV alphabet, padding scheme, ICV length) were double-checked at the decompilation and (for the serializer primitives) disassembly level, but no live capture was available to confirm.
 9. **Strings.** `STRING`/`WSTRING` lengths are byte counts; `WSTRING` is UTF-16LE with the byte length transmitted (odd byte lengths are rejected by the reader).
-10. **Serializer order is authoritative, and it deviates from declaration order in 4 packets.** The wire layout follows the `SerializeHelper::PutInto`/`GetFrom` bodies, which normally visit every declared member once in `x2.exe.h` declaration order — but four packets were verified (line-by-line against the decompiled bodies) to deviate: `KEGS_RECEIVE_LETTER_NOT` (PutInto `0x32A4C710` writes `m_cScriptType` before `m_wstrLetterTitle`), `KEGS_RELATIONSHIP_INFO_ACK` (Put `0x32A565F0` / Get `0x32A56740` write `m_cMyPosition` before `m_wstrMyChannelName`), `KEGS_RESET_SKILL_ACK` (Put `0x32A4D2A0` / Get `0x32A4D310` write `m_iActiveSkillPageNumber` second, not last), and `KEGS_REPAIR_ITEM_REQ` (Put `0x32A49E80` / Get `0x32A49E90` serialize only `m_vecItemUID` — the declared `m_iItemUID` never reaches the wire). §6 renders these four in serializer-body order with per-packet deviation notes; the remaining 768 were cross-checked programmatically (`analysis/protocol_ref.py --self-test`, T11: 533 payload-compatible / 0 conflicting / 239 artifact-skipped) and follow declaration order. A whole-binary body audit (`analysis/audit_wire_order.py`, also self-test T12) then verified the first-occurrence member order of every located `PutInto`/`GetFrom` body against its declared layout — handling IDA's first-member whole-object casts and offset-0 folding: **753 exact matches, the 4 deviations re-confirmed, 1 reviewed false positive** (`KEGS_SELECT_UNIT_1_NOT`: IDA type confusion hides 8 members behind offset-anchored casts of the wrong neighbours; both bodies were verified member-by-member — all 18 are serialized in declaration order), 1 GetFrom-only packet, 13 packets with no serializer body at all (rendered from the struct definition). Zero unexplained discrepancies.
+10. **Serializer order is authoritative, and it deviates from declaration order in 4 packets.** The wire layout follows the `SerializeHelper::PutInto`/`GetFrom` bodies, which normally visit every declared member once in `x2.exe.h` declaration order — but four packets were verified (line-by-line against the decompiled bodies) to deviate: `KEGS_RECEIVE_LETTER_NOT` (PutInto `0x32A4C710` writes `m_cScriptType` before `m_wstrLetterTitle`), `KEGS_RELATIONSHIP_INFO_ACK` (Put `0x32A565F0` / Get `0x32A56740` write `m_cMyPosition` before `m_wstrMyChannelName`), `KEGS_RESET_SKILL_ACK` (Put `0x32A4D2A0` / Get `0x32A4D310` write `m_iActiveSkillPageNumber` second, not last), and `KEGS_REPAIR_ITEM_REQ` (Put `0x32A49E80` / Get `0x32A49E90` serialize only `m_vecItemUID` — the declared `m_iItemUID` never reaches the wire). §6 renders these four in serializer-body order with per-packet deviation notes; the remaining 768 were cross-checked programmatically (`analysis/protocol_ref.py --self-test`, T11: 533 payload-compatible / 0 conflicting / 239 artifact-skipped) and follow declaration order. A whole-binary body audit (`analysis/audit_wire_order.py`, also self-test T12) then verified the first-occurrence member order of every located `PutInto`/`GetFrom` body against its declared layout — handling IDA's first-member whole-object casts and offset-0 folding: **753 exact matches, the 4 deviations re-confirmed, 1 reviewed false positive** (`KEGS_SELECT_UNIT_1_NOT`: IDA type confusion hides 8 members behind offset-anchored casts of the wrong neighbours; both bodies were verified member-by-member — all 18 are serialized in declaration order), 1 GetFrom-only packet, 11 packets the catalog never indexed a serializer VA for but which are proven present through their handler/sender call sites (`HANDLER_EVIDENCE`), and 2 dead struct/enum entries with no serializer at all (`DEAD_PACKETS`). Zero unexplained discrepancies.
 
 ## Appendix A — full SERVER_EVENT_ID table
 
