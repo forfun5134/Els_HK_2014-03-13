@@ -216,6 +216,13 @@ for va, sig, body in FUNCS:
 # call site — `std::set<int> *`, `std::allocator<_Tree_node<...>>`,
 # `(KSerializer *)&g`, … — which the legacy regexes miss (12 such packets are
 # documented in analysis/audit_wire_order.py HANDLER_EVIDENCE).
+#
+# Deliberately NOT used as evidence: function/handler *names*.  A
+# `Handler_EGS_X` does not imply the `KEGS_X` payload — five were checked at
+# the disassembly level and their GetFrom target is a different struct
+# (PROTOCOL_SPEC.md caveat 11).  Names also collide between packet handlers
+# and UI/state handlers (`CX2StateCreateUnit::Handler_EGS_CREATE_UNIT_REQ`
+# sends `KEGS_CREATE_NEW_UNIT_REQ`, event 0x487).
 SER_DEF_RE = re.compile(r'SerializeHelper::(GetFrom|PutInto)\s*[<(]')
 SEND_OPEN_RE = re.compile(r'\bSendPacket<')
 CALL_RE = re.compile(r'SerializeHelper::(GetFrom|PutInto)\s*\((.*?)\)\s*;', re.S)

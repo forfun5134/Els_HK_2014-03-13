@@ -1165,7 +1165,14 @@ A(f'1. **Direction `?` ({stats["?"]} packets).** No send or receive call-site ev
   'on a declared packet local counts as C2S evidence; a `SerializeHelper::GetFrom` on a declared '
   'packet local counts as S2C evidence. A function that *is* the packet serializer body is never '
   'counted as evidence for it, so IDA type confusion at the call site (`(std::set<int> *)&kEvent`, '
-  '`(KSerializer *)&g`, …) no longer hides the packet. '
+  '`(KSerializer *)&g`, …) no longer hides the packet. The send side of this inference is '
+  'complete: every non-template `SendPacket(` reference in `data/x2.exe.c` is either the '
+  '`KSession::SendPacket(KSession*, KEvent*)` definition, one of the 302 call sites inside its '
+  '`SendPacket<T>` instantiation bodies, or one of the three session-level control sends '
+  '(`OnAcceptConnection`, `SendID`, `Tick` — the handshake and heartbeat of §3.7), so there is no '
+  'hand-rolled path by which this client could send a `KEGS_*` payload without a typed '
+  '`SendPacket<KEGS_X>` instantiation; a missing instantiation is therefore conclusive evidence '
+  'that the client never sends the packet. '
   f'{stats["BOTH"]} packets are marked `BOTH` — the client both builds and parses them '
   '(internal relay, GM tooling, or a shared request/notify struct).')
 A('2. **14 packets without a `SerializeHelper::PutInto` body** (map/set/string-heavy; written '
@@ -1239,6 +1246,32 @@ A('10. **Serializer order is authoritative, and it deviates from declaration ord
     'catalog never indexed a serializer VA for but which are proven present through their '
     'handler/sender call sites (`HANDLER_EVIDENCE`), and 2 dead struct/enum entries with no '
     'serializer at all (`DEAD_PACKETS`). Zero unexplained discrepancies.')
+A('11. **Function and handler names do not identify the payload type.** Every packet attribution '
+    'here — direction included — is inferred from the *type at the serializer call site*, never '
+    'from a function name. Five verified counterexamples show a client event handler whose name '
+    'implies one packet while its `SerializeHelper::GetFrom` call target is another (call targets '
+    'resolved from the disassembly, `file_offset = VA − 0x32830C00`):')
+A('')
+A('| handler name in `x2.exe.c` | handler VA | `GetFrom` target VA | payload actually read |')
+A('|---|---|---|---|')
+for _h, _hva, _tva, _pkt in (
+        ('CX2PetManager::Handler_EGS_CHANGE_PET_NAME_ACK', '32B4B900', '32A51DF0',
+         'KEGS_CREATE_PET_ACK'),
+        ('CX2PartyManager::Handler_EGS_DEFENCE_DUNGEON_GAME_START_NOT', '32B9A740', '32A49170',
+         'KEGS_PARTY_GAME_START_NOT'),
+        ('CX2StatePvPLobby::Handler_EGS_QUICK_JOIN_ACK', '32EF5620', '32A42FA0',
+         'KEGS_JOIN_ROOM_ACK'),
+        ('CX2RidingPetManager::Handler_EGS_UNSUMMON_RIDING_PET_NOT', '32C74230', '32A57D00',
+         'KEGS_SUMMON_RIDING_PET_NOT'),
+        ('CX2Game::Handler_EGS_NPC_UNIT_DIE_ACK', '32B5E6C0', '32A32DB0', 'KPacketOK')):
+    A(f'| `{_h}` | `0x{_hva}` | `0x{_tva}` | `{_pkt}` |')
+A('')
+A('The four non-`KPacketOK` payloads are already catalogued as S2C on type-based evidence, while '
+  'the four packets their handler names suggest correctly stay `?` — nothing in this binary builds '
+  'or parses them. `KPacketOK` and `KEGS_NPC_UNIT_DIE_ACK` do happen to share an identical layout '
+  '(`int m_iOK`), so `CX2Game::Handler_EGS_NPC_UNIT_DIE_ACK` — registered in four vtables — reads '
+  'one int for event `EGS_NPC_UNIT_DIE_ACK`; its label is still left `?` rather than inferred from '
+  'a name that the rows above show to be unreliable.')
 A('')
 
 # ---------------------------------------------------------------- appendix A
