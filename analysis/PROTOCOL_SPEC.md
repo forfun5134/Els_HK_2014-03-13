@@ -22,6 +22,7 @@
 8. [Appendix A — full SERVER_EVENT_ID table](#appendix-a--full-server_event_id-table)
 9. [Appendix B — key function address map](#appendix-b--key-function-address-map)
 10. [Appendix C — tooling and reproduction](#appendix-c--tooling-and-reproduction)
+11. [Appendix D — event dispatch and payload-less events](#appendix-d--event-dispatch-and-payload-less-events)
 
 ---
 
@@ -20224,6 +20225,8 @@ VECTOR<INT64>           ; i32 count, then count × element, in order
 
 The four non-`KPacketOK` payloads are already catalogued as S2C on type-based evidence, while the four packets their handler names suggest correctly stay `?` — nothing in this binary builds or parses them. `KPacketOK` and `KEGS_NPC_UNIT_DIE_ACK` do happen to share an identical layout (`int m_iOK`), so `CX2Game::Handler_EGS_NPC_UNIT_DIE_ACK` — registered in four vtables — reads one int for event `EGS_NPC_UNIT_DIE_ACK`; its label is still left `?` rather than inferred from a name that the rows above show to be unreliable.
 
+An independent channel confirms this. The client's event dispatchers (Appendix D) are keyed by event id, so they say what each *event* carries without regard to names: four of the five rows above are events the client does dispatch, and at every one of those dispatch sites the payload read is the *other* struct — `EGS_QUICK_JOIN_ACK` reads `KEGS_JOIN_ROOM_ACK`, `EGS_CHANGE_PET_NAME_ACK` reads `KEGS_CREATE_PET_ACK`, `EGS_DEFENCE_DUNGEON_GAME_START_NOT` reads `KEGS_PARTY_GAME_START_NOT`, `EGS_UNSUMMON_RIDING_PET_NOT` reads `KEGS_SUMMON_RIDING_PET_NOT` (Appendix D.6). Each of those four structs still has a `SerializeHelper::GetFrom` that no call site reaches, which is exactly why §6 leaves the event name's own struct `?`: the event is received, the struct is unused.
+
 ## Appendix A — full SERVER_EVENT_ID table
 
 `enum SERVER_EVENT_ID : __int32` at `x2.exe.h:42967` — 1305 enumerators, `0x14`–`0x52C` contiguous. Ids `0x0` (heartbeat) and `0x1` (SA handshake) are reserved by the security layer and do not appear in the enum. Prefixes: `EGS_` (game), `ECH_` (chat), `ENX_` (nx/cash), `ELG_` (lg); suffixes `_REQ` (client→server request), `_ACK` (response), `_NOT` (notification). `KEGS_ADMIN_*` = GM commands.
@@ -20722,9 +20725,208 @@ CryptoPP RTTI/name strings (file offsets in `data/x2.exe`): `0xE05660`, `0xE05B9
 | 2. event ids | enum scan of `x2.exe.h:42967` | `analysis/event_id_table.txt` (1,305), `analysis/enum_struct_map.json` |
 | 3. serializers | `analysis/extract3.py` (indexes `//----- (ADDR)` bodies, PutInto/GetFrom/Put<T>/Get<T>, SendPacket call sites) | `analysis/protocol_catalog.json` (772), `analysis/sendpacket_ids.json` |
 | 4. this document | `analysis/render_spec.py` | `analysis/PROTOCOL_SPEC.md`, `analysis/protocol_types.d.ts` |
-| 5. reference codec | `analysis/protocol_ref.py` (stdlib-only: DES, KNC padding, HMAC-MD5, framing, serializer, schema, `encode_packet`/`decode_packet`) | `--self-test` T1–T12 (12/12) |
+| 5. reference codec | `analysis/protocol_ref.py` (stdlib-only: DES, KNC padding, HMAC-MD5, framing, serializer, schema, `encode_packet`/`decode_packet`) | `--self-test` T1–T13 (13/13) |
 | 6. wire-order audit | `analysis/audit_wire_order.py` (first-occurrence member order of all 1,463 located decompiled bodies vs declared layouts; handles first-member whole-object casts; re-checks the HANDLER_EVIDENCE / DEAD_PACKETS tables) | 753 match · 3 known-order · 1 known-exclude · 1 reviewed · 1 get-only · 11 handler-verified · 2 dead · **0 unexplained** |
+| 7. event dispatch | `analysis/extract_dispatch.py` (validates each `switch` as an event dispatcher by requiring the called handler's event id to equal the case label, then reads the payload type at the serializer call site) | `analysis/event_dispatch.json` (1,305 ids → 41 dispatchers, 679 case blocks) |
 
 Reference disassembly: `analysis/text_disasm.txt` (full `objdump -D -b binary -m i386` of `.text`, 0x400–0xC5DB7F; ~195 MB — grep, don't open). PE layout: `.text` RVA `0x1000` raw `0x400` vsize `0xC5D77F`; `.rdata` `0xC5F000`/`0xC5DC00`; `.data` `0xDF5000`/`0xDF3600`; `.rsrc` `0xE22000`/`0xE07000`.
+## Appendix D — event dispatch and payload-less events
+
+§6 is keyed by `KEGS_*` **struct**, so it can only describe events that own a dedicated payload struct. `enum SERVER_EVENT_ID` declares **1,305** event ids; `analysis/extract_dispatch.py` recovers what this client does with each of them from its own `switch` statements and records the result per id in `analysis/event_dispatch.json`.
+
+### D.1 How a `switch` was qualified as an event dispatcher
+
+A `case <const>:` label counts only when the handler it calls agrees on the same event id — `case 0x68u: … Handler_EGS_LEAVE_ROOM_ACK`, with `EGS_LEAVE_ROOM_ACK == 0x68`. **41** of the 67 `*::UIServerEventProc` functions pass that test (at least 2 agreeing blocks, or at least 1 in a function with 3 or more cases); together they hold **679** case blocks. The `UICustomEventProc` family scores zero agreements and is excluded: its case values are UI event codes that merely collide with the id range (`case 0x659a:` sitting beside `Handler_EGS_GET_CONNECTION_UNIT_INFO_REQ`, whose id is `0x120`).
+
+Three extraction rules matter:
+
+* a case block ends at the next `case`, at `default:`, or at the end of the function. Without the `default:` cut, the tail of the function — usually a second, non-switch dispatch path — leaks into the last block and contributes payload types that belong to no event;
+* payload types are taken from the serializer call site (explicit IDA cast, the declared type of the local passed to `GetFrom`, or `KSerializer::Get<T>`) and scanned statement by statement, because IDA often casts the serializer argument itself: `GetFrom((KSerializer *)&v92[0].m_handle.m_uiMagic, (KPacketOK *)&ks.m_tagsEnabled)`;
+* a block that only forwards the raw window message is followed into the handler body (**702** such follows). Handler *names* are never used as the payload type — caveat 11.
+
+### D.2 Dispatchers
+
+| class::function | VA | `x2.exe.c` | cases | agreeing | blocks also calling another event's handler |
+|---|---|---|---|---|---|
+| `CX2State::UIServerEventProc` | `0x329CDEE0` | 506256 | 105 | 41 | 1 |
+| `CX2StateDungeonGame::UIServerEventProc` | `0x32D84540` | 1270199 | 60 | 18 | — |
+| `CX2PartyManager::UIServerEventProc` | `0x32B947D0` | 866974 | 49 | 25 | 1 |
+| `CX2StatePVPGame::UIServerEventProc` | `0x32F0CDD0` | 1583266 | 45 | 14 | 1 |
+| `CX2StatePVPRoom::UIServerEventProc` | `0x32EFFC50` | 1574013 | 36 | 15 | — |
+| `CX2StateBattleField::UIServerEventProc` | `0x32D77E00` | 1261485 | 33 | 13 | — |
+| `CX2StateServerSelect::UIServerEventProc` | `0x32D99C90` | 1287248 | 33 | 26 | — |
+| `CX2SkillTree::UIServerEventProc` | `0x32C3CDD0` | 1001016 | 22 | 16 | — |
+| `CX2Community::UIServerEventProc` | `0x32BAAE90` | 883514 | 21 | 11 | — |
+| `CX2StateDungeonRoom::UIServerEventProc` | `0x32F19E90` | 1593040 | 21 | 3 | — |
+| `CX2UIInventory::UIServerEventProc` | `0x32BD3B60` | 915404 | 19 | 16 | — |
+| `CX2UIPersonalTrade::UIServerEventProc` | `0x331E5D70` | 2115844 | 17 | 8 | — |
+| `CX2PetManager::UIServerEventProc` | `0x32B3E040` | 795103 | 16 | 11 | — |
+| `CX2UIPersonalShop::UIServerEventProc` | `0x32C04520` | 954151 | 15 | 7 | 3 |
+| `CX2GuildManager::UIServerEventProc` | `0x32CFF3E0` | 1162624 | 15 | 14 | — |
+| `CX2RelationshipManager::UIServerEventProc` | `0x32D0F2E0` | 1174841 | 12 | 9 | — |
+| `CX2StateMenu::UIServerEventProc` | `0x32ED0710` | 1537849 | 12 | 2 | 2 |
+| `CX2StateField::UIServerEventProc` | `0x32F28160` | 1603588 | 12 | 7 | — |
+| `CX2PostBox::UIServerEventProc` | `0x32CA85F0` | 1091478 | 11 | 11 | — |
+| `CX2StateDungeonResult::UIServerEventProc` | `0x32F38520` | 1615436 | 10 | 2 | — |
+| `CX2CashShop::UIServerEventProc` | `0x32C8F250` | 1071438 | 8 | 8 | — |
+| `CX2BossRaidManager::UIServerEventProc` | `0x32D92120` | 1281319 | 8 | 4 | — |
+| `CX2UIGuildBoard::UIServerEventProc` | `0x332107C0` | 2149729 | 8 | 7 | 1 |
+| `CX2ChatBox::UIServerEventProc` | `0x329A8960` | 475530 | 7 | 6 | — |
+| `CX2RidingPetManager::UIServerEventProc` | `0x32C6F100` | 1044496 | 7 | 6 | — |
+| `CX2TutorSystem::UIServerEventProc` | `0x32EB93E0` | 1519587 | 7 | 5 | — |
+| `CX2StatePVPResult::UIServerEventProc` | `0x32F2DE40` | 1607856 | 7 | 5 | — |
+| `CX2UIQuestNew::UIServerEventProc` | `0x32CE4810` | 1139745 | 6 | 4 | — |
+| `CX2SecurityPad::UIServerEventProc` | `0x32E7BE20` | 1469474 | 6 | 5 | — |
+| `CX2StatePvPLobby::UIServerEventProc` | `0x32EF3140` | 1564401 | 6 | 5 | 1 |
+| `CX2StateWeddingGame::UIServerEventProc` | `0x32F459C0` | 1625634 | 6 | 5 | 2 |
+| `CX2UIShop::UIServerEventProc` | `0x331F1480` | 2124544 | 6 | 3 | — |
+| `CX2TitleManager::UIServerEventProc` | `0x32D54A50` | 1234847 | 5 | 3 | — |
+| `CX2StateTrainingGame::UIServerEventProc` | `0x32F40DA0` | 1621735 | 5 | 1 | 1 |
+| `CX2PremiumBuffManager::UIServerEventProc` | `0x32D1E200` | 1187457 | 4 | 3 | — |
+| `CX2UIHeroMatch::UIServerEventProc` | `0x331DC450` | 2108138 | 4 | 4 | — |
+| `CX2TFieldGame::UIServerEventProc` | `0x32C1EF20` | 975669 | 3 | 3 | — |
+| `CX2StateCreateUnit::UIServerEventProc` | `0x32EE7850` | 1555246 | 3 | 3 | — |
+| `CX2StateSquareGame::UIServerEventProc` | `0x32F24D90` | 1601390 | 3 | 2 | 1 |
+| `CX2UIQuickSlot::UIServerEventProc` | `0x32F531A0` | 1637225 | 3 | 3 | — |
+| `CX2UIPrivateBank::UIServerEventProc` | `0x3321DD60` | 2160195 | 3 | 1 | — |
+
+The last column is not a contradiction: receiving an ACK and then sending the follow-up request happens in the same block (`case 0x1BE` `EGS_BUY_PERSONAL_SHOP_ITEM_ACK` also calls `Handler_EGS_LEAVE_PERSONAL_SHOP_REQ`). 14 of 679 blocks carry such an extra call.
+
+### D.3 What the wire carries, per event id
+
+| payload class | events | meaning |
+|---|---|---|
+| `own-struct` | 375 | the event's own `KEGS_*` struct, catalogued in §6 |
+| `shared-struct` | 98 | a generic payload with no event of its own: 94 read `KPacketOK` (one `int`), 2 `KQuestAck`, 1 `KPacketReason`, 1 `KTutorialUnitInfo` |
+| `aliased-struct` | 35 | another event's `KEGS_*` struct is read instead — D.4 |
+| `primitive` | 4 | a bare scalar read straight off the wire — D.4 |
+| `empty-packet` | 35 | dispatched, nothing read: the envelope alone carries the event — D.5 |
+| `unread-at-dispatch` | 31 | a catalogued struct exists but no read is reachable from the dispatch site (IDA renamed the handler, or the call goes through a vtable slot) |
+| `not-dispatched` | 727 | no validated dispatch site in this client |
+
+### D.4 Events whose payload is not their own struct
+
+These are the cases a struct-keyed catalog cannot express: the event id and the payload type disagree. One struct can serve several events — `KEGS_JOIN_ROOM_NOT` is read for 3 event ids; `KEGS_JOIN_ROOM_ACK` is read for 2 event ids; `KEGS_SEARCH_UNIT_ACK` is read for 2 event ids — and a single event can be answered with the request struct it belongs to (`EGS_PARTY_CHANGE_DUNGEON_NOT` reads `KEGS_PARTY_CHANGE_DUNGEON_REQ`).
+
+| event id | event | §6 struct for this event | payload actually read |
+|---|---|---|---|
+| `0x0066` | `EGS_QUICK_JOIN_ACK` | `KEGS_QUICK_JOIN_ACK` | `KEGS_JOIN_ROOM_ACK` |
+| `0x00e6` | `EGS_NOTIFY_MSG_NOT` | `—` | `KEGS_NOTIFY_MSG_REQ` |
+| `0x0121` | `EGS_GET_CONNECTION_UNIT_INFO_ACK` | `—` | `KEGS_SEARCH_UNIT_ACK` |
+| `0x014d` | `EGS_PARTY_CHANGE_DUNGEON_NOT` | `—` | `KEGS_PARTY_CHANGE_DUNGEON_REQ` |
+| `0x016c` | `EGS_DEL_BLACKLIST_USER_ACK` | `—` | `KEGS_NEW_BLACKLIST_USER_ACK` |
+| `0x0194` | `EGS_REPAIR_ITEM_NOT` | `—` | `KEGS_CHANGE_EQUIPPED_ITEM_IN_SQUARE_NOT` |
+| `0x01e5` | `EGS_RENEWAL_LETTER_ACK` | `—` | `KEGS_NEW_POST_LETTER_INFO_NOT` |
+| `0x01ec` | `EGS_PRESENT_CASH_ITEM_ACK` | `—` | `KEGS_BUY_CASH_ITEM_ACK` |
+| `0x0206` | `EGS_GET_PURCHASED_PACKAGE_CASH_ITEM_ACK` | `—` | `KEGS_GET_PURCHASED_CASH_ITEM_ACK` |
+| `0x021e` | `EGS_DEL_POST_BLACK_LIST_ACK` | `—` | `KEGS_NEW_POST_BLACK_LIST_ACK` |
+| `0x0228` | `EGS_ADMIN_GET_TITLE_CHEAT_ACK` | `—` | `KEGS_ADMIN_CHANGE_UNIT_CLASS_ACK` |
+| `0x027e` | `EGS_UNSEAL_ITEM_ACK` | `—` | `KEGS_SEAL_ITEM_ACK` |
+| `0x028e` | `EGS_JOIN_GUILD_SUCCESS_NOT` | `—` | `KEGS_GUILD_INFO_NOT` |
+| `0x02ca` | `EGS_MODIFY_REG_GUILD_AD_ACK` | `—` | `KEGS_REGISTRATION_GUILD_AD_ACK` |
+| `0x02ff` | `EGS_CHANGE_PET_NAME_ACK` | `KEGS_CHANGE_PET_NAME_ACK` | `KEGS_CREATE_PET_ACK` |
+| `0x030b` | `EGS_WORLD_TRIGGER_RELOCATION_NOT` | `—` | `KEGS_WORLD_TRIGGER_RELOCATION_REQ` |
+| `0x0318` | `EGS_CREATE_PSHOP_AGENCY_ACK` | `—` | `KEGS_CREATE_PERSONAL_SHOP_ACK` |
+| `0x031b` | `EGS_REG_PSHOP_AGENCY_ITEM_ACK` | `—` | `KEGS_REG_PERSONAL_SHOP_ITEM_ACK` |
+| `0x0340` | `EGS_PVP_PARTY_CHANGE_MATCH_INFO_NOT` | `—` | `KEGS_PVP_PARTY_CHANGE_MATCH_INFO_REQ` |
+| `0x036e` | `EGS_CHANGE_PVP_ITEM_POS_NOT` | `—` | `KEGS_CHANGE_PVP_ITEM_POS_REQ` |
+| `0x0373` | `EGS_JOIN_BATTLE_FIELD_NOT` | `—` | `KEGS_JOIN_ROOM_NOT` |
+| `0x03c5` | `EGS_ADMIN_NOTIFY_HERO_PVP_USER_NOT` | `—` | `KEGS_ADMIN_NOTIFY_HERO_PVP_USER_REQ` |
+| `0x03d7` | `EGS_SYNC_BATTLE_FIELD_DAMAGED_MAP_NOT` | `—` | `KEGS_BATTLE_FIELD_NPC_DAMAGED_MAP_ACK` |
+| `0x03ea` | `EGS_ADMIN_HERO_PVP_USER_ADD_ACK` | `—` | `KEGS_ADMIN_HERO_PVP_USER_ADD_REQ` |
+| `0x03ec` | `EGS_ADMIN_HERO_PVP_USER_REMOVE_ACK` | `—` | `KEGS_ADMIN_HERO_PVP_USER_ADD_REQ` |
+| `0x03ef` | `EGS_DEFENCE_DUNGEON_GAME_START_NOT` | `KEGS_DEFENCE_DUNGEON_GAME_START_NOT` | `KEGS_PARTY_GAME_START_NOT` |
+| `0x0412` | `EGS_JOIN_WEDDING_HALL_NOT` | `—` | `KEGS_JOIN_ROOM_NOT` |
+| `0x041f` | `EGS_START_WEDDING_AGREE_NOT` | `—` | `KEGS_START_WEDDING_ASK_ACK` |
+| `0x0422` | `EGS_CHANGE_LOVE_WORD_ACK` | `—` | `KEGS_COUPLE_PROPOSE_ACK` |
+| `0x042d` | `EGS_UNSUMMON_RIDING_PET_NOT` | `KEGS_UNSUMMON_RIDING_PET_NOT` | `KEGS_SUMMON_RIDING_PET_NOT` |
+| `0x047e` | `EGS_GET_NEXT_SKILL_PAGE_ED_ACK` | `—` | `KEGS_GET_NEXT_BANK_ED_ACK` |
+| `0x048a` | `EGS_ENTRY_POINT_CHECK_NICK_NAME_ACK` | `—` | `KEGS_CHECK_NICK_NAME_ACK` |
+| `0x04a2` | `EGS_BILL_GET_PURCHASED_CASH_ITEM_ACK` | `—` | `KEGS_GET_PURCHASED_CASH_ITEM_ACK` |
+| `0x04d2` | `EGS_ADVERTISEMENT_EVENT_INFO_NOT` | `—` | `KEGS_TIME_EVENT_INFO_NOT` |
+| `0x0513` | `EGS_CHECK_POWER_RESULT_NOT` | `—` | `KEGS_UPDATE_CHECK_POWER_NOT` |
+| `0x00a0` | `EGS_REMAINING_PLAY_TIME_NOT` | `—` | `float` (bare scalar) |
+| `0x02b9` | `EGS_CHANGE_PVP_ITEMMODE_NOT` | `—` | `bool` (bare scalar) |
+| `0x0337` | `EGS_PARTY_CHANGE_CHECK_MIN_LEVEL_NOT` | `—` | `bool` (bare scalar) |
+| `0x03cf` | `EGS_SUPPORT_MATERIAL_EVENT_TIME_ACK` | `—` | `bool` (bare scalar) |
+
+### D.5 Empty-packet events
+
+Dispatched, and nothing is read from the payload: the block acts on the fact of the event alone (`EGS_BAN_USER_NOT` calls `SetBan(true)`, `EGS_START_REWARD_BOX_SELECT_NOT` sets a flag, `EGS_USER_UNIT_RE_BIRTH_POS_ACK` only drops the queued packet). The server may still write fields here; this client does not read them.
+
+| event id | event | states dispatching it |
+|---|---|---|
+| `0x0072` | `EGS_BAN_USER_NOT` | 4 |
+| `0x0097` | `EGS_GAME_LOADING_ALL_UNIT_OK_NOT` | 2 |
+| `0x00a1` | `EGS_PLAY_TIME_OUT_NOT` | 3 |
+| `0x00a6` | `EGS_USER_UNIT_RE_BIRTH_POS_ACK` | 1 |
+| `0x00d0` | `EGS_START_REWARD_BOX_SELECT_ACK` | 1 |
+| `0x00d1` | `EGS_START_REWARD_BOX_SELECT_NOT` | 1 |
+| `0x00d7` | `EGS_CHANGE_DUNGEON_DIFFICULTY_NOT` | 1 |
+| `0x00ea` | `EGS_CLIENT_QUIT_ACK` | 1 |
+| `0x010e` | `EGS_GAME_LOADING_TIME_OUT_NOT` | 2 |
+| `0x0136` | `EGS_EXPIRE_SKILL_SLOT_NOT` | 1 |
+| `0x0159` | `EGS_PARTY_BAN_USER_NOT` | 1 |
+| `0x015c` | `EGS_PARTY_CHANGE_GET_ITEM_TYPE_NOT` | 1 |
+| `0x015f` | `EGS_PARTY_CHANGE_NUM_OF_PER_NOT` | 1 |
+| `0x018d` | `EGS_OFFER_TRADE_NOT` | 1 |
+| `0x0190` | `EGS_APPROVE_TRADE_NOT` | 1 |
+| `0x01c0` | `EGS_UPDATE_PERSONAL_SHOP_ITEM_INFO_NOT` | 1 |
+| `0x01fa` | `EGS_CASH_PRODUCT_INFO_CHANGED_NOT` | 1 |
+| `0x0201` | `EGS_GUEST_USER_LIMIT_LEVEL_NOT` | 1 |
+| `0x020d` | `EGS_NEW_RECORD_RANKING_SUCCESS_NOT` | 1 |
+| `0x0240` | `EGS_DISCONNECT_FOR_SERVER_SELECT_ACK` | 1 |
+| `0x0242` | `EGS_DISCONNECT_FOR_CHANNEL_CHANGE_ACK` | 1 |
+| `0x0244` | `ECH_DISCONNECT_ACK` | 1 |
+| `0x0247` | `EGS_DELETE_NICK_NAME_SUCCESS_NOT` | 1 |
+| `0x02a4` | `EGS_TRAFFIC_ATTACKER_NOT` | 1 |
+| `0x02bc` | `EGS_CLEAR_TEMP_INVENTORY_NOT` | 1 |
+| `0x0339` | `EGS_COME_BACK_USER_NOT` | 1 |
+| `0x040e` | `EGS_CALL_MY_LOVER_AGREE_RESULT_NOT` | 1 |
+| `0x041d` | `EGS_START_WEDDING_ASK_REQ` | 1 |
+| `0x043a` | `EGS_ENTER_DEFENCE_DUNGEON_POPUP_NOT` | 1 |
+| `0x043c` | `EGS_LEAVE_ROOM_BEFORE_DEFENCE_DUNGEON_START_NOT` | 1 |
+| `0x0441` | `EGS_DUNGEON_KILLALLNPC_CHECK_NOT` | 1 |
+| `0x0463` | `EGS_BOSS_FIELD_CLOSE_PROCESS_NOT` | 1 |
+| `0x0464` | `EGS_BOSS_FIELD_RETURN_PROCESS_NOT` | 1 |
+| `0x04c4` | `ECH_GET_SERVERGROUP_LIST_NOT` | 1 |
+| `0x04d0` | `EGS_SHARE_BANK_UPDATE_OK_NOT` | 1 |
+
+### D.6 Coverage, and an independent check on the §6 directions
+
+| | events |
+|---|---|
+| event ids declared | 1,305 |
+| with a catalogued `KEGS_*` struct | 769 |
+| dispatched by this client | 578 |
+| dispatched **and** catalogued | 407 |
+| **dispatched but not catalogued** | **171** |
+| catalogued but not dispatched | 362 |
+
+The 171 dispatched-but-uncatalogued events are new protocol surface: 97 `shared-struct`, 35 `empty-packet`, 31 `aliased-struct`, 4 `primitive`, 4 `own-struct`.
+
+Cross-tabulating that result against the §6 direction labels is an independent check on them:
+
+| §6 direction | dispatched | not dispatched |
+|---|---|---|
+| `C2S` | 0 | 276 |
+| `S2C` | 397 | 31 |
+| `BOTH` | 5 | 9 |
+| `?` | 5 | 46 |
+
+All 276 C2S packets are absent from the dispatch tables, as a client-built packet must be. 397 of 428 S2C packets are dispatched; the 31 that are not have a serializer but no handler — the client ships the struct for packets it never acts on.
+
+The 5 dispatched `?` packets are exactly the five handler-name counterexamples of caveat 11, and the dispatcher channel explains them from the other side:
+
+| event id | event | §6 struct | what the dispatch site reads |
+|---|---|---|---|
+| `0x0066` | `EGS_QUICK_JOIN_ACK` | `KEGS_QUICK_JOIN_ACK` | `KEGS_JOIN_ROOM_ACK` |
+| `0x00b5` | `EGS_NPC_UNIT_DIE_ACK` | `KEGS_NPC_UNIT_DIE_ACK` | no read reachable from the dispatch site |
+| `0x02ff` | `EGS_CHANGE_PET_NAME_ACK` | `KEGS_CHANGE_PET_NAME_ACK` | `KEGS_CREATE_PET_ACK` |
+| `0x03ef` | `EGS_DEFENCE_DUNGEON_GAME_START_NOT` | `KEGS_DEFENCE_DUNGEON_GAME_START_NOT` | `KEGS_PARTY_GAME_START_NOT` |
+| `0x042d` | `EGS_UNSUMMON_RIDING_PET_NOT` | `KEGS_UNSUMMON_RIDING_PET_NOT` | `KEGS_SUMMON_RIDING_PET_NOT` |
+
+Each of those five structs has a `SerializeHelper::GetFrom` in the binary that no call site reaches, which is why §6 leaves them `?`. The event *is* received; the struct is what goes unused, so `?` stays the correct label for the struct. The other 49 `?` packets have neither a send site nor a dispatch site: 46 are not dispatched and 3 carry no event id at all (`KEGS_JOIN_PARTY_INVITE_DENY_NOT`, `KEGS_PVP_KILL_DIE_INFO_NOT`, `KEGS_RELEASE_PET_REQ`).
+
 
 *Supervised static reverse engineering for interoperability/research purposes. Generated 2026-12-03.*

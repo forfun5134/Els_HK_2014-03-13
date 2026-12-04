@@ -1413,6 +1413,71 @@ def self_test(verbose=True):
             f'{res["n_hard"]} hard findings: {res["hard_names"][:3]}'
     check('T12 decompiled-body wire-order audit (772 packets vs x2.exe.c)', _t12)
 
+    # --- T13 event-dispatch table invariants ----------------------------------
+    def _t13():
+        import os
+        here = os.path.dirname(os.path.abspath(__file__))
+        path = os.path.join(here, 'event_dispatch.json')
+        if not os.path.exists(path):
+            if verbose:
+                print('        (analysis/event_dispatch.json not present — check skipped)')
+            return
+        d = json.load(open(path, encoding='utf-8'))
+        ev = d['events']
+        cat = json.load(open(os.path.join(here, 'protocol_catalog.json'), encoding='utf-8'))
+        cats = {hex(v['event_id']): k for k, v in cat.items() if v.get('event_id') is not None}
+        dirs = {hex(v['event_id']): v['direction'] for v in cat.values()
+                if v.get('event_id') is not None}
+        ids = {}
+        for line in open(os.path.join(here, 'event_id_table.txt'), encoding='utf-8'):
+            p = line.rstrip('\n').split('\t')
+            if len(p) >= 3:
+                ids[int(p[1], 16)] = p[2].strip()
+        # 1. the table covers exactly the declared event ids, and nothing else
+        assert set(ev) == {hex(i) for i in ids}, 'event id set mismatch'
+        assert all(ev[hex(i)]['name'] == n for i, n in ids.items()), 'event name mismatch'
+        # 2. payload classes are exhaustive and mutually exclusive
+        known = {'own-struct', 'shared-struct', 'aliased-struct', 'primitive',
+                 'empty-packet', 'unread-at-dispatch', 'not-dispatched'}
+        assert all(v['payload_class'] in known for v in ev.values()), 'unknown payload class'
+        # 3. `dispatched` agrees with the recorded dispatch sites
+        assert all((len(v['dispatch_sites']) > 0) == v['dispatched'] for v in ev.values()), \
+            'dispatched flag disagrees with dispatch_sites'
+        assert all(v['dispatch_sites'] for v in ev.values() if v['dispatched']), \
+            'dispatched event without a site'
+        # 4. class implies the payload shape
+        for v in ev.values():
+            c = v['payload_class']
+            if c in ('empty-packet', 'unread-at-dispatch', 'not-dispatched'):
+                assert not v['payload_types'], f'{c} must not carry a payload type'
+                assert v['payload_type'] is None, f'{c} must not carry a payload type'
+            elif c in ('own-struct', 'shared-struct', 'aliased-struct', 'primitive'):
+                assert v['payload_type'], f'{c} needs a payload type'
+        # 5. own-struct really is the struct that belongs to that event: either
+        #    the catalogued KEGS_* packet, or the same-named struct in another
+        #    namespace (chat/cash/lg events have no KEGS_ entry).
+        for eid, v in ev.items():
+            if v['payload_class'] != 'own-struct':
+                continue
+            pkt = cats.get(eid)
+            assert v['payload_type'] in (pkt, 'K' + v['name']), \
+                f'own-struct {eid}: {v["payload_type"]} not the event\'s own struct ({pkt})'
+        # 6. a client-built packet is never dispatched: every C2S event is absent
+        c2s = {k for k, v in dirs.items() if v == 'C2S'}
+        bad = [k for k in c2s if ev.get(k, {}).get('dispatched')]
+        assert not bad, f'C2S packets found dispatched: {bad[:3]}'
+        # 7. every dispatcher was validated by an agreeing handler call
+        assert d['dispatchers'], 'no dispatchers recorded'
+        for x in d['dispatchers']:
+            assert x['agree'] >= 1, f'dispatcher {x["va"]} has no agreeing block'
+        if verbose:
+            n = collections.Counter(v['payload_class'] for v in ev.values())
+            print('        dispatch: ' + ', '.join(f'{k} {v}' for k, v in sorted(n.items())))
+            print(f'        dispatchers {len(d["dispatchers"])}, '
+                  f'case blocks {sum(x["cases"] for x in d["dispatchers"])}, '
+                  f'handler follows {d.get("handler_follows", 0)}')
+    check('T13 event-dispatch table invariants (1,305 event ids)', _t13)
+
     npass = sum(1 for _, ok, _ in results if ok)
     if verbose:
         print(f'\n{ npass}/{len(results)} checks passed')

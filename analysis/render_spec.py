@@ -13,6 +13,7 @@ import json, pickle, re, hashlib, collections, datetime
 OUT = 'analysis'
 
 CAT = json.load(open(f'{OUT}/protocol_catalog.json'))
+DISPATCH = json.load(open(f'{OUT}/event_dispatch.json'))
 STRUCTS = pickle.load(open(f'{OUT}/structs.pkl','rb'))
 EVENT_ROWS = [l.strip().split('\t') for l in open(f'{OUT}/event_id_table.txt') if l.strip()]
 H = open('data/x2.exe.h', encoding='utf-8', errors='replace').read()
@@ -779,6 +780,7 @@ A('7. [Caveats and known gaps](#7-caveats-and-known-gaps)')
 A('8. [Appendix A — full SERVER_EVENT_ID table](#appendix-a--full-server_event_id-table)')
 A('9. [Appendix B — key function address map](#appendix-b--key-function-address-map)')
 A('10. [Appendix C — tooling and reproduction](#appendix-c--tooling-and-reproduction)')
+A('11. [Appendix D — event dispatch and payload-less events](#appendix-d--event-dispatch-and-payload-less-events)')
 A('')
 A('---')
 A('')
@@ -1273,6 +1275,16 @@ A('The four non-`KPacketOK` payloads are already catalogued as S2C on type-based
   'one int for event `EGS_NPC_UNIT_DIE_ACK`; its label is still left `?` rather than inferred from '
   'a name that the rows above show to be unreliable.')
 A('')
+A('An independent channel confirms this. The client\'s event dispatchers (Appendix D) are keyed by '
+  'event id, so they say what each *event* carries without regard to names: four of the five rows '
+  'above are events the client does dispatch, and at every one of those dispatch sites the payload '
+  'read is the *other* struct — `EGS_QUICK_JOIN_ACK` reads `KEGS_JOIN_ROOM_ACK`, '
+  '`EGS_CHANGE_PET_NAME_ACK` reads `KEGS_CREATE_PET_ACK`, '
+  '`EGS_DEFENCE_DUNGEON_GAME_START_NOT` reads `KEGS_PARTY_GAME_START_NOT`, '
+  '`EGS_UNSUMMON_RIDING_PET_NOT` reads `KEGS_SUMMON_RIDING_PET_NOT` (Appendix D.6). Each of those '
+  'four structs still has a `SerializeHelper::GetFrom` that no call site reaches, which is exactly '
+  'why §6 leaves the event name\'s own struct `?`: the event is received, the struct is unused.')
+A('')
 
 # ---------------------------------------------------------------- appendix A
 A('## Appendix A — full SERVER_EVENT_ID table')
@@ -1367,13 +1379,183 @@ A('| 1. struct layouts | `analysis/extract_protocols.py` (parses `x2.exe.h`) | `
 A('| 2. event ids | enum scan of `x2.exe.h:42967` | `analysis/event_id_table.txt` (1,305), `analysis/enum_struct_map.json` |')
 A('| 3. serializers | `analysis/extract3.py` (indexes `//----- (ADDR)` bodies, PutInto/GetFrom/Put<T>/Get<T>, SendPacket call sites) | `analysis/protocol_catalog.json` (772), `analysis/sendpacket_ids.json` |')
 A('| 4. this document | `analysis/render_spec.py` | `analysis/PROTOCOL_SPEC.md`, `analysis/protocol_types.d.ts` |')
-A('| 5. reference codec | `analysis/protocol_ref.py` (stdlib-only: DES, KNC padding, HMAC-MD5, framing, serializer, schema, `encode_packet`/`decode_packet`) | `--self-test` T1–T12 (12/12) |')
+A('| 5. reference codec | `analysis/protocol_ref.py` (stdlib-only: DES, KNC padding, HMAC-MD5, framing, serializer, schema, `encode_packet`/`decode_packet`) | `--self-test` T1–T13 (13/13) |')
 A('| 6. wire-order audit | `analysis/audit_wire_order.py` (first-occurrence member order of all 1,463 located decompiled bodies vs declared layouts; handles first-member whole-object casts; re-checks the HANDLER_EVIDENCE / DEAD_PACKETS tables) | 753 match · 3 known-order · 1 known-exclude · 1 reviewed · 1 get-only · 11 handler-verified · 2 dead · **0 unexplained** |')
+A('| 7. event dispatch | `analysis/extract_dispatch.py` (validates each `switch` as an event dispatcher by requiring the called handler\'s event id to equal the case label, then reads the payload type at the serializer call site) | `analysis/event_dispatch.json` (1,305 ids → 41 dispatchers, 679 case blocks) |')
 A('')
 A('Reference disassembly: `analysis/text_disasm.txt` (full `objdump -D -b binary -m i386` of '
   '`.text`, 0x400–0xC5DB7F; ~195 MB — grep, don\'t open). PE layout: `.text` RVA `0x1000` '
   'raw `0x400` vsize `0xC5D77F`; `.rdata` `0xC5F000`/`0xC5DC00`; `.data` `0xDF5000`/`0xDF3600`; '
   '`.rsrc` `0xE22000`/`0xE07000`.')
+# ---------------------------------------------------------------- appendix D
+EV = DISPATCH['events']
+BY_ID = {v['event_id']: k for k, v in CAT.items() if v.get('event_id') is not None}
+CAT_IDS = set(BY_ID)
+DISP_IDS = {int(k, 16) for k, v in EV.items() if v['dispatched']}
+CLS = collections.Counter(v['payload_class'] for v in EV.values())
+DIRX = collections.Counter()
+for _eid, _pkt in BY_ID.items():
+    DIRX[(CAT[_pkt]['direction'], _eid in DISP_IDS)] += 1
+
+
+def _sorted(cls):
+    return sorted(((int(k, 16), k, v) for k, v in EV.items() if v['payload_class'] == cls))
+
+
+A('## Appendix D — event dispatch and payload-less events')
+A('')
+A('§6 is keyed by `KEGS_*` **struct**, so it can only describe events that own a dedicated '
+  'payload struct. `enum SERVER_EVENT_ID` declares **{:,}** event ids; `analysis/extract_dispatch.py` '
+  'recovers what this client does with each of them from its own `switch` statements and records '
+  'the result per id in `analysis/event_dispatch.json`.'.format(len(EV)))
+A('')
+A('### D.1 How a `switch` was qualified as an event dispatcher')
+A('')
+A('A `case <const>:` label counts only when the handler it calls agrees on the same event id — '
+  '`case 0x68u: … Handler_EGS_LEAVE_ROOM_ACK`, with `EGS_LEAVE_ROOM_ACK == 0x68`. '
+  '**{0}** of the 67 `*::UIServerEventProc` functions pass that test (at least 2 agreeing blocks, '
+  'or at least 1 in a function with 3 or more cases); together they hold **{1}** case blocks. '
+  'The `UICustomEventProc` family scores zero agreements and is excluded: its case values are UI '
+  'event codes that merely collide with the id range (`case 0x659a:` sitting beside '
+  '`Handler_EGS_GET_CONNECTION_UNIT_INFO_REQ`, whose id is `0x120`).'.format(
+      len(DISPATCH['dispatchers']), sum(d['cases'] for d in DISPATCH['dispatchers'])))
+A('')
+A('Three extraction rules matter:')
+A('')
+A('* a case block ends at the next `case`, at `default:`, or at the end of the function. Without '
+  'the `default:` cut, the tail of the function — usually a second, non-switch dispatch path — '
+  'leaks into the last block and contributes payload types that belong to no event;')
+A('* payload types are taken from the serializer call site (explicit IDA cast, the declared type '
+  'of the local passed to `GetFrom`, or `KSerializer::Get<T>`) and scanned statement by statement, '
+  'because IDA often casts the serializer argument itself: '
+  '`GetFrom((KSerializer *)&v92[0].m_handle.m_uiMagic, (KPacketOK *)&ks.m_tagsEnabled)`;')
+A('* a block that only forwards the raw window message is followed into the handler body '
+  '(**{0}** such follows). Handler *names* are never used as the payload type — caveat 11.'.format(
+      DISPATCH['handler_follows']))
+A('')
+A('### D.2 Dispatchers')
+A('')
+A('| class::function | VA | `x2.exe.c` | cases | agreeing | blocks also calling another event\'s handler |')
+A('|---|---|---|---|---|---|')
+for _d in sorted(DISPATCH['dispatchers'], key=lambda d: -d['cases']):
+    A('| `{0}::{1}` | `{2}` | {3} | {4} | {5} | {6} |'.format(
+        _d['cls'], _d['fn'], _d['va'], _d['line'], _d['cases'], _d['agree'], _d['disagree'] or '—'))
+A('')
+A('The last column is not a contradiction: receiving an ACK and then sending the follow-up request '
+  'happens in the same block (`case 0x1BE` `EGS_BUY_PERSONAL_SHOP_ITEM_ACK` also calls '
+  '`Handler_EGS_LEAVE_PERSONAL_SHOP_REQ`). '
+  '{0} of {1} blocks carry such an extra call.'.format(
+      sum(d['disagree'] for d in DISPATCH['dispatchers']),
+      sum(d['cases'] for d in DISPATCH['dispatchers'])))
+A('')
+A('### D.3 What the wire carries, per event id')
+A('')
+A('| payload class | events | meaning |')
+A('|---|---|---|')
+A('| `own-struct` | {0} | the event\'s own `KEGS_*` struct, catalogued in §6 |'.format(CLS['own-struct']))
+A('| `shared-struct` | {0} | a generic payload with no event of its own: {1} read `KPacketOK` '
+  '(one `int`), 2 `KQuestAck`, 1 `KPacketReason`, 1 `KTutorialUnitInfo` |'.format(
+      CLS['shared-struct'],
+      sum(1 for v in EV.values() if v['payload_class'] == 'shared-struct'
+          and v['payload_type'] == 'KPacketOK')))
+A('| `aliased-struct` | {0} | another event\'s `KEGS_*` struct is read instead — D.4 |'.format(
+      CLS['aliased-struct']))
+A('| `primitive` | {0} | a bare scalar read straight off the wire — D.4 |'.format(CLS['primitive']))
+A('| `empty-packet` | {0} | dispatched, nothing read: the envelope alone carries the event — D.5 |'.format(
+      CLS['empty-packet']))
+A('| `unread-at-dispatch` | {0} | a catalogued struct exists but no read is reachable from the '
+  'dispatch site (IDA renamed the handler, or the call goes through a vtable slot) |'.format(
+      CLS['unread-at-dispatch']))
+A('| `not-dispatched` | {0} | no validated dispatch site in this client |'.format(CLS['not-dispatched']))
+A('')
+A('### D.4 Events whose payload is not their own struct')
+A('')
+_mult = collections.Counter(v['payload_type'] for v in EV.values()
+                            if v['payload_class'] in ('aliased-struct', 'own-struct')
+                            and v['payload_type'])
+_top = [t for t, n in _mult.most_common(3) if n > 1]
+A('These are the cases a struct-keyed catalog cannot express: the event id and the payload type '
+  'disagree. One struct can serve several events — '
+  + '; '.join('`{0}` is read for {1} event ids'.format(_t, _mult[_t]) for _t in _top)
+  + ' — and a single event can be answered with the request struct it belongs to '
+    '(`EGS_PARTY_CHANGE_DUNGEON_NOT` reads `KEGS_PARTY_CHANGE_DUNGEON_REQ`).')
+A('')
+A('| event id | event | §6 struct for this event | payload actually read |')
+A('|---|---|---|---|')
+for _eid, _k, _v in _sorted('aliased-struct'):
+    A('| `{0:#06x}` | `{1}` | `{2}` | `{3}` |'.format(
+        _eid, _v['name'], _v['catalog_packet'] or '—', _v['payload_type']))
+for _eid, _k, _v in _sorted('primitive'):
+    A('| `{0:#06x}` | `{1}` | `{2}` | `{3}` (bare scalar) |'.format(
+        _eid, _v['name'], _v['catalog_packet'] or '—', _v['payload_type']))
+A('')
+A('### D.5 Empty-packet events')
+A('')
+A('Dispatched, and nothing is read from the payload: the block acts on the fact of the event '
+  'alone (`EGS_BAN_USER_NOT` calls `SetBan(true)`, `EGS_START_REWARD_BOX_SELECT_NOT` sets a flag, '
+  '`EGS_USER_UNIT_RE_BIRTH_POS_ACK` only drops the queued packet). The server may still write '
+  'fields here; this client does not read them.')
+A('')
+A('| event id | event | states dispatching it |')
+A('|---|---|---|')
+for _eid, _k, _v in _sorted('empty-packet'):
+    A('| `{0:#06x}` | `{1}` | {2} |'.format(_eid, _v['name'], len(_v['dispatch_sites'])))
+A('')
+A('### D.6 Coverage, and an independent check on the §6 directions')
+A('')
+A('| | events |')
+A('|---|---|')
+A('| event ids declared | {0:,} |'.format(len(EV)))
+A('| with a catalogued `KEGS_*` struct | {0} |'.format(len(CAT_IDS)))
+A('| dispatched by this client | {0} |'.format(len(DISP_IDS)))
+A('| dispatched **and** catalogued | {0} |'.format(len(DISP_IDS & CAT_IDS)))
+A('| **dispatched but not catalogued** | **{0}** |'.format(len(DISP_IDS - CAT_IDS)))
+A('| catalogued but not dispatched | {0} |'.format(len(CAT_IDS - DISP_IDS)))
+A('')
+_new = collections.Counter(EV[hex(e)]['payload_class'] for e in DISP_IDS - CAT_IDS)
+A('The {0} dispatched-but-uncatalogued events are new protocol surface: {1} `shared-struct`, '
+  '{2} `empty-packet`, {3} `aliased-struct`, {4} `primitive`, {5} `own-struct`.'.format(
+      len(DISP_IDS - CAT_IDS), _new['shared-struct'], _new['empty-packet'],
+      _new['aliased-struct'], _new['primitive'], _new['own-struct']))
+A('')
+A('Cross-tabulating that result against the §6 direction labels is an independent check on them:')
+A('')
+A('| §6 direction | dispatched | not dispatched |')
+A('|---|---|---|')
+for _dirn in ('C2S', 'S2C', 'BOTH', '?'):
+    A('| `{0}` | {1} | {2} |'.format(_dirn, DIRX[(_dirn, True)], DIRX[(_dirn, False)]))
+A('')
+A('All {0} C2S packets are absent from the dispatch tables, as a client-built packet must be. '
+  '{1} of {2} S2C packets are dispatched; the {3} that are not have a serializer but no handler — '
+  'the client ships the struct for packets it never acts on.'.format(
+      DIRX[('C2S', False)], DIRX[('S2C', True)], DIRX[('S2C', True)] + DIRX[('S2C', False)],
+      DIRX[('S2C', False)]))
+A('')
+A('The {0} dispatched `?` packets are exactly the five handler-name counterexamples of caveat 11, '
+  'and the dispatcher channel explains them from the other side:'.format(DIRX[('?', True)]))
+A('')
+A('| event id | event | §6 struct | what the dispatch site reads |')
+A('|---|---|---|---|')
+for _eid, _pkt in sorted(BY_ID.items()):
+    if CAT[_pkt]['direction'] != '?':
+        continue
+    _r = EV[hex(_eid)]
+    if not _r['dispatched']:
+        continue
+    _read = ('`{0}`'.format(_r['payload_type']) if _r['payload_type']
+             else 'no read reachable from the dispatch site')
+    A('| `{0:#06x}` | `{1}` | `{2}` | {3} |'.format(_eid, _r['name'], _pkt, _read))
+A('')
+A('Each of those five structs has a `SerializeHelper::GetFrom` in the binary that no call site '
+  'reaches, which is why §6 leaves them `?`. The event *is* received; the struct is what goes '
+  'unused, so `?` stays the correct label for the struct. The other {0} `?` packets have neither a '
+  'send site nor a dispatch site: {1} are not dispatched and {2} carry no event id at all '
+  '(`KEGS_JOIN_PARTY_INVITE_DENY_NOT`, `KEGS_PVP_KILL_DIE_INFO_NOT`, `KEGS_RELEASE_PET_REQ`).'
+  .format(DIRX[('?', False)] + sum(1 for v in CAT.values() if v.get('event_id') is None),
+          DIRX[('?', False)],
+          sum(1 for v in CAT.values() if v.get('event_id') is None)))
+A('')
+
 A('')
 A('*Supervised static reverse engineering for interoperability/research purposes. '
   'Generated ' + today + '.*')
