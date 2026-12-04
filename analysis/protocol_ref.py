@@ -1406,7 +1406,8 @@ def self_test(verbose=True):
         if verbose:
             print(f'        body audit: {c["MATCH"]} match, {c["KNOWN-ORDER"]} known-order, '
                   f'{c["KNOWN-EXCLUDE"]} known-exclude, {c["GET-ONLY"]} get-only, '
-                  f'{c["REVIEWED"]} reviewed, {c["NO_BODY"]} no-body, '
+                  f'{c["REVIEWED"]} reviewed, {c["HANDLER-VERIFIED"]} '
+                  f'handler-verified, {c["DEAD"]} dead, {c["NO_BODY"]} no-body, '
                   f'{res["n_hard"]} hard findings')
         assert res['n_hard'] == 0, \
             f'{res["n_hard"]} hard findings: {res["hard_names"][:3]}'

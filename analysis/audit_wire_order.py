@@ -47,6 +47,15 @@ Categories
                                                            -> HARD
   BODY-NOT-FOUND     catalog VA has no function marker in x2.exe.c -> HARD
   NO_BODY            no PutInto/GetFrom VA in the catalog
+  HANDLER-VERIFIED   no serializer VA in the catalog, but the packet is read
+                     by its event handler (S2C) or written by its
+                     SendPacket<T> body (C2S), and IDA typed the packet
+                     argument as something else — see HANDLER_EVIDENCE below
+  DEAD               the packet name occurs nowhere in data/x2.exe.c: the
+                     struct exists in x2.exe.h but no serializer, handler or
+                     sender was ever compiled in — see DEAD_PACKETS below
+  EVIDENCE-FAIL      a HANDLER_EVIDENCE / DEAD_PACKETS entry no longer
+                     matches the decompiled text                        -> HARD
 
 Exit code: 0 iff there are no hard findings.  Stdlib only.
 Usage:  python3 -B analysis/audit_wire_order.py
@@ -57,6 +66,7 @@ import os
 import pickle
 import re
 import sys
+import textwrap
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -110,6 +120,120 @@ REVIEWED = {
         'order; 8 are written via confused offset-anchored casts (types match '
         'exactly; see source comment above the entry)',
 }
+
+
+# ---- packets the catalog extractor could not see ----------------------------
+# A catalog entry with no putinto_va/getfrom_va does NOT mean the packet has
+# no serializer.  In every case below the packet is read by its event handler
+# (S2C) or written by its SendPacket<T> instantiation (C2S); IDA typed the
+# packet argument as some other type (`std::set<int>`,
+# `std::allocator<_Tree_node<...>>`, `std::_Tree_val<...>`,
+# `std::_Tree_node<std::pair<...>>`), so no `SerializeHelper::*(KSerializer *,
+# const KEGS_* *)` overload was ever visible to the extractor.  A survey of
+# data/x2.exe.c finds 584 such SerializeHelper definitions whose second
+# parameter is not a `const KEGS_*` — filtering on the packet type alone is
+# simply not a valid way to look for serializers.
+#
+# func_va is the decompiled handler/sender and ser_va the SerializeHelper
+# overload it calls; both were resolved from the direct `e8` call targets in
+# the disassembly of func_va (file offset = VA - 0x32830C00).  check_handler_
+# evidence() re-verifies every entry against the text: both VAs must carry a
+# `//----- (VA)` marker and the func_va body must contain a
+# SerializeHelper::{GetFrom,PutInto} call.  ida_type is the (stale) type IDA
+# shows for the packet argument at the call site.
+HANDLER_EVIDENCE = {
+    'KEGS_CHANGE_RANDOM_QUEST_NOT': dict(
+        func_va='0x329C6E40', side='recv', ser_va='0x32A53A70',
+        ida_type='std::set<int> *',
+        note='ReadAndCheckTag(eTAG_MAP) + GetFrom<int,int,less<int>> = '
+             'm_mapRandomQuestList (map<int,int>), the sole declared member'),
+    'KEGS_CUBE_IN_ITEM_MAPPING_NOT': dict(
+        func_va='0x32BFD610', side='recv', ser_va='0x32A5A660',
+        ida_type='std::allocator<_Tree_node<pair<int,'
+                 'map<int,kRandomItemMappingToInfoClient>>>> *',
+        note='eTAG_MAP + erase-tree + GetRange<pair<int,'
+             'map<int,kRandomItemMappingToInfoClient>>> = m_mapCubeInItemMapping'),
+    'KEGS_ENTRY_POINT_GET_CHANNEL_LIST_ACK': dict(
+        func_va='0x32DB1AA0', side='recv', ser_va='0x32A425C0',
+        ida_type='std::allocator<_Tree_node<pair<int,KChannelInfo>>> *',
+        note='all four declared maps, in declaration order, at obj+0/+8/+16/'
+             '+24: GetRange<pair<int,KChannelInfo>> x2 (Soles, Gaia) then '
+             'KSerializer::Get<map<int,KChannelBonusInfo>> x2'),
+    'KEGS_EXPAND_BANK_SLOT_NOT': dict(
+        func_va='0x32BDC250', side='recv', ser_va='0x32A4F5E0',
+        ida_type='std::set<int> *',
+        note="eTAG_MAP + map<int,int> at obj+0, then KSerializer::Get<int> at "
+             "obj+8 and obj+12 = m_iOK and m_iED: all three declared members "
+             "in declaration order.  The +8/+12 anchors prove the map object "
+             "is 8 bytes in this build (head pointer + inline size), which is "
+             "what the handler's own ._Mypair._Myval2._Myval2._Myhead/_Mysize "
+             "accesses show"),
+    'KEGS_FRIEND_POSITION_UPDATE_NOT': dict(
+        func_va='0x32BB9E80', side='recv', ser_va='0x32A4F450',
+        ida_type='std::_Tree_val<_Tree_simple_types<pair<int,D3DXVECTOR3>>> *',
+        note='eTAG_MAP + GetFrom<__int64,char,less<__int64>> = '
+             'm_mapFriendPosition (map<__int64,char>); IDA\'s '
+             'pair<int,D3DXVECTOR3> view of the same object is stale'),
+    'KEGS_GET_MY_BANK_INFO_ACK': dict(
+        func_va='0x3321DD60', side='recv', ser_va='0x32A4F550',
+        ida_type='std::allocator<_Tree_node<pair<__int64,'
+                 'KInventoryItemInfo>>> *',
+        note='eTAG_MAP + erase-tree + GetRange<pair<__int64,'
+             'KInventoryItemInfo>> = m_mapItem'),
+    'KEGS_GET_WISH_LIST_ACK': dict(
+        func_va='0x32C97440', side='recv', ser_va='0x32A4D3F0',
+        ida_type='std::set<int> *',
+        note='ReadAndCheckTag(eTAG_MAP) + GetFrom<int,int,less<int>> = '
+             'm_mapWishList (map<int,int>), the sole declared member'),
+    'KEGS_UPDATE_AUTO_PARTY_BONUS_INFO_NOT': dict(
+        func_va='0x32BA0490', side='recv', ser_va='0x32A54BA0',
+        ida_type='std::_Tree_val<_Tree_simple_types<pair<int,'
+                 'CKTDGUIDialogHandle>>> *',
+        note='eTAG_MAP + erase-tree + GetRange<pair<int,'
+             'KAutoPartyDungeonBonusInfo>> = m_mapDungeonBonusList'),
+    'KEGS_UPDATE_CODE_EVENT_NOT': dict(
+        func_va='0x329DC690', side='recv', ser_va='0x32A5A380',
+        ida_type='std::set<int> *',
+        note='ReadAndCheckTag(eTAG_MAP) + GetFrom<int,bool,less<int>> = '
+             'm_mapEnableCodeEnum (map<int,bool>), the sole declared member'),
+    'KEGS_UPDATE_DUNGEON_STATUS_NOT': dict(
+        func_va='0x32B9DE80', side='recv', ser_va='0x32A5A340',
+        ida_type='std::set<int> *',
+        note='ReadAndCheckTag(eTAG_MAP) + GetFrom<int,bool,less<int>> = '
+             'm_mapEnableDungeon (map<int,bool>), the sole declared member'),
+    'KEGS_BOSS_FIELD_LOG_NOT': dict(
+        func_va='0x32E50F00', side='send', ser_va='0x32A40440',
+        ida_type='std::_Tree_node<std::pair<__int64,__int64>> *',
+        note='SendPacket<KEGS_BOSS_FIELD_LOG_NOT> body writes '
+             'SerializeHelper::PutInto(&ks, data_) = KSerializer::Put<'
+             'map<__int64,__int64>> twice: m_mapGivenDamage then '
+             'm_mapAttackDamage, in declaration order'),
+    'KEGS_PVP_NPC_UNIT_INFO_TO_SERVER_REQ': dict(
+        func_va='0x32F15CF0', side='send', ser_va='0x32A53960',
+        ida_type='std::_Tree_node<std::pair<__int64,float>> *',
+        note="SendPacket body = KSerializer::Put<map<__int64,float>> = "
+             "m_mapPvpNpcInfo.  The catalog's GetFrom @0x32A53970 (an adjacent "
+             "sibling overload IDA did type as the packet) reads eTAG_MAP + "
+             "GetFrom<__int64,float,less<__int64>> into the same member, so "
+             "both directions agree; the catalog records only the GET side, "
+             "which is why the packet is reported GET-ONLY"),
+}
+
+# Packets that exist only as a struct in x2.exe.h (and, for the first, an id
+# in the SERVER_EVENT_ID enum): the name occurs nowhere in data/x2.exe.c, so
+# there is no serializer, no handler and no sender.  Re-checked at run time by
+# counting occurrences of the packet name in the decompiled text.
+DEAD_PACKETS = {
+    'KEGS_BUFF_SKILL_INFO_CONVEY_NOT':
+        'name occurs nowhere in data/x2.exe.c; only the sibling _REQ variant '
+        'is implemented (PutInto @0x32A3D270 / GetFrom @0x32A3D2F0).  Struct '
+        'declared in x2.exe.h, event id 782 (0x30E) in the enum',
+    'KEGS_JOIN_PARTY_INVITE_DENY_NOT':
+        'name occurs nowhere in data/x2.exe.c and has no event id; struct '
+        'declared in x2.exe.h only',
+}
+
+SER_CALL_RE = re.compile(r'SerializeHelper::(GetFrom|PutInto)\s*\(')
 
 
 def norm_va(va):
@@ -227,27 +351,56 @@ def cast_compatible(cast_fam, decl_fam):
     return True              # WSTR / STR / C: family equality suffices
 
 
-def scan_bodies(targets):
+Scan = collections.namedtuple(
+    'Scan', 'events markers n_markers all_markers bodies probes')
+
+
+def scan_bodies(targets, extra=(), probes=()):
     """One pass over x2.exe.c.
 
-    targets: {va: (packet, kind)}
-    Returns (events, markers, n_markers) where events[va] is a line-ordered
-    list of ('ref', name) / ('cast', family) tuples.
+    targets: {va: (packet, kind)} — serializer bodies, scanned for member refs
+    extra:   {va: packet} — handler / SendPacket bodies, whose whole text is
+             kept so the HANDLER_EVIDENCE table can be re-checked
+    probes:  packet names whose occurrence count in the text is reported
+             (DEAD_PACKETS verification)
+
+    Returns a Scan namedtuple:
+      events[va]  line-ordered ('ref', name) / ('cast', family) tuples
+      markers     target VAs that carry a marker
+      n_markers   total `//----- (VA)` markers in the file
+      all_markers every marker VA in the file (normalized)
+      bodies[va]  the lines of an `extra` body (marker-exclusive)
+      probes[name] occurrence count of a probed name
     """
     events = collections.defaultdict(list)
     markers = set()
+    all_markers = set()
+    bodies = {}
+    probe_hits = collections.Counter()
     n_markers = 0
     cur = None
+    cur_extra = None
+    probes = tuple(probes)
     with open(f'{ROOT}/data/x2.exe.c', encoding='utf-8', errors='replace') as f:
         for lineno, line in enumerate(f, 1):
             m = MARKER_RE.match(line)
             if m:
                 n_markers += 1
                 a = m.group(1).upper()
+                all_markers.add(a)
                 cur = a if a in targets else None
                 if cur:
                     markers.add(cur)
+                cur_extra = a if a in extra else None
+                if cur_extra:
+                    bodies[cur_extra] = []
                 continue
+            if probes:
+                for p in probes:
+                    if p in line:
+                        probe_hits[p] += 1
+            if cur_extra is not None:
+                bodies[cur_extra].append(line)
             if cur is None:
                 continue
             ev = events[cur]
@@ -258,7 +411,44 @@ def scan_bodies(targets):
                 ev.append(('cast', ('?', None, None)))
             for mm in MEMBER_RE.finditer(line):
                 ev.append(('ref', mm.group(1)))
-    return events, markers, n_markers
+    return Scan(events, markers, n_markers, all_markers, bodies, probe_hits)
+
+
+def check_handler_evidence(scan):
+    """Re-verify HANDLER_EVIDENCE and DEAD_PACKETS against the decompiled text.
+
+    Returns (evidence, hard): evidence is a list of (header, note) pairs,
+    hard a list of (packet, message) failures — a recorded entry that no longer
+    matches x2.exe.c is a hard finding, so the table cannot rot silently.
+    """
+    evidence, hard = [], []
+    for name in sorted(HANDLER_EVIDENCE):
+        e = HANDLER_EVIDENCE[name]
+        fva, sva = norm_va(e['func_va']), norm_va(e['ser_va'])
+        if fva not in scan.all_markers:
+            hard.append((name, f"{e['func_va']} has no function marker in "
+                               'x2.exe.c'))
+            continue
+        if not SER_CALL_RE.search(''.join(scan.bodies.get(fva, ()))):
+            hard.append((name, f"{e['func_va']} body contains no "
+                               'SerializeHelper::{GetFrom,PutInto} call'))
+            continue
+        if sva not in scan.all_markers:
+            hard.append((name, f"serializer VA {e['ser_va']} has no function "
+                               'marker in x2.exe.c'))
+            continue
+        evidence.append(
+            (f"{name}  [{e['side']}]  {e['func_va']} -> SerializeHelper::"
+             f"{'GetFrom' if e['side'] == 'recv' else 'PutInto'} @ "
+             f"{e['ser_va']}  (IDA type: {e['ida_type']})", e['note']))
+    for name in sorted(DEAD_PACKETS):
+        n = scan.probes.get(name, 0)
+        if n:
+            hard.append((name, f'packet name occurs {n}x in x2.exe.c — the '
+                               'DEAD_PACKETS entry is stale'))
+        else:
+            evidence.append((f'{name}  [dead]', DEAD_PACKETS[name]))
+    return evidence, hard
 
 
 def normalize_refs(events, first_entry):
@@ -353,7 +543,11 @@ def run_audit():
             va_map.setdefault(va, (name, 'get'))
             first_entry.setdefault(va, entry)
 
-    events, markers, n_markers = scan_bodies(va_map)
+    extra = {norm_va(e['func_va']): name
+             for name, e in HANDLER_EVIDENCE.items()}
+    scan = scan_bodies(va_map, extra=extra, probes=tuple(DEAD_PACKETS))
+    events, markers, n_markers = scan.events, scan.markers, scan.n_markers
+    evidence, ev_hard = check_handler_evidence(scan)
 
     put_refs, get_refs = {}, {}
     for va, (name, kind) in va_map.items():
@@ -382,8 +576,15 @@ def run_audit():
         pr, gr = put_refs.get(name), get_refs.get(name)
 
         if not has_put and not has_get:
-            cats['NO_BODY'] += 1
-            findings.append((name, 'NO_BODY', 'no PutInto/GetFrom VA in catalog'))
+            if name in HANDLER_EVIDENCE:
+                # serialization proven present through the handler / sender
+                cats['HANDLER-VERIFIED'] += 1
+            elif name in DEAD_PACKETS:
+                cats['DEAD'] += 1
+            else:
+                cats['NO_BODY'] += 1
+                findings.append((name, 'NO_BODY',
+                                 'no PutInto/GetFrom VA in catalog'))
             continue
 
         if has_put:
@@ -420,12 +621,18 @@ def run_audit():
                 findings.append((name, 'GET-MISMATCH',
                                  dict(put=p_real, get=g_real)))
 
-    hard = ('NEW-MISORDER', 'GET-MISMATCH', 'GET-ONLY-MISMATCH', 'BODY-NOT-FOUND')
+    for name, msg in ev_hard:
+        cats['EVIDENCE-FAIL'] += 1
+        findings.append((name, 'EVIDENCE-FAIL', msg))
+
+    hard = ('NEW-MISORDER', 'GET-MISMATCH', 'GET-ONLY-MISMATCH',
+            'BODY-NOT-FOUND', 'EVIDENCE-FAIL')
     n_hard = sum(cats.get(k, 0) for k in hard)
     return dict(cats=cats, findings=findings, n_hard=n_hard,
                 hard_names=[n for n, c, _ in findings if c in hard],
                 n_markers=n_markers, n_bodies=len(markers),
                 n_va=len(va_map), n_packets=len(CAT),
+                handler_evidence=evidence,
                 vftable_pkts=vftable_pkts)
 
 
@@ -440,13 +647,23 @@ def main():
     print(f'packets in catalog    : {res["n_packets"]}')
     print()
     order = ('MATCH', 'KNOWN-ORDER', 'KNOWN-EXCLUDE', 'GET-ONLY', 'REVIEWED',
-             'PARTIAL', 'INLINE-FIRST-ONLY', 'UNINFORMATIVE', 'NO_BODY',
+             'HANDLER-VERIFIED', 'DEAD', 'PARTIAL', 'INLINE-FIRST-ONLY',
+             'UNINFORMATIVE', 'NO_BODY',
              'NEW-MISORDER', 'GET-MISMATCH', 'GET-ONLY-MISMATCH',
-             'BODY-NOT-FOUND')
+             'BODY-NOT-FOUND', 'EVIDENCE-FAIL')
     for k in order:
         if cats.get(k):
             print(f'  {k:<20} {cats[k]}')
     print()
+    if res['handler_evidence']:
+        print('handler / sender evidence (serializer VAs the catalog missed, '
+              'plus the enum-only packets):')
+        for header, note in res['handler_evidence']:
+            print(f'  {header}')
+            print(textwrap.fill(note, width=98, initial_indent='      ',
+                                subsequent_indent='      ',
+                                break_long_words=False))
+        print()
     if res['findings']:
         print('non-MATCH entries:')
         for name, cat, info in res['findings']:
@@ -458,6 +675,8 @@ def main():
           f'({res["n_hard"]} hard findings, '
           f'{cats.get("PARTIAL", 0) + cats.get("INLINE-FIRST-ONLY", 0)} partial, '
           f'{cats.get("REVIEWED", 0)} reviewed, '
+          f'{cats.get("HANDLER-VERIFIED", 0)} handler-verified, '
+          f'{cats.get("DEAD", 0)} dead, '
           f'{cats.get("NO_BODY", 0)} no-body)')
     return 1 if res['n_hard'] else 0
 

@@ -461,38 +461,78 @@ def render_decl_field(fname, ftype, indent, seen, depth):
 # ---------------------------------------------------------------- packet rendering
 NOTES = {
     'KEGS_BOSS_FIELD_LOG_NOT':
-        'No SerializeHelper::PutInto body; written inline via two consecutive '
-        'KSerializer::Put<std::map<__int64,__int64>> blocks (each: i32 count + count×(i64,i64)).',
+        'Verified end-to-end: the sender `SendPacket<KEGS_BOSS_FIELD_LOG_NOT>` @`0x32E50F00` calls '
+        '`SerializeHelper::PutInto` @`0x32A40440`, which is '
+        '`KSerializer::Put<std::map<__int64,__int64>>` applied twice — `m_mapGivenDamage` then '
+        '`m_mapAttackDamage`, in declaration order (each map: i32 count + count x (i64,i64)). IDA types '
+        'the argument as `std::_Tree_node<std::pair<__int64,__int64>> *`, so no `const KEGS_*` overload '
+        'exists for the catalog to index (`analysis/audit_wire_order.py` HANDLER_EVIDENCE).',
     'KEGS_CHANGE_RANDOM_QUEST_NOT':
-        'No PutInto body; member std::map<int,int> m_mapRandomQuestList serialized via the map path.',
+        'Verified end-to-end: handler `Handler_EGS_CHANGE_RANDOM_QUEST_NOT` @`0x329C6E40` calls '
+        '`SerializeHelper::GetFrom` @`0x32A53A70` = `ReadAndCheckTag(eTAG_MAP)` + '
+        '`GetFrom<int,int,std::less<int>>` — `m_mapRandomQuestList` (i32 count + count x (i32,i32)). '
+        'IDA types the argument as `std::set<int> *`.',
     'KEGS_CHECK_MACHINE_ID_REQ':
         'PutInto body writes the string member inline (u32 byte length + raw bytes), which the '
         'helper scan did not capture; layout below is from the struct definition — '
         'std::string m_strMachineID via the string path.',
     'KEGS_CUBE_IN_ITEM_MAPPING_NOT':
-        'No PutInto body; nested map<int,map<int,kRandomItemMappingToInfoClient>> via nested map paths.',
+        'Verified end-to-end: handler @`0x32BFD610` calls `SerializeHelper::GetFrom` @`0x32A5A660` = '
+        '`eTAG_MAP` + tree reset + `GetRange<pair<int,map<int,kRandomItemMappingToInfoClient>>>` — '
+        '`m_mapCubeInItemMapping`, nested map path. IDA types the argument as '
+        '`std::allocator<_Tree_node<...>> *`.',
     'KEGS_ENTRY_POINT_GET_CHANNEL_LIST_ACK':
-        'No PutInto body; four maps: map<int,KChannelInfo> + map<int,KChannelBonusInfo> for Soles and Gaia.',
+        'Verified end-to-end: handler @`0x32DB1AA0` calls `SerializeHelper::GetFrom` @`0x32A425C0`, '
+        'which reads all four declared maps in declaration order at obj+0/+8/+16/+24 — '
+        '`GetRange<pair<int,KChannelInfo>>` twice (Soles, Gaia) then '
+        '`KSerializer::Get<map<int,KChannelBonusInfo>>` twice.',
     'KEGS_EXPAND_BANK_SLOT_NOT':
-        'No PutInto body; members map<int,int> + int m_iOK + int m_iED.',
+        'Verified end-to-end: handler @`0x32BDC250` calls `SerializeHelper::GetFrom` @`0x32A4F5E0` = '
+        '`eTAG_MAP` + `map<int,int>` at obj+0, then `KSerializer::Get<int>` at obj+8 (`m_iOK`) and '
+        'obj+12 (`m_iED`) — all three declared members in declaration order. The +8/+12 anchors show '
+        'the map object is 8 bytes in this build (head pointer + inline size), which is what the '
+        'handler `._Mypair._Myval2._Myval2._Myhead/_Mysize` accesses imply.',
     'KEGS_FRIEND_POSITION_UPDATE_NOT':
-        'No PutInto body; member map<__int64,char> via the map path.',
+        'Verified end-to-end: handler @`0x32BB9E80` calls `SerializeHelper::GetFrom` @`0x32A4F450` = '
+        '`eTAG_MAP` + `GetFrom<__int64,char,std::less<__int64>>` — `m_mapFriendPosition` (i32 count + '
+        'count x (i64,char)). IDA types the same object as `_Tree_val<pair<int,D3DXVECTOR3>>`, which is '
+        'stale.',
     'KEGS_GET_MY_BANK_INFO_ACK':
-        'No PutInto body; member map<__int64,KInventoryItemInfo> via the map path.',
+        'Verified end-to-end: handler @`0x3321DD60` calls `SerializeHelper::GetFrom` @`0x32A4F550` = '
+        '`eTAG_MAP` + tree reset + `GetRange<pair<__int64,KInventoryItemInfo>>` — `m_mapItem` (i32 '
+        'count + count x (i64,KInventoryItemInfo)).',
     'KEGS_GET_WISH_LIST_ACK':
-        'No PutInto body; member map<int,int> via the map path.',
+        'Verified end-to-end: handler @`0x32C97440` calls `SerializeHelper::GetFrom` @`0x32A4D3F0` = '
+        '`ReadAndCheckTag(eTAG_MAP)` + `GetFrom<int,int,std::less<int>>` — `m_mapWishList` (i32 count + '
+        'count x (i32,i32)). IDA types the argument as `std::set<int> *`.',
     'KEGS_PVP_NPC_UNIT_INFO_TO_SERVER_REQ':
-        'No PutInto body; member map<__int64,float> via the map path.',
+        'Both directions verified: the sender @`0x32F15CF0` calls `SerializeHelper::PutInto` '
+        '@`0x32A53960` = `KSerializer::Put<std::map<__int64,float>>`, and the GetFrom @`0x32A53970` '
+        'recorded in the catalog (an adjacent sibling overload IDA did type as the packet) reads '
+        '`eTAG_MAP` + `GetFrom<__int64,float,std::less<__int64>>` into the same `m_mapPvpNpcInfo`. The '
+        'wire payload is one map either way (i32 count + count x (i64,float)); the catalog only records '
+        'the GET side, which is why the audit reports it GET-ONLY.',
     'KEGS_UPDATE_AUTO_PARTY_BONUS_INFO_NOT':
-        'No PutInto body found; layout from x2.exe.h only.',
+        'Verified end-to-end: handler @`0x32BA0490` calls `SerializeHelper::GetFrom` @`0x32A54BA0` = '
+        '`eTAG_MAP` + tree reset + `GetRange<pair<int,KAutoPartyDungeonBonusInfo>>` — '
+        '`m_mapDungeonBonusList` (i32 count + count x (i32,KAutoPartyDungeonBonusInfo)).',
     'KEGS_UPDATE_CODE_EVENT_NOT':
-        'No PutInto body found; layout from x2.exe.h only.',
+        'Verified end-to-end: handler @`0x329DC690` calls `SerializeHelper::GetFrom` @`0x32A5A380` = '
+        '`ReadAndCheckTag(eTAG_MAP)` + `GetFrom<int,bool,std::less<int>>` — `m_mapEnableCodeEnum` is a '
+        '**map<int,bool>** (i32 count + count x (i32,bool)), not a set.',
     'KEGS_UPDATE_DUNGEON_STATUS_NOT':
-        'No PutInto body found; member std::set<int> m_mapEnableDungeon (set path: i32 count + elements).',
+        'Verified end-to-end: handler @`0x32B9DE80` calls `SerializeHelper::GetFrom` @`0x32A5A340` = '
+        '`ReadAndCheckTag(eTAG_MAP)` + `GetFrom<int,bool,std::less<int>>` — `m_mapEnableDungeon` is a '
+        '**map<int,bool>** (i32 count + count x (i32,bool)), not a set as an earlier note guessed.',
     'KEGS_JOIN_PARTY_INVITE_DENY_NOT':
-        'No PutInto/GetFrom body found and no SERVER_EVENT_ID match; layout from x2.exe.h only.',
+        'Dead entry: the name occurs nowhere in `data/x2.exe.c` and there is no SERVER_EVENT_ID for it '
+        '— only the `x2.exe.h` struct declaration exists. No serializer, handler or sender was compiled '
+        'in, so the layout below cannot be confirmed against the binary.',
     'KEGS_BUFF_SKILL_INFO_CONVEY_NOT':
-        'No PutInto/GetFrom body found; layout from x2.exe.h only.',
+        'Dead entry: the name occurs nowhere in `data/x2.exe.c`; only the sibling '
+        '`KEGS_BUFF_SKILL_INFO_CONVEY_REQ` (event id 780) is implemented (PutInto @`0x32A3D270` / '
+        'GetFrom @`0x32A3D2F0`). This `_NOT` variant carries event id 782 and a struct declaration '
+        'only.',
     'KEGS_RELEASE_PET_REQ':
         'No SERVER_EVENT_ID match found for this struct (send site may use a variable event id).',
     'KEGS_PVP_KILL_DIE_INFO_NOT':
@@ -670,8 +710,10 @@ def render_packet(name, v):
         dec = v.get('declared_fields') or []
         if dec:
             render_declared_block(r, name,
-                '_No serializer body located; wire layout below is inferred from the struct '
-                'definition in `x2.exe.h` (field order = wire order, §5):_')
+                '_The catalog indexes no `SerializeHelper` VA for this packet; the wire layout '
+                'below is inferred from the struct definition in `x2.exe.h` (field order = wire '
+                'order, §5) — see the note below for where the payload is actually read or '
+                'written, if anywhere:_')
         else:
             r.add('_No serializer body and no struct layout found — payload unknown._')
     note = NOTES.get(name)
@@ -1275,7 +1317,7 @@ A('| 2. event ids | enum scan of `x2.exe.h:42967` | `analysis/event_id_table.txt
 A('| 3. serializers | `analysis/extract3.py` (indexes `//----- (ADDR)` bodies, PutInto/GetFrom/Put<T>/Get<T>, SendPacket call sites) | `analysis/protocol_catalog.json` (772), `analysis/sendpacket_ids.json` |')
 A('| 4. this document | `analysis/render_spec.py` | `analysis/PROTOCOL_SPEC.md`, `analysis/protocol_types.d.ts` |')
 A('| 5. reference codec | `analysis/protocol_ref.py` (stdlib-only: DES, KNC padding, HMAC-MD5, framing, serializer, schema, `encode_packet`/`decode_packet`) | `--self-test` T1–T12 (12/12) |')
-A('| 6. wire-order audit | `analysis/audit_wire_order.py` (first-occurrence member order of all 1,463 located decompiled bodies vs declared layouts; handles first-member whole-object casts) | 753 match · 3 known-order · 1 known-exclude · 1 reviewed · 1 get-only · 13 no-body · **0 unexplained** |')
+A('| 6. wire-order audit | `analysis/audit_wire_order.py` (first-occurrence member order of all 1,463 located decompiled bodies vs declared layouts; handles first-member whole-object casts; re-checks the HANDLER_EVIDENCE / DEAD_PACKETS tables) | 753 match · 3 known-order · 1 known-exclude · 1 reviewed · 1 get-only · 11 handler-verified · 2 dead · **0 unexplained** |')
 A('')
 A('Reference disassembly: `analysis/text_disasm.txt` (full `objdump -D -b binary -m i386` of '
   '`.text`, 0x400–0xC5DB7F; ~195 MB — grep, don\'t open). PE layout: `.text` RVA `0x1000` '
